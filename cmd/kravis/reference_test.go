@@ -274,36 +274,59 @@ func renderCommand(t *testing.T, e *env, ids *refIDs, c *cobra.Command, path str
 // commonFlags are documented once, on the output page.
 var commonFlags = []string{"help", "fields", "full", "limit", "cursor", "all", "all-holders"}
 
-// flagRows describes the command's own flags; the ones its usage line
-// names outside brackets are required.
+// flagRows describes the command's own flags. The usage line names the
+// required ones outside brackets, alone or as alternatives (--human|--agent),
+// of which exactly one is required.
 func flagRows(c *cobra.Command, catalogs map[string][]string) []string {
-	use := c.Use
-	for strings.Contains(use, "[") {
-		i := strings.Index(use, "[")
-		j := strings.Index(use[i:], "]")
-		if j < 0 {
-			break
-		}
-		use = use[:i] + use[i+j+1:]
-	}
+	required := requiredFlags(c.Use)
 	var rows, optional []string
 	c.LocalFlags().VisitAll(func(f *pflag.Flag) {
 		if f.Hidden || slices.Contains(commonFlags, f.Name) {
 			return
 		}
 		name := "`--" + f.Name + "`"
-		required := strings.Contains(use, "--"+f.Name+" ") || strings.HasSuffix(use, "--"+f.Name)
-		if required {
+		group, isRequired := required["--"+f.Name]
+		switch {
+		case isRequired && len(group) > 1:
+			name += " **required: one of " + codeList(group) + "**"
+		case isRequired:
 			name += " **required**"
 		}
 		row := fmt.Sprintf("| %s | %s | %s |", name, flagValues(c, f, catalogs), sentence(f.Usage))
-		if required {
+		if isRequired {
 			rows = append(rows, row)
 		} else {
 			optional = append(optional, row)
 		}
 	})
 	return append(rows, optional...)
+}
+
+// requiredFlags maps each flag that a usage line names outside brackets to
+// its group: itself, or the alternatives it is one of.
+func requiredFlags(use string) map[string][]string {
+	depth, outside := 0, []rune{}
+	for _, r := range use {
+		switch {
+		case r == '[':
+			depth++
+		case r == ']':
+			depth--
+		case depth == 0:
+			outside = append(outside, r)
+		}
+	}
+	required := map[string][]string{}
+	for _, token := range strings.Fields(string(outside)) {
+		if !strings.HasPrefix(token, "--") {
+			continue
+		}
+		group := strings.Split(token, "|")
+		for _, f := range group {
+			required[f] = group
+		}
+	}
+	return required
 }
 
 // flagValues gives the values a flag accepts: a catalog's when it takes
@@ -520,4 +543,12 @@ func (r *refIDs) real(s string) string {
 func fileExists(name string) bool {
 	_, err := os.Stat(name)
 	return err == nil
+}
+
+func TestReferenceRequiredFlags(t *testing.T) {
+	got := requiredFlags("create <key> --human|--agent --holder <organization> [--handler <user>] [--person <person>]")
+	want := map[string][]string{"--human": {"--human", "--agent"}, "--agent": {"--human", "--agent"}, "--holder": {"--holder"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("requiredFlags = %v, want %v", got, want)
+	}
 }
