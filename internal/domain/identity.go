@@ -390,8 +390,8 @@ func peopleAffiliatedTo(ws *Workspace, id string) ([]string, error) {
 
 // Affiliation is a person's link to an organization, with their title there.
 type Affiliation struct {
-	Organization string `json:"organization"`
-	Title        string `json:"title,omitempty"`
+	Organization string `json:"organization" jsonschema:"description=the organization's ID"`
+	Title        string `json:"title,omitempty" jsonschema:"description=the person's title there: written freely"`
 }
 
 // affiliationRules reports a person's affiliations that are malformed or

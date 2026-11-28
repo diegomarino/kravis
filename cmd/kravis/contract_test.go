@@ -34,6 +34,13 @@ func contractDoc(t *testing.T) string {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join(repoDir, "docs", "cli.md"))
 	must(t, err)
+	pages, err := filepath.Glob(filepath.Join(repoDir, "docs", "cli", "*.md"))
+	must(t, err)
+	for _, page := range pages {
+		entity, err := os.ReadFile(page)
+		must(t, err)
+		raw = append(raw, entity...)
+	}
 	return string(raw)
 }
 
@@ -221,8 +228,8 @@ func TestContractCasesCoverTheCommandTree(t *testing.T) {
 }
 
 // TestContractHelpAndDocAgreeWithTheTree checks that --help of every command
-// lists the flags of the tree, that every flag is in docs/cli.md and that every
-// flag docs/cli.md names exists.
+// lists the flags of the tree, that every flag is in docs/cli.md or in a page
+// the reference generates, and that every flag docs/cli.md names exists.
 func TestContractHelpAndDocAgreeWithTheTree(t *testing.T) {
 	tree := treeOf(t)
 	doc := contractDoc(t)
@@ -230,7 +237,7 @@ func TestContractHelpAndDocAgreeWithTheTree(t *testing.T) {
 
 	// --help of every command lists exactly the flags of the tree, plus --help.
 	helpFlag := regexp.MustCompile(`(?m)^\s+(?:-\w, )?(--[a-z][a-z-]*)`)
-	all := map[string]bool{}
+	all, needsDoc := map[string]bool{}, map[string]bool{}
 	for path, flags := range tree {
 		args := append(strings.Fields(path), "--help")
 		r := e.run(args...)
@@ -238,8 +245,10 @@ func TestContractHelpAndDocAgreeWithTheTree(t *testing.T) {
 			t.Errorf("kravis %s: --help gave code %d, stdout %q, stderr %q", strings.Join(args, " "), r.Code, r.Stdout, r.Stderr)
 			continue
 		}
+		// Only the flag sections: examples are indented and name flags too.
+		_, flagSections, _ := strings.Cut(r.Stdout, "\nFlags:")
 		var got []string
-		for _, m := range helpFlag.FindAllStringSubmatch(r.Stdout, -1) {
+		for _, m := range helpFlag.FindAllStringSubmatch(flagSections, -1) {
 			got = append(got, m[1])
 		}
 		want := append(slices.Clone(flags), "--help")
@@ -250,12 +259,17 @@ func TestContractHelpAndDocAgreeWithTheTree(t *testing.T) {
 		}
 		for _, f := range flags {
 			all[f] = true
+			// TestReference documents a generated group from the tree itself.
+			needsDoc[f] = needsDoc[f] || !referenceGroup(path)
 		}
 	}
 
-	// Every flag of the CLI is in docs/cli.md.
+	// Every flag of the CLI is in docs/cli.md, unless the reference generates it.
 	docFlags := flagsInDoc(doc)
-	for f := range all {
+	for f := range needsDoc {
+		if !needsDoc[f] {
+			continue
+		}
 		// `--remove-<flag>` is the documented counterpart of a repeatable flag.
 		if base, ok := strings.CutPrefix(f, "--remove-"); ok && docFlags["--"+base] && strings.Contains(doc, "--remove-<flag>") {
 			continue
@@ -325,29 +339,39 @@ type docRow struct {
 // its verbs; the flags are every flag the row writes, in either cell.
 func commandRows(doc string) []docRow {
 	var rows []docRow
-	for _, line := range strings.Split(doc, "\n") {
-		if !strings.HasPrefix(line, "| `kravis") {
-			continue
-		}
-		line = strings.ReplaceAll(line, `\|`, "|")
-		cells := strings.SplitN(strings.TrimPrefix(line, "|"), "` |", 2)
-		spec := strings.TrimPrefix(strings.TrimSpace(cells[0]), "`")
-		var words []string
-		for _, tok := range strings.Fields(spec)[1:] {
-			if strings.ContainsAny(tok[:1], "-<[") {
+	// Entity pages put the signature and its flags under an operation heading.
+	for _, section := range strings.Split(doc, "\n## ") {
+		lines := strings.Split(section, "\n")
+		for i, line := range lines {
+			if strings.HasPrefix(line, "`kravis ") && strings.HasSuffix(line, "`") {
+				lines[i] = "| " + line + " | " + strings.Join(lines[i+1:], " ")
 				break
 			}
-			words = append(words, tok)
 		}
-		var commands []string
-		if n := len(words); n > 0 && strings.Contains(words[n-1], "|") {
-			for _, verb := range strings.Split(words[n-1], "|") {
-				commands = append(commands, strings.Join(append(slices.Clone(words[:n-1]), verb), " "))
+		for _, line := range lines {
+			if !strings.HasPrefix(line, "| `kravis") {
+				continue
 			}
-		} else {
-			commands = []string{strings.Join(words, " ")}
+			line = strings.ReplaceAll(line, `\|`, "|")
+			cells := strings.SplitN(strings.TrimPrefix(line, "|"), "` |", 2)
+			spec := strings.TrimPrefix(strings.TrimSpace(cells[0]), "`")
+			var words []string
+			for _, tok := range strings.Fields(spec)[1:] {
+				if strings.ContainsAny(tok[:1], "-<[") {
+					break
+				}
+				words = append(words, tok)
+			}
+			var commands []string
+			if n := len(words); n > 0 && strings.Contains(words[n-1], "|") {
+				for _, verb := range strings.Split(words[n-1], "|") {
+					commands = append(commands, strings.Join(append(slices.Clone(words[:n-1]), verb), " "))
+				}
+			} else {
+				commands = []string{strings.Join(words, " ")}
+			}
+			rows = append(rows, docRow{commands: commands, flags: flagsInDoc(line)})
 		}
-		rows = append(rows, docRow{commands: commands, flags: flagsInDoc(line)})
 	}
 	return rows
 }
@@ -649,4 +673,15 @@ func commandTree() map[string][]string {
 	}
 	walk(newApp(defaultDeps()).root())
 	return tree
+}
+
+// referenceGroup says whether the command belongs to a group whose page the
+// reference generates.
+func referenceGroup(path string) bool {
+	for _, p := range refPages {
+		if slices.Contains(p.commands, path) || p.group != "" && (path == p.group || strings.HasPrefix(path, p.group+" ")) {
+			return true
+		}
+	}
+	return false
 }

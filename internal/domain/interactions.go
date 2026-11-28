@@ -37,23 +37,23 @@ var directions = []string{DirectionOutbound, DirectionInbound}
 // through a channel. Its summary lives in the sidecar.
 type Interaction struct {
 	storage.Base
-	Holder string `json:"holder"`
+	Holder string `json:"holder" jsonschema:"description=the own organization the interaction is kept for"`
 	// OccurredAt is an instant in UTC, RFC 3339 to the second.
-	OccurredAt string `json:"occurred_at"`
-	Channel    string `json:"channel"`
-	Direction  string `json:"direction"`
-	Subject    string `json:"subject"`
+	OccurredAt string `json:"occurred_at" jsonschema:"description=when it happened: an instant in UTC"`
+	Channel    string `json:"channel" jsonschema:"description=how it took place: a channel of the catalog"`
+	Direction  string `json:"direction" jsonschema:"description=outbound when your side started it: inbound when the other side did"`
+	Subject    string `json:"subject" jsonschema:"description=what it was about"`
 	// Participants are people (pe_…) and organizations (org_…).
-	Participants storage.IDs `json:"participants,omitempty"`
+	Participants storage.IDs `json:"participants,omitempty" jsonschema:"description=the people and organizations that took part"`
 	// InitiatedBy is a user of the holder when outbound, one of the
 	// participants when inbound.
-	InitiatedBy string      `json:"initiated_by,omitempty"`
-	References  []SourceRef `json:"references,omitempty"`
+	InitiatedBy string      `json:"initiated_by,omitempty" jsonschema:"description=who started it: a user of the holder if outbound and a participant if inbound"`
+	References  []SourceRef `json:"references,omitempty" jsonschema:"description=source references that point back to the original"`
 	// Deals and Projects are the work the interaction belongs to, all of
 	// its holder (INTERACTIONS-INV-05).
-	Deals    storage.IDs `json:"deals,omitempty"`
-	Projects storage.IDs `json:"projects,omitempty"`
-	Live     bool        `json:"live"`
+	Deals    storage.IDs `json:"deals,omitempty" jsonschema:"description=the deals of the holder it belongs to"`
+	Projects storage.IDs `json:"projects,omitempty" jsonschema:"description=the projects of the holder it belongs to"`
+	Live     bool        `json:"live" jsonschema:"description=whether the interaction still counts"`
 }
 
 const instantLayout = "2006-01-02T15:04:05Z"

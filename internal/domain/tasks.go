@@ -30,27 +30,27 @@ const (
 // out by one of their agents. Its description lives in the sidecar.
 type Task struct {
 	storage.Base
-	Holder string `json:"holder"`
-	Title  string `json:"title"`
-	Status string `json:"status"`
+	Holder string `json:"holder" jsonschema:"description=the own organization the task is kept for"`
+	Title  string `json:"title" jsonschema:"description=what is to be done"`
+	Status string `json:"status" jsonschema:"description=a status of the catalog: it changes only with kravis task status"`
 	// Category and Live follow the status in the catalog.
-	Category string `json:"category"`
-	Live     bool   `json:"live"`
+	Category string `json:"category" jsonschema:"description=the status's category: open or waiting or done or canceled"`
+	Live     bool   `json:"live" jsonschema:"description=true while the category is open or waiting"`
 	// Assignee is a live human of the holder.
-	Assignee string `json:"assignee"`
+	Assignee string `json:"assignee" jsonschema:"description=the human who answers for the task"`
 	// Agent, if any, is an agent whose handler is the assignee.
-	Agent string `json:"agent,omitempty"`
+	Agent string `json:"agent,omitempty" jsonschema:"description=the agent that carries it out: one the assignee handles"`
 	// From is the interaction the task comes from; it never changes.
-	From    string `json:"from,omitempty"`
-	Purpose string `json:"purpose,omitempty"`
+	From    string `json:"from,omitempty" jsonschema:"description=the interaction the task comes from: it never changes"`
+	Purpose string `json:"purpose,omitempty" jsonschema:"description=why the task exists: a purpose of the catalog"`
 	// Due is a date in the workspace timezone.
-	Due string `json:"due,omitempty"`
+	Due string `json:"due,omitempty" jsonschema:"description=the due date in the workspace timezone"`
 	// Project or Deal is the task's work parent, never both. A task in a
 	// project stores no deal: it takes it from the project (WORK-INV-01).
-	Project string `json:"project,omitempty"`
-	Deal    string `json:"deal,omitempty"`
+	Project string `json:"project,omitempty" jsonschema:"description=its parent project: a task in a project takes the project's deal"`
+	Deal    string `json:"deal,omitempty" jsonschema:"description=its parent deal when the task is not in a project"`
 	// Related are people, organizations, deals and projects (WORK-INV-08).
-	Related storage.IDs `json:"related,omitempty"`
+	Related storage.IDs `json:"related,omitempty" jsonschema:"description=related people and organizations and deals and projects"`
 }
 
 const dateLayout = "2006-01-02"

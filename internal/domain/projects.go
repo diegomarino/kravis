@@ -13,11 +13,11 @@ import (
 // description lives in the sidecar; it is live until it is closed.
 type Project struct {
 	storage.Base
-	Holder  string      `json:"holder"`
-	Name    string      `json:"name"`
-	Deal    string      `json:"deal,omitempty"`
-	Related storage.IDs `json:"related,omitempty"`
-	Live    bool        `json:"live"`
+	Holder  string      `json:"holder" jsonschema:"description=the own organization the project is kept for"`
+	Name    string      `json:"name" jsonschema:"description=the project's name"`
+	Deal    string      `json:"deal,omitempty" jsonschema:"description=the deal it is tied to: at most one"`
+	Related storage.IDs `json:"related,omitempty" jsonschema:"description=related people and organizations and deals and projects"`
+	Live    bool        `json:"live" jsonschema:"description=false once the project is closed"`
 }
 
 var projects = newKind(kind[Project, *Project]{
