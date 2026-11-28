@@ -1,0 +1,10 @@
+{{/* Every page in the sidebar; the current one opens to its commands. */}}
+{{ $current := . }}
+<ul id="toc" class="toc-list-h1">
+  <li><a class="toc-link toc-h1{{ if .IsHome }} active{{ end }}" href="{{ site.Home.RelPermalink }}">Introduction</a>
+    {{ if .IsHome }}{{ partial "kv_toc_sub.html" . }}{{ end }}</li>
+  {{ range site.RegularPages.ByWeight }}
+  <li><a class="toc-link toc-h1{{ if eq . $current }} active{{ end }}" href="{{ .RelPermalink }}">{{ .Title }}</a>
+    {{ if eq . $current }}{{ partial "kv_toc_sub.html" . }}{{ end }}</li>
+  {{ end }}
+</ul>

@@ -47,3 +47,7 @@ notices:
         done
       done
     } > THIRD_PARTY_NOTICES.md
+
+# Build the documentation with Hugo Extended.
+site:
+    bash scripts/build-site.sh

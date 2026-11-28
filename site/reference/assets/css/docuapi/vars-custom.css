@@ -1,0 +1,31 @@
+/* DocuAPI variables mapped onto the shared Kravis tokens (site/tokens.css,
+   which the build puts in front of this file). */
+:root {
+  --nav-bg: var(--kv-night);
+  --nav-text: var(--kv-soft);
+  --nav-subitem-bg: var(--kv-panel);
+  --nav-active-bg: var(--kv-accent-strong);
+  --nav-active-text: var(--kv-ink-on-dark);
+
+  --main-bg: var(--kv-paper);
+  --main-text: var(--kv-ink);
+  --border-color: var(--kv-paper-line);
+  --link-color: var(--kv-accent-strong);
+
+  --examples-bg: var(--kv-card);
+  --examples-text: var(--kv-ink-on-dark);
+  --code-bg: var(--kv-terminal);
+  --code-annotation-bg: var(--kv-panel);
+
+  --aside-notice-bg: var(--kv-directory);
+  --aside-warning-bg: var(--kv-history);
+  --aside-success-bg: var(--kv-work);
+
+  --highlight-bg: var(--kv-history);
+
+  --font-family: var(--kv-font);
+  --font-family-code: var(--kv-font-code);
+  --font-size: 15px;
+  --font-size-code: 13px;
+  --examples-width: 42%;
+}

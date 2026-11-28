@@ -1,0 +1,37 @@
+/* Kravis design tokens, shared by the manual (Hextra) and the reference
+   (DocuAPI). The build puts this file in front of each site's own CSS.
+   The README diagrams in docs/assets use the same values. */
+:root {
+  /* Surfaces, darkest first. */
+  --kv-terminal: #020617;
+  --kv-night: #0f172a;
+  --kv-panel: #111f35;
+  --kv-card: #1e293b;
+  --kv-line: #334155;
+  --kv-paper: #f8fafc;
+  --kv-paper-line: #e2e8f0;
+
+  /* Text. */
+  --kv-ink: #0f172a;
+  --kv-ink-on-dark: #f8fafc;
+  --kv-soft: #cbd5e1;
+  --kv-muted: #94a3b8;
+
+  /* Accent: sky. The strong shade passes contrast on paper. */
+  --kv-accent: #38bdf8;
+  --kv-accent-strong: #0369a1;
+  --kv-accent-hue: 199deg;
+  --kv-accent-saturation: 89%;
+  --kv-accent-lightness: 48%;
+
+  /* Domains, as in the entities diagram. */
+  --kv-directory: #38bdf8;
+  --kv-identity: #a5b4fc;
+  --kv-history: #fbbf24;
+  --kv-work: #86efac;
+  --kv-catalogs: #f0abfc;
+
+  /* Type. */
+  --kv-font: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --kv-font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}

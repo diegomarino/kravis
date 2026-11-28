@@ -1,0 +1,17 @@
+baseURL: https://diegomarino.github.io/kravis/
+title: Kravis
+theme: hextra
+menu:
+  main:
+    - {name: Quickstart, pageRef: /docs/quickstart, weight: 1}
+    - {name: CLI contract, pageRef: /docs/cli, weight: 2}
+    - {name: Reference, url: "https://diegomarino.github.io/kravis/reference/", weight: 3}
+    - {name: Agent skill, pageRef: /docs/skill, weight: 3}
+    - {name: Storage, pageRef: /docs/storage, weight: 3}
+    - {name: Glossary, pageRef: /docs/glossary, weight: 4}
+    - {name: Development, pageRef: /docs/development, weight: 5}
+    - {name: GitHub, url: "https://github.com/diegomarino/kravis", weight: 6}
+    - {name: Search, weight: 7, params: {type: search}}
+markup:
+  goldmark:
+    extensions: {typographer: {disable: true}}
