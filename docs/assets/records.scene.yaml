@@ -1,0 +1,59 @@
+# The usual records, typed by Pam: a client company, a person there, a deal
+# and a meeting about it. Outputs are the real ones; nothing runs when this
+# renders. Render: node <cli-motion>/scripts/cli-motion.mjs render docs/assets/records.scene.yaml
+name: kravis records
+style: { theme: tokyonight-night, prompt: git, prompt_cwd: "~/crm", width: 100, height: 30, speed: 2.2, comment_style: "fg:yellow" }
+steps:
+  - comment: "# 1. The client company, found again by its domain"
+  - command: "kravis organization create --name \"Bluefield Foods\" --domain bluefield.example"
+  - output: |-
+      {"data":{"id":"[accent]org_bluefield-foods[/]","name":"Bluefield Foods","live":true,
+       "domains":["bluefield.example"],"own":false},"outcome":"[ok]created[/]"}
+    hold: 1.2s
+  - output: " "
+    instant: true
+  - comment: "# 2. The person Pam works with there, found again by her email"
+  - command: |-
+      kravis person create --name "Laura Mendez" \
+        --email laura.mendez@bluefield.example
+  - output: |-
+      {"data":{"id":"[accent]pe_laura-mendez[/]","name":"Laura Mendez","live":true,
+       "emails":["laura.mendez@bluefield.example"]},"outcome":"[ok]created[/]"}
+    hold: 1.2s
+  - output: " "
+    instant: true
+  - comment: "# 3. Where she works, and her title there"
+  - command: |-
+      kravis person affiliation add pe_laura-mendez org_bluefield-foods \
+        --title "Head of Purchasing"
+  - output: |-
+      {"data":{"id":"pe_laura-mendez","name":"Laura Mendez","live":true,
+       "emails":["laura.mendez@bluefield.example"],
+       "affiliations":[{"organization":"org_bluefield-foods","title":"Head of Purchasing"}]},
+       "outcome":"[ok]created[/]"}
+    hold: 1.2s
+  - output: " "
+    instant: true
+  - comment: "# 4. The deal: Bluefield is the client, Dunder Mifflin sells"
+  - command: |-
+      kravis deal create --party org_bluefield-foods --role client \
+        --holder-role seller --name "Bluefield supply contract"
+  - output: |-
+      {"data":{"id":"[accent]dl_bluefield-foods[/]","name":"Bluefield supply contract","live":true,
+       "holder":"org_dunder-mifflin","stage":"prospect","category":"ongoing","holder_role":"seller",
+       "parties":[{"party":"org_bluefield-foods","roles":["client"]}]},"outcome":"[ok]created[/]"}
+    hold: 1.2s
+  - output: " "
+    instant: true
+  - comment: "# 5. The meeting about it: Laura's company joins as a participant by itself"
+  - command: |-
+      kravis interaction create --channel meeting --occurred-at 2026-11-12T15:00:00Z \
+        --subject "Pricing review" --participant pe_laura-mendez --deal dl_bluefield-foods
+  - output: |-
+      {"data":{"id":"[accent]it_2026-11-12-pricing-review[/]","subject":"Pricing review","live":true,
+       "holder":"org_dunder-mifflin","occurred_at":"2026-11-12T15:00:00Z","channel":"meeting",
+       "direction":"outbound","participants":["[accent]org_bluefield-foods[/]","pe_laura-mendez"],
+       "deals":["dl_bluefield-foods"]},
+       "outcome":"[ok]created[/]"}
+    hold: 3s
+  - prompt: true
