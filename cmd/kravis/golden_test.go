@@ -53,7 +53,10 @@ func TestGolden(t *testing.T) {
 	want := map[string]bool{}
 	for file, secs := range sections {
 		want[file] = true
-		if partial[file] { // a skipped case (as root) has no section: leave the file alone
+		if partial[file] { // a skipped case (as root) has no section: compare the others, never rewrite
+			if !*update {
+				compareSections(t, file, secs)
+			}
 			continue
 		}
 		got := strings.Join(secs, "\n")
@@ -135,4 +138,30 @@ func goldenSection(e *env, v vars, c contractCase, r result) string {
 	}
 	fmt.Fprintf(&b, "exit: %d\n--- stdout\n%s--- stderr\n%s", r.Code, norm(r.Stdout), norm(r.Stderr))
 	return b.String()
+}
+
+// compareSections compares the sections of a case that finished with the same
+// sections of the golden file, whatever else the file holds.
+func compareSections(t *testing.T, file string, secs []string) {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(outputDir, file))
+	if err != nil {
+		t.Errorf("%s has no golden file; run go test ./cmd/kravis -run TestGolden -update", file)
+		return
+	}
+	golden := map[string]string{}
+	for _, sec := range strings.Split("\n"+string(raw), "\n=== ")[1:] {
+		sec = "=== " + strings.TrimSuffix(sec, "\n")
+		head, _, _ := strings.Cut(sec, "\n")
+		golden[head] = sec
+	}
+	for _, sec := range secs {
+		sec = strings.TrimSuffix(sec, "\n")
+		head, _, _ := strings.Cut(sec, "\n")
+		if want, ok := golden[head]; !ok {
+			t.Errorf("%s has no section for %q; run go test ./cmd/kravis -run TestGolden -update", file, head)
+		} else if want != sec {
+			t.Errorf("%s differs from its golden file in %q:\n%s", file, head, cmp.Diff(strings.Split(want, "\n"), strings.Split(sec, "\n")))
+		}
+	}
 }
