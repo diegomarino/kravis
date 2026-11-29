@@ -15,3 +15,6 @@ menu:
 markup:
   goldmark:
     extensions: {typographer: {disable: true}}
+params:
+  description: "A local-first CRM for agents. One JSON file per record: grep it, diff it, keep it in git."
+  images: [assets/og.png]
