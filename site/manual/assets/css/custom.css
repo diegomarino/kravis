@@ -7,17 +7,15 @@ code, pre, kbd {font-family: var(--kv-font-code)}
 .dark body, html.dark {background-color: var(--kv-night)}
 
 .manual {max-width:68rem;margin:0 auto;padding:2rem 1rem 4rem}
-.opening {display:grid;grid-template-columns:1fr;align-items:center;gap:2rem;padding:clamp(2rem,6vw,5rem);background:var(--kv-night);color:var(--kv-ink-on-dark);border-top:5px solid var(--kv-accent)}
-.opening h1 {font:800 clamp(4rem,8vw,7rem)/1 system-ui,sans-serif;letter-spacing:-.06em}
-.opening p {max-width:32ch;font-size:1.15rem;margin:1.2rem 0}
-.opening nav {display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.opening {display:grid;gap:1.5rem}
+.opening img {border-radius:22px}
+.opening nav {padding-left:5.7%;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
 .opening nav a:first-child {background:var(--kv-accent);color:var(--kv-terminal);border-radius:.35rem;padding:.7rem 1rem}
 .opening nav a+a {text-decoration:underline}
-.opening figure {min-width:0;margin:0}
-.opening figure img {display:block;width:100%;height:auto}
+.kv-hidden {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.agent-demo {margin:3rem 0 0}
 .manual h2 {font:700 clamp(1.5rem,3vw,2rem)/1.2 system-ui,sans-serif;margin:2.5rem 0 1rem}
 .manual img {display:block;width:100%;height:auto}
-@media(max-width:750px){.opening{grid-template-columns:1fr}.opening figure{min-width:0}}
 body:has(.quickstart-marker) .highlight pre {white-space:pre-wrap;overflow-wrap:anywhere}
 body:has(.quickstart-marker) .highlight code span {min-width:0;white-space:pre-wrap}
 
