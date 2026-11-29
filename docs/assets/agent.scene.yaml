@@ -1,0 +1,62 @@
+# Pam asks; her agent records the call and the follow-up as its own user,
+# us_pam-agent-task-worker, so the records say who wrote them. Outputs are
+# the real ones (task ID shown as the reference's fixed one); nothing runs
+# when this renders. Render: node <cli-motion>/scripts/cli-motion.mjs render docs/assets/agent.scene.yaml
+name: kravis agent
+style:
+  theme: tokyonight-night
+  prompt: template
+  prompt_template: "[branch]pam's agent[/] [cwd]{cwd}[/] [prompt]❯[/] "
+  prompt_cwd: "~/crm"
+  width: 100
+  height: 30
+  speed: 2
+  comment_style: "fg:yellow"
+steps:
+  - comment: "# Pam: \"log my call with Laura and remind me to send her the proposal by Friday\""
+    hold: 1.5s
+  - output: " "
+    instant: true
+  - comment: "# 1. The agent checks who it writes as: its own user, not Pam"
+  - command: "kravis whoami"
+  - output: |-
+      {"data":{"actor":"[accent]us_pam-agent-task-worker[/]","source":"environment","holder":"org_dunder-mifflin"}}
+    hold: 1.2s
+  - output: " "
+    instant: true
+  - comment: "# 2. It records Pam's call with Laura, on the Bluefield deal"
+  - command: |-
+      kravis interaction create --channel call --occurred-at 2026-11-13T14:00:00Z \
+        --subject "Proposal call" --participant pe_laura-mendez \
+        --initiated-by us_pam --deal dl_bluefield-foods
+  - output: |-
+      {"data":{"id":"[accent]it_2026-11-13-proposal-call[/]","subject":"Proposal call","live":true,
+       "holder":"org_dunder-mifflin","occurred_at":"2026-11-13T14:00:00Z","channel":"call",
+       "direction":"outbound","participants":["org_bluefield-foods","pe_laura-mendez"],
+       "initiated_by":"us_pam",
+       "deals":["dl_bluefield-foods"]},"outcome":"[ok]created[/]"}
+    hold: 1.2s
+  - output: " "
+    instant: true
+  - comment: "# 3. And the follow-up: Pam answers for it, the agent carries it out"
+  - command: |-
+      kravis task create --title "Send Laura the proposal" --assignee us_pam \
+        --agent us_pam-agent-task-worker --interaction it_2026-11-13-proposal-call \
+        --due 2026-11-20
+  - output: |-
+      {"data":{"id":"[accent]tk_01jdx7v3k2f9q8w4e6r5t2y1u0[/]","title":"Send Laura the proposal","live":true,
+       "holder":"org_dunder-mifflin","status":"todo","category":"open","assignee":"us_pam",
+       "agent":"us_pam-agent-task-worker","due":"2026-11-20","deal":"dl_bluefield-foods",
+       "from":"it_2026-11-13-proposal-call","purpose":"follow-up"},"outcome":"[ok]created[/]"}
+    hold: 1.2s
+  - output: " "
+    instant: true
+  - comment: "# 4. Every record says who wrote it"
+  - command: "kravis task get tk_01jdx7v3k2f9q8w4e6r5t2y1u0 --fields created_by"
+  - output: |-
+      {"data":{"id":"tk_01jdx7v3k2f9q8w4e6r5t2y1u0","title":"Send Laura the proposal","live":true,
+       "holder":"org_dunder-mifflin","status":"todo","category":"open","assignee":"us_pam",
+       "agent":"us_pam-agent-task-worker","due":"2026-11-20","deal":"dl_bluefield-foods",
+       "created_by":"[accent]us_pam-agent-task-worker[/]"},"filters":{"holder":"org_dunder-mifflin"}}
+    hold: 3s
+  - prompt: true

@@ -1,0 +1,18 @@
+baseURL: https://diegomarino.github.io/kravis/reference/
+title: Kravis CLI reference
+disableKinds: [taxonomy, term, rss, sitemap]
+markup:
+  goldmark:
+    parser: {autoHeadingIDType: github-ascii}
+    extensions: {typographer: {disable: true}}
+    renderer: {unsafe: true}
+  highlight: {codeFences: true, guessSyntax: false, noClasses: false, style: github-dark}
+module:
+  imports:
+    - path: github.com/bep/docuapi/v3
+params:
+  search: false
+  maxMenuDepth: 2
+  toc_footers:
+    - "<a href='../'>← Documentation</a>"
+    - "<a href='https://github.com/diegomarino/kravis'>GitHub repository</a>"

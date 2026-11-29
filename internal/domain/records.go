@@ -16,35 +16,35 @@ const (
 // User is someone who operates Kravis on behalf of one holder.
 type User struct {
 	storage.Base
-	Holder string `json:"holder"`
-	Kind   string `json:"kind"`
+	Holder string `json:"holder" jsonschema:"description=the own organization the user works for: it never changes"`
+	Kind   string `json:"kind" jsonschema:"description=human or agent: it never changes"`
 	// Handler is an agent's handler: a live human of the same holder.
-	Handler string `json:"handler,omitempty"`
+	Handler string `json:"handler,omitempty" jsonschema:"description=an agent's handler: a live human of the same holder who answers for it"`
 	// Person is the human's own person, if linked.
-	Person string `json:"person,omitempty"`
-	Name   string `json:"name,omitempty"`
-	Live   bool   `json:"live"`
+	Person string `json:"person,omitempty" jsonschema:"description=a human's own person: so they can take part in interactions and deals"`
+	Name   string `json:"name,omitempty" jsonschema:"description=the user's name"`
+	Live   bool   `json:"live" jsonschema:"description=whether the user can still act"`
 }
 
 // Organization is a company or group Kravis keeps track of. It has no
 // holder: every holder shares it (DIRECTORY-INV-01).
 type Organization struct {
 	storage.Base
-	Name    string   `json:"name"`
-	Domains []string `json:"domains,omitempty"`
-	Own     bool     `json:"own,omitempty"`
-	Live    bool     `json:"live"`
+	Name    string   `json:"name" jsonschema:"description=the organization's name"`
+	Domains []string `json:"domains,omitempty" jsonschema:"description=its domains: each one deduplicates"`
+	Own     bool     `json:"own,omitempty" jsonschema:"description=an own organization: one that can be a holder"`
+	Live    bool     `json:"live" jsonschema:"description=whether the organization is still in use"`
 }
 
 // Person is an individual with whom a relationship is kept. It has a name,
 // an email or both, and no holder.
 type Person struct {
 	storage.Base
-	Name   string   `json:"name,omitempty"`
-	Emails []string `json:"emails,omitempty"`
+	Name   string   `json:"name,omitempty" jsonschema:"description=the person's name"`
+	Emails []string `json:"emails,omitempty" jsonschema:"description=the person's emails: each one deduplicates and works as an alias"`
 	// Affiliations are sorted by organization, at most one per organization.
-	Affiliations []Affiliation `json:"affiliations,omitempty"`
-	Live         bool          `json:"live"`
+	Affiliations []Affiliation `json:"affiliations,omitempty" jsonschema:"description=the organizations the person belongs to: at most one affiliation per organization"`
+	Live         bool          `json:"live" jsonschema:"description=whether the person is still in use"`
 }
 
 var users = newKind(kind[User, *User]{

@@ -1,0 +1,5 @@
+<ul class="da-toc-list-h2" style="display:block">
+  {{ range .Fragments.Headings }}{{ range .Headings }}
+  <li><a class="toc-link toc-h2" href="#{{ .ID }}">{{ .Title | plainify | htmlUnescape | replaceRE `^kravis ([a-z]+ )?` "" }}</a></li>
+  {{ end }}{{ end }}
+</ul>

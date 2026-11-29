@@ -1,0 +1,29 @@
+<a href="./" class="kv-logo">Kravis <span>CLI reference</span></a>
+{{/* One search over the reference and the documentation, built by Pagefind
+     at the root of the published site. */}}
+{{ $pagefind := printf "%s../pagefind/" site.Home.RelPermalink }}
+<link rel="stylesheet" href="{{ $pagefind }}pagefind-ui.css">
+<script src="{{ $pagefind }}pagefind-ui.js"></script>
+<div id="kv-search"></div>
+<script>
+  window.addEventListener("DOMContentLoaded", () => {
+    new PagefindUI({ element: "#kv-search", baseUrl: "{{ site.Home.RelPermalink }}../", showImages: false, showSubResults: true });
+  });
+</script>
+<style>
+  .kv-logo { display: block; padding: 22px 16px 10px; color: var(--kv-ink-on-dark); font: 800 26px/1 var(--kv-font); letter-spacing: -0.03em; text-decoration: none; }
+  .kv-logo span { display: block; margin-top: 6px; color: var(--kv-accent); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+  #kv-search {
+    padding: 6px 12px 12px;
+    --pagefind-ui-scale: 0.7;
+    --pagefind-ui-primary: var(--kv-accent);
+    --pagefind-ui-text: var(--kv-soft);
+    --pagefind-ui-background: var(--kv-panel);
+    --pagefind-ui-border: var(--kv-line);
+    --pagefind-ui-tag: var(--kv-card);
+    --pagefind-ui-border-width: 1px;
+    --pagefind-ui-border-radius: 6px;
+    --pagefind-ui-font: var(--kv-font);
+  }
+  #kv-search .pagefind-ui__result-link { color: var(--kv-ink-on-dark); }
+</style>

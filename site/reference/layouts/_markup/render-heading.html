@@ -1,0 +1,18 @@
+{{/* DocuAPI keeps one anchor map in the home page's Scratch, built for a
+     single page; our pages render in parallel and raced on it. Anchors
+     only need to be unique within a page, so each page keeps its own. */}}
+{{ $anchor := .Anchor }}
+{{ $s := .Page.Store }}
+{{ $anchors := $s.Get "anchors" }}
+{{ if $anchors }}
+	{{ if index $anchors .Anchor }}
+		{{ range seq 10 }}
+			{{ if index $anchors $anchor }}
+				{{ $anchor = printf "%s-%d" $.Anchor . }}
+			{{ end }}
+		{{ end }}
+	{{ end }}
+{{ end }}
+{{ $s.SetInMap "anchors" $anchor true }}
+{{ $h := printf "<h%d id=%q>%s</h%d>" .Level $anchor .Text .Level }}
+{{ $h | safeHTML }}

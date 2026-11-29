@@ -20,10 +20,10 @@ const excerptLength = 80
 // always live: one that is no longer useful is deleted.
 type Note struct {
 	storage.Base
-	Holder string `json:"holder"`
+	Holder string `json:"holder" jsonschema:"description=the own organization the note is kept for"`
 	// Subjects are people, organizations, deals and projects, at least one.
-	Subjects storage.IDs `json:"subjects"`
-	Live     bool        `json:"live"`
+	Subjects storage.IDs `json:"subjects" jsonschema:"description=what the note is about: people and organizations and deals and projects; at least one"`
+	Live     bool        `json:"live" jsonschema:"description=always true: a note that is no longer useful is deleted"`
 }
 
 var notes = newKind(kind[Note, *Note]{

@@ -1,0 +1,12 @@
+<style>
+  /* A file path as a heading reads at heading size. */
+  .content h2 code { font-size: inherit; background: none; padding: 0; }
+  /* Examples wrap instead of scrolling sideways. */
+  .content .highlight pre, .content .highlight code, .content .highlight .line {
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  /* A wrapped line continues indented, below its start. */
+  .content .highlight .line { display: block; padding-left: 4ch; text-indent: -4ch; }
+  /* Inline code breaks between words, not inside them. */
+  .content :not(pre) > code { word-break: normal; overflow-wrap: break-word; }
+</style>

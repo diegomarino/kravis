@@ -24,23 +24,23 @@ var stageCategories = []string{stageOngoing, "won", stageLost}
 // pipeline. Its description lives in the sidecar.
 type Deal struct {
 	storage.Base
-	Holder   string `json:"holder"`
-	Name     string `json:"name,omitempty"`
-	Pipeline string `json:"pipeline"`
-	Stage    string `json:"stage"`
+	Holder   string `json:"holder" jsonschema:"description=the own organization the deal is kept for"`
+	Name     string `json:"name,omitempty" jsonschema:"description=optional: a deal without a name is shown by its ID"`
+	Pipeline string `json:"pipeline" jsonschema:"description=always default for now"`
+	Stage    string `json:"stage" jsonschema:"description=where the deal stands in its pipeline"`
 	// Category and Live follow the stage in the pipeline.
-	Category   string `json:"category"`
-	HolderRole string `json:"holder_role"`
+	Category   string `json:"category" jsonschema:"description=the stage's category: ongoing or won or lost"`
+	HolderRole string `json:"holder_role" jsonschema:"description=the party role your holder plays in the deal"`
 	// LostReason is set only in the lost category.
-	LostReason string  `json:"lost_reason,omitempty"`
-	Parties    []Party `json:"parties,omitempty"`
-	Live       bool    `json:"live"`
+	LostReason string  `json:"lost_reason,omitempty" jsonschema:"description=why the deal was lost: only in the lost category"`
+	Parties    []Party `json:"parties,omitempty" jsonschema:"description=the people and organizations that take part: each once with its party roles"`
+	Live       bool    `json:"live" jsonschema:"description=true while the stage's category is ongoing"`
 }
 
 // Party is a person or organization of a deal, with its party roles.
 type Party struct {
-	Party string   `json:"party"`
-	Roles []string `json:"roles,omitempty"`
+	Party string   `json:"party" jsonschema:"description=a person or organization ID"`
+	Roles []string `json:"roles,omitempty" jsonschema:"description=its party roles in the deal"`
 }
 
 var deals = newKind(kind[Deal, *Deal]{

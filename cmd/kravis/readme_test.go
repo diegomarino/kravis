@@ -80,8 +80,8 @@ func TestReadmeDoesNotDrift(t *testing.T) {
 func TestReadmeQuickstartRuns(t *testing.T) {
 	e := newEnv(t)
 	cmds := quickstartCommands(t, readme(t))
-	if len(cmds) != 6 {
-		t.Fatalf("the quickstart has %d commands, want 6", len(cmds))
+	if len(cmds) != 7 {
+		t.Fatalf("the quickstart has %d commands, want 7", len(cmds))
 	}
 	var last result
 	for _, args := range cmds {
@@ -91,7 +91,7 @@ func TestReadmeQuickstartRuns(t *testing.T) {
 		}
 	}
 	tasks, _ := last.JSON(t)["data"].([]any)
-	if len(tasks) != 1 || tasks[0].(map[string]any)["title"] != "Send the proposal" {
+	if len(tasks) != 1 || tasks[0].(map[string]any)["title"] != "Send Laura the proposal" {
 		t.Errorf("task list = %s", last.Stdout)
 	}
 }

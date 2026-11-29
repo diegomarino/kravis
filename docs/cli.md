@@ -144,7 +144,7 @@ A check finding is data on `kravis check`, with exit code 6, not an error.
 - Agent input is strict: unknown flags and fields are refused (`UNKNOWN_FIELD`). Records read from disk are tolerant instead: Kravis keeps their unknown fields.
 - Long text is passed with `--summary-file`, `--description-file` or `--text-file`, or as `-` to read it from stdin. Text from stdin drops one trailing newline (the one a pipe adds); text from a file is kept as is.
 - Repeatable flags (`--email`, `--domain`, `--participant`, `--ref`, `--role`, `--related`, `--subject`, `--deal`, `--project` on interactions) add values, on `create` and on `update`; each has a `--remove-<flag>` counterpart on `update`, except `--role`, which changes through `deal party`. No flag replaces a whole list.
-- `deal create` takes one `--party`, the deal's first party; repeating it is `INVALID_VALUE` with `details.field: "party"` and a hint to add the others with `deal party add`. `--role` repeats for that party. The other parties come with `deal party add` (see [Deals](#deals)): `kravis deal create --party pe_ben-carter --holder-role advisor`, then `kravis deal party add dl_ben-carter pe_mira-vale --role client`.
+- `deal create` takes one `--party`, the deal's first party; repeating it is `INVALID_VALUE` with `details.field: "party"` and a hint to add the others with `deal party add`. `--role` repeats for that party. The other parties come with `deal party add` (see the [reference](https://diegomarino.github.io/kravis/reference/deals/)): `kravis deal create --party pe_ben-carter --holder-role advisor`, then `kravis deal party add dl_ben-carter pe_mira-vale --role client`.
 - An empty value clears an optional field: `--agent ""`, `--due ""`.
 
 ### Compact views
@@ -185,6 +185,10 @@ Agents arrive with other products' vocabulary. The CLI guides them back to Kravi
 - There is never a bare `source` field. In Salesforce and HubSpot it reads as the marketing lead source, so it always appears inside a source reference (`references[].source`).
 - The holder works like Odoo's multi-company `company_id`: people and organizations are shared, and records of different holders cannot be linked. Help texts say so, because agents trained on Salesforce or Dynamics may read "organization" as the tenant.
 
+## Command reference
+
+Every command, with its flags, the values they accept and examples of its output, is in the [CLI reference](https://diegomarino.github.io/kravis/reference/), generated from the command tree. `kravis <command> --help` prints the same text.
+
 ## Commands
 
 | Command | Notes |
@@ -194,15 +198,6 @@ Agents arrive with other products' vocabulary. The CLI guides them back to Kravi
 | `kravis schema [type]` | See Discovery |
 | `kravis search <text> [--type <type>]… [--all] [--fields <a,b>] [--full] [--limit <n>] [--cursor <c>]` | Finds records by their own text, without knowing their type or ID. See [Search](#search) |
 | `kravis check` | Prints its findings (`code`, record, `message`) on stdout as `data` and exits 6 if there are any. They are data, not a failure of the command. It never writes |
-| `kravis user list\|get\|create\|update\|delete` | `create <key> --human\|--agent --holder <org> [--handler <user>] [--person <id>]`; the ID is `us_<key>`. An agent needs a handler: a live human of the same holder, which cannot change in the MVP. Holder and kind never change. A user is deactivated with `update --live=false`, refused with `REFERENCED` while it is the handler of a live agent or the assignee or agent of a live task. Deactivating or deleting the last live human of a holder is refused before any change with `INVALID_VALUE`, `details.holder` and a hint to create or reactivate another human first, so someone can still act for the holder |
-| `kravis organization list\|get\|create\|update\|delete` | `create --name <name>` (required). `--own` marks an own organization. The mark cannot be removed while the organization is a holder. `--domain` can be repeated and deduplicates |
-| `kravis person list\|get\|create\|update\|delete` | `create [--name <name>] [--email <email>]…`: a name, an email or both. `--email` can be repeated and deduplicates; the email is also an alias of the person |
-| `kravis person affiliation add\|remove <person> <organization> [--title <text>]` | At most one affiliation per pair. `add` on an existing pair updates the title |
-| `kravis interaction create` | `--deal` and `--project` (repeatable, of the holder), `--channel`, `--occurred-at`, `--subject`, `--participant` (repeatable), `--ref <source>:<kind>:<id>[@<scope>]` (repeatable), `--direction outbound\|inbound` (default `outbound`), `--initiated-by <user or participant>`, `--summary-file` |
-| `kravis interaction list\|get\|update\|delete` | List filters: `--participant`, `--direction`, `--initiated-by [--with-agents]`, `--channel`, `--from`, `--to`, `--deal`, `--project`. A person's outreach in a month is `--direction outbound --initiated-by <user> --from <first day> --to <last day>` (INTERACTIONS-AC-02). `update` adds and removes deals and projects with `--deal`, `--project`, `--remove-deal` and `--remove-project` |
-| `kravis task create` | `--title`, `--assignee` (a human of the holder), `--agent`, `--due <date>`, `--purpose`, `--interaction <id>` (provenance: `from`), `--project <project>` or `--deal <deal>` (its parent), `--related <id>` (repeatable), `--description-file`. A new task starts in `todo` |
-| `kravis task status <task> <status>` | The only way to change the status |
-| `kravis task list\|get\|update\|delete` | List filters: `--assignee`, `--agent`, `--category`, `--overdue`, `--due-before <date>`, `--project`, `--deal`, `--related-to <id>`, `--all`. `update` adds and removes related records with `--related` and `--remove-related`, and cannot change or clear the parent; `--status` is refused with `INVALID_VALUE` and a hint pointing to `task status` |
 
 Behavior to note:
 
@@ -210,33 +205,8 @@ Behavior to note:
 - A task created with `--interaction` has a purpose (`follow-up` by default) and deduplicates by (interaction, purpose).
 - Repeating an update or a transition with the same values returns `unchanged`.
 
-### Deals
 
-| Command | Notes |
-|---|---|
-| `kravis deal create --party <person or organization> [--role <party role>]… --holder-role <party role> [--name <name>] [--stage <stage>] [--description-file]` | `--party` is required and is the deal's first party, with its roles (`--role`, repeatable, optional). `--holder-role` is the holder's party role and has no default. `--name` is optional. The stage defaults to the first stage of the pipeline, `prospect`; `--stage` on create refuses a stage of the lost category with `INVALID_VALUE` and a hint to use `deal stage`, which takes the reason. The ID is `dl_<slug>`, the party's ID without its prefix, then `dl_<slug>-2`, `-3` for the next deals with the same party, without a `SIMILAR_EXISTS` warning; it never changes, even if that party is later removed. A deal has no natural key, so repeating a create makes another deal. It is stored with `pipeline: "default"`. There is no `--pipeline` flag yet |
-| `kravis deal list\|get\|update\|delete` | List filters: `--party <id>`, `--stage`, `--category`, `--all`. `update` changes `--name`, `--holder-role` and the description. `--stage` is refused as an unknown flag with a hint pointing to `deal stage`, and `live` cannot be set: it follows the stage's category (ongoing is live) |
-| `kravis deal stage <deal> <stage> [--reason <lost reason>]` | The only way to change the stage, and it may move to any stage of the pipeline. The same stage with the same reason (or none) is `unchanged`. A stage outside the pipeline is `INVALID_VALUE` with `details.allowed` listing the stages. A stage of the lost category needs `--reason`, else `INVALID_VALUE` with `details.field: "reason"` and the lost reasons in `details.allowed`; `--reason` with any other stage is `INVALID_VALUE` too. A move to a stage outside the lost category, ongoing or won, clears the reason; lost to lost with another reason replaces it |
-| `kravis deal party add <deal> <party> [--role <party role>]…` | A party is a person (ID or email) or an organization, at most once per deal. On an existing party, `add` adds the missing roles and returns `unchanged` when all are there. The roles are optional. The deal's holder as a party is `INVALID_VALUE` with `details.field: "party"` |
-| `kravis deal party remove <deal> <party> [--role <party role>]` | Without `--role` it removes the party; with it, only that role, and the party stays even with none left. A party or a role that is not on the deal is `NOT_FOUND` |
 
-### Projects
-
-| Command | Notes |
-|---|---|
-| `kravis project create --name <name> [--deal <deal>] [--related <id>]… [--description-file]` | The ID is `pr_<slug>` of the name, with `-2` and `SIMILAR_EXISTS` on a collision. A project is tied to at most one deal and a deal may have many projects. A project is created live |
-| `kravis project list\|get\|update\|delete` | List filters: `--deal`, `--all`. `update` changes the name, `--deal` (at any time: a task in the project takes its deal from the project, so none can disagree), `--related` and `--remove-related`, and the description. It cannot set `live` |
-| `kravis project close <project> [--cancel-tasks]` | Closing a project already closed is `unchanged`. With live tasks it fails with `REFERENCED` and the live tasks in `details.referrers`. `--cancel-tasks` first moves every live task of the project to the first status of the `canceled` category in the catalog, then closes it; repeating it after a partial failure finishes the rest. `data` lists the tasks it canceled in `canceled_tasks` |
-| `kravis project reopen <project>` | Reopening a live project is `unchanged` |
-
-A task created in a closed project, or moved by `task status` to a live status while its project is closed, is refused with `INVALID_VALUE` (`details.field: "project"`) and a hint to reopen the project.
-
-### Notes
-
-| Command | Notes |
-|---|---|
-| `kravis note create --subject <id>… --text-file <file>` | `--subject` is repeatable, at least one, each a person (ID or email), organization, deal or project; deals and projects must be of the holder (`HOLDER_MISMATCH` otherwise). The text is required and lives in the `.md` sidecar. The ID is a TypeID. A note is always live: a note that is no longer useful is deleted |
-| `kravis note list\|get\|update\|delete` | List filter: `--related-to <id>`, a subject. `update` changes the text and adds or removes subjects with `--subject` and `--remove-subject`, never below one |
 
 ### Parents, related records and refusals
 
