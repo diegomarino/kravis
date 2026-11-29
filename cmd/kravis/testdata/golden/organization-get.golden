@@ -1,0 +1,29 @@
+=== dunder: kravis organization get org_prince-family-paper
+exit: 0
+--- stdout
+{"data":{"id":"org_prince-family-paper","name":"Prince Family Paper","live":true,"domains":[],"own":false}}
+--- stderr
+
+=== dunder: kravis organization get org_vance-refrigeration --full --fields domains
+exit: 0
+--- stdout
+{"data":{"id":"org_vance-refrigeration","name":"Vance Refrigeration","domains":["vance.example"],"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"}}
+--- stderr
+
+=== dunder: kravis organization get org_nowhere
+exit: 3
+--- stdout
+--- stderr
+{"error":{"code":"NOT_FOUND","message":"organization \"org_nowhere\" does not exist","details":{"id":"org_nowhere"},"retryable":false,"hint":"kravis organization list shows what exists"}}
+
+=== dunder: kravis organization get org_prince-family-paper --fields live
+exit: 0
+--- stdout
+{"data":{"id":"org_prince-family-paper","name":"Prince Family Paper","live":true,"domains":[],"own":false}}
+--- stderr
+
+=== dunder: kravis organization get org_prince-family-paper --full
+exit: 0
+--- stdout
+{"data":{"id":"org_prince-family-paper","name":"Prince Family Paper","live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"}}
+--- stderr

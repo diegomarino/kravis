@@ -1,0 +1,63 @@
+=== dunder: kravis task update {task} --title Send Dwight the beet terms --agent us_pam-agent --due 2026-12-05 --description-file -
+stdin: "Terms are in the shared drive.\n"
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-12-05","description":"Terms are in the shared drive."},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis task update {task} --assignee us_michael --agent 
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_michael","due":"2026-11-20"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis task update {task} --due 
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis task update {task} --related pe_dwight-schrute
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20","related":["pe_dwight-schrute"]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis task update {task} --related pe_dwight-schrute --remove-related pe_dwight-schrute
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis task update {task} --title Send Dwight the beet account terms
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"},"outcome":"unchanged"}
+--- stderr
+
+=== dunder: kravis task update {task} --status done
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"update cannot change the status: it changes only through task status","details":{"field":"status","value":"done"},"retryable":false,"hint":"run kravis task status <task> <status>"}}
+
+=== dunder: kravis task update {task} --title Send Dwight the beet terms --agent us_pam-agent --due 2026-12-05 --description-file - --fields live
+stdin: "Terms are in the shared drive.\n"
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-12-05","description":"Terms are in the shared drive."},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis task update {task} --title Send Dwight the beet terms --agent us_pam-agent --due 2026-12-05 --description-file - --full
+stdin: "Terms are in the shared drive.\n"
+exit: 0
+--- stdout
+{"data":{"id":"{task}","holder":"org_dunder-mifflin-scranton","title":"Send Dwight the beet terms","status":"todo","category":"open","live":true,"assignee":"us_pam","agent":"us_pam-agent","from":"it_2026-11-10-q4-pipeline-review","purpose":"follow-up","due":"2026-12-05","version":2,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam","description":"Terms are in the shared drive."},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis task update {task} --title Send Dwight the beet terms --agent us_pam-agent --due 2026-12-05 --description-file - --all-holders
+stdin: "Terms are in the shared drive.\n"
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-12-05","description":"Terms are in the shared drive."},"outcome":"updated"}
+--- stderr

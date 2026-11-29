@@ -1,0 +1,39 @@
+=== dunder: kravis note update {note} --text-file - --subject pe_jim-halpert
+stdin: "Prince Family Paper is a rival.\n"
+exit: 0
+--- stdout
+{"data":{"id":"{note}","live":true,"holder":"org_dunder-mifflin-scranton","subjects":["org_prince-family-paper","pe_bob-vance","pe_jim-halpert"],"excerpt":"Prince Family Paper is a rival.","created_at":"2026-11-24T09:30:00Z","text":"Prince Family Paper is a rival."},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis note update {note} --remove-subject pe_bob-vance
+exit: 0
+--- stdout
+{"data":{"id":"{note}","live":true,"holder":"org_dunder-mifflin-scranton","subjects":["org_prince-family-paper"],"excerpt":"Prince Family Paper is a rival for the Scranton accounts.","created_at":"2026-11-24T09:30:00Z"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis note update {note} --remove-subject pe_bob-vance --remove-subject org_prince-family-paper
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"the note {note} would have no subject","details":{"field":"remove-subject"},"retryable":false,"hint":"a note keeps at least one subject: add another with --subject, or delete the note"}}
+
+=== dunder: kravis note update {note} --text-file - --subject pe_jim-halpert --fields live
+stdin: "Prince Family Paper is a rival.\n"
+exit: 0
+--- stdout
+{"data":{"id":"{note}","live":true,"holder":"org_dunder-mifflin-scranton","subjects":["org_prince-family-paper","pe_bob-vance","pe_jim-halpert"],"excerpt":"Prince Family Paper is a rival.","created_at":"2026-11-24T09:30:00Z","text":"Prince Family Paper is a rival."},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis note update {note} --text-file - --subject pe_jim-halpert --full
+stdin: "Prince Family Paper is a rival.\n"
+exit: 0
+--- stdout
+{"data":{"id":"{note}","holder":"org_dunder-mifflin-scranton","subjects":["org_prince-family-paper","pe_bob-vance","pe_jim-halpert"],"excerpt":"Prince Family Paper is a rival.","live":true,"version":2,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam","text":"Prince Family Paper is a rival."},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis note update {note} --text-file - --subject pe_jim-halpert --all-holders
+stdin: "Prince Family Paper is a rival.\n"
+exit: 0
+--- stdout
+{"data":{"id":"{note}","live":true,"holder":"org_dunder-mifflin-scranton","subjects":["org_prince-family-paper","pe_bob-vance","pe_jim-halpert"],"excerpt":"Prince Family Paper is a rival.","created_at":"2026-11-24T09:30:00Z","text":"Prince Family Paper is a rival."},"outcome":"updated"}
+--- stderr

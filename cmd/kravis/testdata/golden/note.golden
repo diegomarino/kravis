@@ -1,0 +1,5 @@
+=== dunder: kravis note
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"kravis note needs a subcommand: create, delete, get, list, update","details":{},"retryable":false,"hint":"run kravis note --help"}}

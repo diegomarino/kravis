@@ -419,6 +419,22 @@ func TestCLIMatchesTheContract(t *testing.T) {
 
 func runContractCase(t *testing.T, w *worlds, tree map[string][]string, codes map[string]docCode, got *produced, c contractCase) {
 	e, v := w.instance(t, c.State)
+	args, before, r := execContractCase(t, e, v, c)
+	if c.Code != "" {
+		checkContractError(t, e, tree, codes, got, c, args, r)
+		if !maps.Equal(before, e.Files()) {
+			t.Errorf("a refusal changed a file")
+		}
+		return
+	}
+	checkContractSuccess(t, tree, codes, got, c, args, r)
+}
+
+// execContractCase runs a case in its world: its environment, its Before
+// steps, then the command. It returns the command line, the files before the
+// command and its result.
+func execContractCase(t *testing.T, e *env, v vars, c contractCase) ([]string, map[string]string, result) {
+	t.Helper()
 	for k, val := range c.Env {
 		t.Setenv(k, subst(val, v))
 	}
@@ -434,15 +450,7 @@ func runContractCase(t *testing.T, w *worlds, tree map[string][]string, codes ma
 	}
 	args := substAll(c.Args, v)
 	before := e.Files()
-	r := e.runWithStdin(c.Stdin, args...)
-	if c.Code != "" {
-		checkContractError(t, e, tree, codes, got, c, args, r)
-		if !maps.Equal(before, e.Files()) {
-			t.Errorf("a refusal changed a file")
-		}
-		return
-	}
-	checkContractSuccess(t, tree, codes, got, c, args, r)
+	return args, before, e.runWithStdin(c.Stdin, args...)
 }
 
 // oneLine fails unless s is one JSON object on one line; it returns it.

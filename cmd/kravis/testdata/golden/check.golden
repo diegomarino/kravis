@@ -1,0 +1,83 @@
+=== none: kravis check
+exit: 5
+--- stdout
+--- stderr
+{"error":{"code":"STORAGE_UNAVAILABLE","message":"no workspace found: there is no kravis.json in this folder or any folder above it","details":{},"retryable":false,"hint":"run kravis init in a new folder, or set KRAVIS_WORKSPACE to an existing workspace"}}
+
+=== dunder: kravis check
+exit: 0
+--- stdout
+{"data":[]}
+--- stderr
+
+=== damaged: config.json missing: kravis check
+exit: 6
+--- stdout
+{"data":[{"code":"WORKSPACE_FILE_MISSING","record":"config.json","message":"config.json does not exist"}]}
+--- stderr
+
+=== damaged: config.json invalid: kravis check
+exit: 6
+--- stdout
+{"data":[{"code":"WORKSPACE_FILE_INVALID","record":"config.json","message":"config.json: invalid workspace file: invalid character 'n' looking for beginning of object key string"}]}
+--- stderr
+
+=== damaged: orphan sidecar: kravis check
+exit: 6
+--- stdout
+{"data":[{"code":"ORPHAN_SIDECAR","record":"records/deals/dl_ghost.md","message":"the sidecar has no JSON record next to it"}]}
+--- stderr
+
+=== damaged: unreadable record: kravis check
+exit: 6
+--- stdout
+{"data":[{"code":"UNREADABLE_RECORD","record":"records/people/pe_toby-flenderson.json","message":"get records/people/pe_toby-flenderson.json: storage unavailable\nopen <workspace>/records/people/pe_toby-flenderson.json: permission denied"},{"code":"KEY_WITHOUT_VALUE","record":"keys/person-email/32/326de3cc193b6a832b4b836489e3be088462a58728917a6c2aedd3a0dbe21335.json","message":"person-email \"toby.flenderson@dundermifflin.example\" points to pe_toby-flenderson, which does not exist"}]}
+--- stderr
+
+=== damaged: malformed record: kravis check
+exit: 6
+--- stdout
+{"data":[{"code":"MALFORMED_RECORD","record":"records/people/pe_garbage.json","message":"not a valid record: invalid character 'h' in literal true (expecting 'r')"}]}
+--- stderr
+
+=== damaged: invalid record: kravis check
+exit: 6
+--- stdout
+{"data":[{"code":"INVALID_RECORD","record":"records/people/pe_bob-vance.json","message":"the version is 0, not a positive number"}]}
+--- stderr
+
+=== damaged: key without value: kravis check
+exit: 6
+--- stdout
+{"data":[{"code":"KEY_WITHOUT_VALUE","record":"keys/person-email/32/326de3cc193b6a832b4b836489e3be088462a58728917a6c2aedd3a0dbe21335.json","message":"person-email \"toby.flenderson@dundermifflin.example\" points to pe_toby-flenderson, which does not have it"}]}
+--- stderr
+
+=== damaged: value without key: kravis check
+exit: 6
+--- stdout
+{"data":[{"code":"VALUE_WITHOUT_KEY","record":"records/organizations/org_prince-family-paper.json","message":"organization-domain \"prince.example\" has no deduplication key"}]}
+--- stderr
+
+=== damaged: broken reference: kravis check
+exit: 6
+--- stdout
+{"data":[{"code":"BROKEN_REFERENCE","record":"records/users/us_michael.json","message":"the person pe_nobody does not exist"}]}
+--- stderr
+
+=== damaged: dangling reference: kravis check
+exit: 6
+--- stdout
+{"data":[{"code":"DANGLING_REFERENCE","record":"records/interactions/2026-11/it_2026-11-10-q4-pipeline-review.json","message":"the project pr_nowhere does not exist"}]}
+--- stderr
+
+=== damaged: value not in catalog: kravis check
+exit: 6
+--- stdout
+{"data":[{"code":"VALUE_NOT_IN_CATALOG","record":"records/interactions/2026-11/it_2026-11-12-branch-numbers.json","message":"the channel \"carrier-pigeon\" is not in the channel catalog for holder org_dunder-mifflin-scranton; the next update must replace it"}]}
+--- stderr
+
+=== damaged: holder mismatch: kravis check
+exit: 6
+--- stdout
+{"data":[{"code":"HOLDER_MISMATCH","record":"records/interactions/2026-11/it_2026-11-17-pitch-to-corporate.json","message":"the deal dl_dwight-schrute belongs to org_schrute-farms, not to the holder org_dunder-mifflin-scranton"}]}
+--- stderr

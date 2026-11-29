@@ -1,0 +1,59 @@
+=== dunder: kravis user update us_michael --name Michael G. Scott
+exit: 0
+--- stdout
+{"data":{"id":"us_michael","name":"Michael G. Scott","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_michael-scott"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis user update us_pam --person pe_pam-beesly
+exit: 0
+--- stdout
+{"data":{"id":"us_pam","name":"Pam Beesly","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_pam-beesly"},"outcome":"unchanged"}
+--- stderr
+
+=== dunder: kravis user update us_pam --human --holder org_dunder-mifflin-scranton
+exit: 0
+--- stdout
+{"data":{"id":"us_pam","name":"Pam Beesly","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_pam-beesly"},"outcome":"unchanged"}
+--- stderr
+
+=== dunder: kravis user update us_pam-agent --agent --handler us_pam
+exit: 0
+--- stdout
+{"data":{"id":"us_pam-agent","live":true,"kind":"agent","holder":"org_dunder-mifflin-scranton"},"outcome":"unchanged"}
+--- stderr
+
+=== dunder: kravis user update us_pam-agent --handler us_michael
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"an agent's handler never changes, and a human has none","details":{"field":"handler","value":"us_michael"},"retryable":false,"hint":"create another user instead"}}
+
+=== dunder: kravis user update us_kevin --live=false
+exit: 0
+--- stdout
+{"data":{"id":"us_kevin","live":false,"kind":"human","holder":"org_dunder-mifflin-scranton"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis user update us_michael --live=false
+exit: 4
+--- stdout
+--- stderr
+{"error":{"code":"REFERENCED","message":"us_michael is the assignee or agent of live tasks, so it stays live","details":{"referrers":["{task3}"]},"retryable":false,"hint":"finish, cancel or reassign the tasks in details.referrers first"}}
+
+=== dunder: kravis user update us_dwight --live=false
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"us_dwight is the last live human of org_schrute-farms, so it stays: someone must be able to act for the holder","details":{"holder":"org_schrute-farms"},"retryable":false,"hint":"create or reactivate another human of org_schrute-farms first"}}
+
+=== dunder: kravis user update us_michael --name Michael G. Scott --fields live
+exit: 0
+--- stdout
+{"data":{"id":"us_michael","name":"Michael G. Scott","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_michael-scott"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis user update us_michael --name Michael G. Scott --full
+exit: 0
+--- stdout
+{"data":{"id":"us_michael","holder":"org_dunder-mifflin-scranton","kind":"human","person":"pe_michael-scott","name":"Michael G. Scott","live":true,"version":3,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"outcome":"updated"}
+--- stderr

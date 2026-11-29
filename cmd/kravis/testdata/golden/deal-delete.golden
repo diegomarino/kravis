@@ -1,0 +1,29 @@
+=== dunder: kravis deal delete dl_dunder-mifflin-corporate
+exit: 0
+--- stdout
+{"data":{"id":"dl_dunder-mifflin-corporate","live":true,"holder":"org_dunder-mifflin-scranton","stage":"prospect","category":"ongoing","holder_role":"advisor"},"outcome":"deleted"}
+--- stderr
+
+=== dunder: kravis deal delete dl_michael-scott-paper-company
+exit: 4
+--- stdout
+--- stderr
+{"error":{"code":"REFERENCED","message":"the deal dl_michael-scott-paper-company is referred to by 4 record(s)","details":{"referrers":["it_2026-11-17-pitch-to-corporate","{note2}","pr_paper-stock-audit","{task3}"]},"retryable":false,"hint":"change or delete the records in details.referrers first"}}
+
+=== dunder: kravis deal delete dl_dunder-mifflin-corporate --fields live
+exit: 0
+--- stdout
+{"data":{"id":"dl_dunder-mifflin-corporate","live":true,"holder":"org_dunder-mifflin-scranton","stage":"prospect","category":"ongoing","holder_role":"advisor"},"outcome":"deleted"}
+--- stderr
+
+=== dunder: kravis deal delete dl_dunder-mifflin-corporate --full
+exit: 0
+--- stdout
+{"data":{"id":"dl_dunder-mifflin-corporate","holder":"org_dunder-mifflin-scranton","pipeline":"default","stage":"prospect","category":"ongoing","holder_role":"advisor","parties":[{"party":"org_dunder-mifflin-corporate"}],"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"outcome":"deleted"}
+--- stderr
+
+=== dunder: kravis deal delete dl_dunder-mifflin-corporate --all-holders
+exit: 0
+--- stdout
+{"data":{"id":"dl_dunder-mifflin-corporate","live":true,"holder":"org_dunder-mifflin-scranton","stage":"prospect","category":"ongoing","holder_role":"advisor"},"outcome":"deleted"}
+--- stderr

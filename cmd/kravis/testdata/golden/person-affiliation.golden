@@ -1,0 +1,5 @@
+=== dunder: kravis person affiliation
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"kravis person affiliation needs a subcommand: add, remove","details":{},"retryable":false,"hint":"run kravis person affiliation --help"}}

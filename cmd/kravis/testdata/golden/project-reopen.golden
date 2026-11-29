@@ -1,0 +1,23 @@
+=== dunder: kravis project reopen pr_warehouse-move
+exit: 0
+--- stdout
+{"data":{"id":"pr_warehouse-move","name":"Warehouse move","live":true,"holder":"org_dunder-mifflin-scranton"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis project reopen pr_desk-move
+exit: 0
+--- stdout
+{"data":{"id":"pr_desk-move","name":"Desk move","live":true,"holder":"org_dunder-mifflin-scranton"},"outcome":"unchanged"}
+--- stderr
+
+=== dunder: kravis project reopen pr_warehouse-move --fields live
+exit: 0
+--- stdout
+{"data":{"id":"pr_warehouse-move","name":"Warehouse move","live":true,"holder":"org_dunder-mifflin-scranton"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis project reopen pr_warehouse-move --full
+exit: 0
+--- stdout
+{"data":{"id":"pr_warehouse-move","holder":"org_dunder-mifflin-scranton","name":"Warehouse move","live":true,"version":3,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"outcome":"updated"}
+--- stderr

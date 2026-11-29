@@ -1,0 +1,57 @@
+=== dunder: kravis interaction create --channel call --occurred-at 2026-11-23T16:00:00Z --subject Call with Bob Vance --participant pe_bob-vance --direction outbound --initiated-by us_pam
+stdin: "Bob wants a quote.\n"
+exit: 0
+--- stdout
+{"data":{"id":"it_2026-11-23-call-with-bob-vance","subject":"Call with Bob Vance","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-23T16:00:00Z","channel":"call","direction":"outbound","participants":["org_vance-refrigeration","pe_bob-vance"],"initiated_by":"us_pam"},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis interaction create --channel meeting --occurred-at 2026-11-23T10:00:00Z --subject Audit kickoff --participant pe_jim-halpert --deal dl_michael-scott-paper-company --project pr_paper-stock-audit --ref email:message:audit-kickoff@dundermifflin.example --summary-file -
+stdin: "Kickoff of the audit.\n"
+exit: 0
+--- stdout
+{"data":{"id":"it_2026-11-23-audit-kickoff","subject":"Audit kickoff","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-23T10:00:00Z","channel":"meeting","direction":"outbound","participants":["org_michael-scott-paper-company","pe_jim-halpert"],"references":[{"source":"email","kind":"message","id":"audit-kickoff@dundermifflin.example"}],"deals":["dl_michael-scott-paper-company"],"projects":["pr_paper-stock-audit"],"summary":"Kickoff of the audit."},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis interaction create --channel email --occurred-at 2026-11-10T14:00:00Z --subject Q4 pipeline review --participant pe_jim-halpert --participant pe_dwight-schrute --ref email:message:pipeline-review-1@dundermifflin.example --initiated-by us_pam
+exit: 0
+--- stdout
+{"data":{"id":"it_2026-11-10-q4-pipeline-review","subject":"Q4 pipeline review","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-10T14:00:00Z","channel":"email","direction":"outbound","participants":["org_michael-scott-paper-company","pe_dwight-schrute","pe_jim-halpert"]},"outcome":"existing"}
+--- stderr
+
+=== dunder: kravis interaction create --channel email --occurred-at 2026-11-23T11:00:00Z --subject Ticket from Angela --participant pe_angela-martin --ref zendesk:ticket:1234
+exit: 0
+--- stdout
+{"data":{"id":"it_2026-11-23-ticket-from-angela","subject":"Ticket from Angela","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-23T11:00:00Z","channel":"email","direction":"outbound","participants":["pe_angela-martin"],"references":[{"source":"zendesk","kind":"ticket","id":"1234"}]},"outcome":"created","warnings":[{"code":"MULTIPLE_AFFILIATIONS","message":"pe_angela-martin has 2 affiliations, so no organization was added as a participant; add the right one with --participant","details":{"organizations":["org_dunder-mifflin-corporate","org_vance-refrigeration"],"person":"pe_angela-martin"}},{"code":"UNKNOWN_SOURCE","message":"the source zendesk:ticket is not in the catalog, so the reference matches only an identical one","details":{"ref":"zendesk:ticket:1234","source":"zendesk:ticket"}}]}
+--- stderr
+
+=== dunder: kravis interaction create --channel email --occurred-at 2026-11-23T11:00:00Z --subject Two threads --participant pe_jim-halpert --ref email:message:pipeline-review-1@dundermifflin.example --ref email:message:branch-numbers@dundermifflin.example
+exit: 4
+--- stdout
+--- stderr
+{"error":{"code":"DEDUP_CONFLICT","message":"the identifying references given belong to it_2026-11-10-q4-pipeline-review and it_2026-11-12-branch-numbers, which are different interactions","details":{"field":"ref","interactions":["it_2026-11-10-q4-pipeline-review","it_2026-11-12-branch-numbers"]},"retryable":false,"hint":"the references belong to different interactions: update one of them, or delete the duplicate"}}
+
+=== dunder: kravis interaction create --channel carrier-pigeon --occurred-at 2026-11-23T11:00:00Z --subject Coo
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"missing required flag: --participant","details":{"field":"participant"},"retryable":false}}
+
+=== dunder: kravis interaction create --channel call --occurred-at 2026-11-23T11:00:00Z --subject Beets --participant pe_jim-halpert --deal dl_dwight-schrute
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"HOLDER_MISMATCH","message":"dl_dwight-schrute belongs to org_schrute-farms, not to org_dunder-mifflin-scranton","details":{"field":"deal"},"retryable":false,"hint":"link only records of your own holder"}}
+
+=== dunder: kravis interaction create --channel call --occurred-at 2026-11-23T16:00:00Z --subject Call with Bob Vance --participant pe_bob-vance --direction outbound --initiated-by us_pam --fields live
+stdin: "Bob wants a quote.\n"
+exit: 0
+--- stdout
+{"data":{"id":"it_2026-11-23-call-with-bob-vance","subject":"Call with Bob Vance","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-23T16:00:00Z","channel":"call","direction":"outbound","participants":["org_vance-refrigeration","pe_bob-vance"],"initiated_by":"us_pam"},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis interaction create --channel call --occurred-at 2026-11-23T16:00:00Z --subject Call with Bob Vance --participant pe_bob-vance --direction outbound --initiated-by us_pam --full
+stdin: "Bob wants a quote.\n"
+exit: 0
+--- stdout
+{"data":{"id":"it_2026-11-23-call-with-bob-vance","holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-23T16:00:00Z","channel":"call","direction":"outbound","subject":"Call with Bob Vance","participants":["org_vance-refrigeration","pe_bob-vance"],"initiated_by":"us_pam","live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"outcome":"created"}
+--- stderr

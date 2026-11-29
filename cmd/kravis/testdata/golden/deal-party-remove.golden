@@ -1,0 +1,29 @@
+=== dunder: kravis deal party remove dl_michael-scott-paper-company pe_michael-scott --role client
+exit: 0
+--- stdout
+{"data":{"id":"dl_michael-scott-paper-company","name":"Acquisition of Michael Scott Paper Company","live":true,"holder":"org_dunder-mifflin-scranton","stage":"engaged","category":"ongoing","holder_role":"advisor","parties":[{"party":"org_dunder-mifflin-corporate","roles":["buyer"]},{"party":"org_michael-scott-paper-company","roles":["seller"]},{"party":"pe_michael-scott"}]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis deal party remove dl_michael-scott-paper-company org_dunder-mifflin-corporate
+exit: 0
+--- stdout
+{"data":{"id":"dl_michael-scott-paper-company","name":"Acquisition of Michael Scott Paper Company","live":true,"holder":"org_dunder-mifflin-scranton","stage":"engaged","category":"ongoing","holder_role":"advisor","parties":[{"party":"org_michael-scott-paper-company","roles":["seller"]},{"party":"pe_michael-scott","roles":["client"]}]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis deal party remove dl_michael-scott-paper-company pe_jim-halpert
+exit: 3
+--- stdout
+--- stderr
+{"error":{"code":"NOT_FOUND","message":"pe_jim-halpert is not a party of dl_michael-scott-paper-company","details":{"field":"party","id":"pe_jim-halpert"},"retryable":false,"hint":"kravis deal get <deal> --fields parties shows the parties"}}
+
+=== dunder: kravis deal party remove dl_michael-scott-paper-company pe_michael-scott --role client --fields live
+exit: 0
+--- stdout
+{"data":{"id":"dl_michael-scott-paper-company","name":"Acquisition of Michael Scott Paper Company","live":true,"holder":"org_dunder-mifflin-scranton","stage":"engaged","category":"ongoing","holder_role":"advisor","parties":[{"party":"org_dunder-mifflin-corporate","roles":["buyer"]},{"party":"org_michael-scott-paper-company","roles":["seller"]},{"party":"pe_michael-scott"}]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis deal party remove dl_michael-scott-paper-company pe_michael-scott --role client --full
+exit: 0
+--- stdout
+{"data":{"id":"dl_michael-scott-paper-company","holder":"org_dunder-mifflin-scranton","name":"Acquisition of Michael Scott Paper Company","pipeline":"default","stage":"engaged","category":"ongoing","holder_role":"advisor","parties":[{"party":"org_dunder-mifflin-corporate","roles":["buyer"]},{"party":"org_michael-scott-paper-company","roles":["seller"]},{"party":"pe_michael-scott"}],"live":true,"version":5,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"outcome":"updated"}
+--- stderr

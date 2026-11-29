@@ -1,0 +1,41 @@
+=== dunder: kravis organization create --name Schrader Farms --own --domain schrader.example --domain beets.schrader.example
+exit: 0
+--- stdout
+{"data":{"id":"org_schrader-farms","name":"Schrader Farms","live":true,"domains":["beets.schrader.example","schrader.example"],"own":true},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis organization create --name Vance Refrigeration --domain vance.example
+exit: 0
+--- stdout
+{"data":{"id":"org_vance-refrigeration","name":"Vance Refrigeration","live":true,"domains":["vance.example"],"own":false},"outcome":"existing"}
+--- stderr
+
+=== dunder: kravis organization create --name Prince Family Paper
+exit: 0
+--- stdout
+{"data":{"id":"org_prince-family-paper-2","name":"Prince Family Paper","live":true,"domains":[],"own":false},"outcome":"created","warnings":[{"code":"SIMILAR_EXISTS","message":"organization org_prince-family-paper already exists, so this organization got the ID org_prince-family-paper-2","details":{"id":"org_prince-family-paper"}}]}
+--- stderr
+
+=== dunder: kravis organization create --name Vance Industries --domain vance.example
+exit: 4
+--- stdout
+--- stderr
+{"error":{"code":"DEDUP_CONFLICT","message":"a domain given belongs to org_vance-refrigeration, whose name is \"Vance Refrigeration\", not \"Vance Industries\"","details":{"field":"name","id":"org_vance-refrigeration","value":"Vance Industries"},"retryable":false,"hint":"kravis organization get org_vance-refrigeration shows it; change it with kravis organization update"}}
+
+=== dunder: kravis organization create
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"missing required flag: --name","details":{"field":"name"},"retryable":false}}
+
+=== dunder: kravis organization create --name Schrader Farms --own --domain schrader.example --domain beets.schrader.example --fields live
+exit: 0
+--- stdout
+{"data":{"id":"org_schrader-farms","name":"Schrader Farms","live":true,"domains":["beets.schrader.example","schrader.example"],"own":true},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis organization create --name Schrader Farms --own --domain schrader.example --domain beets.schrader.example --full
+exit: 0
+--- stdout
+{"data":{"id":"org_schrader-farms","name":"Schrader Farms","domains":["beets.schrader.example","schrader.example"],"own":true,"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"outcome":"created"}
+--- stderr

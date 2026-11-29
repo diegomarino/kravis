@@ -1,0 +1,35 @@
+=== dunder: kravis project close pr_paper-stock-audit
+exit: 4
+--- stdout
+--- stderr
+{"error":{"code":"REFERENCED","message":"the project pr_paper-stock-audit has 1 live task(s)","details":{"referrers":["{task2}"]},"retryable":false,"hint":"finish or cancel these tasks first, or use --cancel-tasks"}}
+
+=== dunder: kravis project close pr_paper-stock-audit --cancel-tasks
+exit: 0
+--- stdout
+{"data":{"id":"pr_paper-stock-audit","name":"Paper stock audit","live":false,"holder":"org_dunder-mifflin-scranton","deal":"dl_michael-scott-paper-company","canceled_tasks":["{task2}"]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis project close pr_desk-move
+exit: 0
+--- stdout
+{"data":{"id":"pr_desk-move","name":"Desk move","live":false,"holder":"org_dunder-mifflin-scranton"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis project close pr_warehouse-move
+exit: 0
+--- stdout
+{"data":{"id":"pr_warehouse-move","name":"Warehouse move","live":false,"holder":"org_dunder-mifflin-scranton"},"outcome":"unchanged"}
+--- stderr
+
+=== dunder: kravis project close pr_paper-stock-audit --cancel-tasks --fields live
+exit: 0
+--- stdout
+{"data":{"id":"pr_paper-stock-audit","name":"Paper stock audit","live":false,"holder":"org_dunder-mifflin-scranton","deal":"dl_michael-scott-paper-company","canceled_tasks":["{task2}"]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis project close pr_paper-stock-audit --cancel-tasks --full
+exit: 0
+--- stdout
+{"data":{"id":"pr_paper-stock-audit","holder":"org_dunder-mifflin-scranton","name":"Paper stock audit","deal":"dl_michael-scott-paper-company","live":false,"version":2,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam","canceled_tasks":["{task2}"]},"outcome":"updated"}
+--- stderr

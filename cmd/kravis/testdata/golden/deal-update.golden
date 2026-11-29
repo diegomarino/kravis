@@ -1,0 +1,39 @@
+=== dunder: kravis deal update dl_dunder-mifflin-corporate --name Corporate buyout --holder-role advisor --description-file -
+stdin: "Corporate wants the whole branch.\n"
+exit: 0
+--- stdout
+{"data":{"id":"dl_dunder-mifflin-corporate","name":"Corporate buyout","live":true,"holder":"org_dunder-mifflin-scranton","stage":"prospect","category":"ongoing","holder_role":"advisor","description":"Corporate wants the whole branch."},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis deal update dl_dunder-mifflin-corporate --holder-role advisor
+exit: 0
+--- stdout
+{"data":{"id":"dl_dunder-mifflin-corporate","live":true,"holder":"org_dunder-mifflin-scranton","stage":"prospect","category":"ongoing","holder_role":"advisor"},"outcome":"unchanged"}
+--- stderr
+
+=== dunder: kravis deal update dl_michael-scott-paper-company --stage closing
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"UNKNOWN_FIELD","message":"unknown flag: --stage","details":{"field":"stage"},"retryable":false,"hint":"update cannot change the stage: run kravis deal stage <deal> <stage>"}}
+
+=== dunder: kravis deal update dl_dunder-mifflin-corporate --name Corporate buyout --holder-role advisor --description-file - --fields live
+stdin: "Corporate wants the whole branch.\n"
+exit: 0
+--- stdout
+{"data":{"id":"dl_dunder-mifflin-corporate","name":"Corporate buyout","live":true,"holder":"org_dunder-mifflin-scranton","stage":"prospect","category":"ongoing","holder_role":"advisor","description":"Corporate wants the whole branch."},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis deal update dl_dunder-mifflin-corporate --name Corporate buyout --holder-role advisor --description-file - --full
+stdin: "Corporate wants the whole branch.\n"
+exit: 0
+--- stdout
+{"data":{"id":"dl_dunder-mifflin-corporate","holder":"org_dunder-mifflin-scranton","name":"Corporate buyout","pipeline":"default","stage":"prospect","category":"ongoing","holder_role":"advisor","parties":[{"party":"org_dunder-mifflin-corporate"}],"live":true,"version":2,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam","description":"Corporate wants the whole branch."},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis deal update dl_dunder-mifflin-corporate --name Corporate buyout --holder-role advisor --description-file - --all-holders
+stdin: "Corporate wants the whole branch.\n"
+exit: 0
+--- stdout
+{"data":{"id":"dl_dunder-mifflin-corporate","name":"Corporate buyout","live":true,"holder":"org_dunder-mifflin-scranton","stage":"prospect","category":"ongoing","holder_role":"advisor","description":"Corporate wants the whole branch."},"outcome":"updated"}
+--- stderr

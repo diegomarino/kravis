@@ -16,7 +16,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-var update = flag.Bool("update", false, "rewrite the golden schema files")
+var update = flag.Bool("update", false, "rewrite the golden files (schema and command outputs)")
 
 var schemaTypes = []string{"deal", "interaction", "note", "organization", "person", "project", "task", "user"}
 
