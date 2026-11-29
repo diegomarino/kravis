@@ -13,7 +13,7 @@ cat site/tokens.css site/reference/assets/css/docuapi/vars-custom.css > "$refere
 
 # Manual: the docs and the glossary.
 mkdir -p "$manual/content/docs/cli" "$manual/static/assets" "$manual/themes"
-cp docs/assets/*.svg "$manual/static/assets/"
+cp docs/assets/*.svg docs/assets/*.png "$manual/static/assets/"
 for page in docs/*.md GLOSSARY.md; do
   name=$(basename "$page" .md | tr '[:upper:]' '[:lower:]')
   title=$(head -1 "$page" | sed 's/^# //')
