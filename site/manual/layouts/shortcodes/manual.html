@@ -1,9 +1,10 @@
 <section class="manual">
 <header class="opening">
-<div><h1>Kravis</h1><p>A local-first CRM for agents. Keep relationships, conversations and follow-ups in a folder you own.</p>
-<nav><a href="docs/quickstart/">Start with an example →</a><a href="reference/">CLI reference</a></nav></div>
-<figure><img src="assets/agent.svg" alt="Pam asks her agent to log a call and the follow-up; the agent runs kravis as its own user, and the task records it as created_by"></figure>
+<div class="hero-text"><h1>Kravis</h1><p>A local-first CRM for agents.</p><p class="hero-accent">Grep it, diff it, keep it in git.</p><p>Plain JSON files on your disk.<br>No server, no account.</p></div>
+<img class="hero-art" aria-hidden="true" src="assets/hero.svg" alt="Kravis: a local-first CRM for agents. Grep it, diff it, keep it in git. Plain JSON files on your disk, no server, no account.">
+<nav><a href="docs/quickstart/">Start with an example →</a><a href="reference/">CLI reference</a></nav>
 </header>
+<figure class="agent-demo"><img src="assets/agent.svg" alt="Pam asks her agent to log a call and the follow-up; the agent runs kravis as its own user, and the task records it as created_by"></figure>
 <div class="primer"><section><h2>Install the CLI</h2><p>Install with Go, or download a binary for macOS or Linux from <a href="https://github.com/diegomarino/kravis/releases">Releases</a>.</p><pre><code>go install github.com/diegomarino/kravis/cmd/kravis@latest</code></pre></section>
 <section><h2>Work in files you own</h2><p>Each record lives in a JSON file. Read it in your editor, review changes in Git, or let an agent query the CLI. Scripts receive structured JSON, and each agent works under a named human handler.</p><a href="docs/storage/">Explore the workspace layout →</a></section></div>
 <section><h2>The usual records</h2><p>A client company, a person there, a deal and a meeting about it.</p><img src="assets/records.svg" alt="Pam creates the usual records: Bluefield Foods, Laura Mendez who works there, a deal with Bluefield and a meeting about it"></section>
