@@ -31,21 +31,31 @@ func TestGolden(t *testing.T) {
 	tree := treeOf(t)
 	w := newContractWorlds(t)
 	sections := map[string][]string{} // file -> sections
-	for i, c := range contractCases() {
+	partial := map[string]bool{}      // files with a case that did not finish (skipped)
+	cases := contractCases()
+	ran := 0
+	for i, c := range cases {
 		file := goldenFile(tree, c)
 		name := fmt.Sprintf("%03d %s: %s", i, c.State, strings.Join(c.Args, " "))
 		t.Run(name, func(t *testing.T) {
+			ran++
+			finished := false
+			defer func() { partial[file] = partial[file] || !finished }()
 			e, v := w.instance(t, c.State)
 			_, _, r := execContractCase(t, e, v, c)
 			sections[file] = append(sections[file], goldenSection(e, v, c, r))
+			finished = true
 		})
 	}
-	if t.Failed() {
-		return
+	if t.Failed() || ran != len(cases) {
+		return // a filtered run snapshots nothing: it cannot tell what is stale
 	}
 	want := map[string]bool{}
 	for file, secs := range sections {
 		want[file] = true
+		if partial[file] { // a skipped case (as root) has no section: leave the file alone
+			continue
+		}
 		got := strings.Join(secs, "\n")
 		path := filepath.Join(outputDir, file)
 		if *update {
