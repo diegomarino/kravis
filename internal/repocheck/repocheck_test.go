@@ -65,9 +65,13 @@ func personal(text string) []string {
 
 func TestNothingPersonalInTrackedFiles(t *testing.T) {
 	top := root(t)
-	for _, f := range trackedFiles(t, top) {
+	tracked := trackedFiles(t, top)
+	for _, f := range tracked {
 		if f == "THIRD_PARTY_NOTICES.md" {
 			continue // other authors' license texts, with their addresses
+		}
+		if scene := strings.TrimSuffix(f, ".svg") + ".scene.yaml"; scene != f && slices.Contains(tracked, scene) {
+			continue // rendered from the scene, checked instead; typing shows partial addresses
 		}
 		data, err := os.ReadFile(filepath.Join(top, f))
 		if os.IsNotExist(err) {
