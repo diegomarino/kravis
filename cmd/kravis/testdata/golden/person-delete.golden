@@ -1,0 +1,29 @@
+=== dunder: kravis person delete pe_toby-flenderson
+exit: 0
+--- stdout
+{"data":{"id":"pe_toby-flenderson","name":"Toby Flenderson","live":true,"emails":["toby.flenderson@dundermifflin.example"]},"outcome":"deleted"}
+--- stderr
+
+=== dunder: kravis person delete pe_jim-halpert
+exit: 4
+--- stdout
+--- stderr
+{"error":{"code":"REFERENCED","message":"the person pe_jim-halpert is referred to by 1 record(s)","details":{"referrers":["it_2026-11-10-q4-pipeline-review"]},"retryable":false,"hint":"change or delete the records in details.referrers first"}}
+
+=== dunder: kravis person delete pe_nobody
+exit: 3
+--- stdout
+--- stderr
+{"error":{"code":"NOT_FOUND","message":"person \"pe_nobody\" does not exist","details":{"id":"pe_nobody"},"retryable":false,"hint":"kravis person list shows what exists"}}
+
+=== dunder: kravis person delete pe_toby-flenderson --fields live
+exit: 0
+--- stdout
+{"data":{"id":"pe_toby-flenderson","name":"Toby Flenderson","live":true,"emails":["toby.flenderson@dundermifflin.example"]},"outcome":"deleted"}
+--- stderr
+
+=== dunder: kravis person delete pe_toby-flenderson --full
+exit: 0
+--- stdout
+{"data":{"id":"pe_toby-flenderson","name":"Toby Flenderson","emails":["toby.flenderson@dundermifflin.example"],"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"outcome":"deleted"}
+--- stderr

@@ -1,0 +1,44 @@
+=== dunder: kravis deal create --party pe_jim-halpert --role client --role buyer --holder-role advisor --name Jim's cold calls --stage engaged --description-file -
+stdin: "Jim wants a bigger book of business.\n"
+exit: 0
+--- stdout
+{"data":{"id":"dl_jim-halpert","name":"Jim's cold calls","live":true,"holder":"org_dunder-mifflin-scranton","stage":"engaged","category":"ongoing","holder_role":"advisor","parties":[{"party":"pe_jim-halpert","roles":["buyer","client"]}],"description":"Jim wants a bigger book of business."},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis deal create --party org_vance-refrigeration --holder-role advisor
+exit: 0
+--- stdout
+{"data":{"id":"dl_vance-refrigeration","live":true,"holder":"org_dunder-mifflin-scranton","stage":"prospect","category":"ongoing","holder_role":"advisor","parties":[{"party":"org_vance-refrigeration"}]},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis deal create --party pe_jim-halpert --party pe_dwight-schrute --holder-role advisor
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"deal create takes one --party, the deal's first party","details":{"field":"party"},"retryable":false,"hint":"create the deal with one --party, then add the others with kravis deal party add <deal> <party>"}}
+
+=== dunder: kravis deal create --party pe_jim-halpert --holder-role advisor --stage lost
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"a deal cannot be created in the lost stage \"lost\": losing it takes a lost reason","details":{"field":"stage","value":"lost"},"retryable":false,"hint":"create the deal in another stage, then run kravis deal stage <deal> <stage> --reason <lost reason>"}}
+
+=== dunder: kravis deal create --party pe_jim-halpert
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"a deal needs its holder's party role","details":{"allowed":["client","counterparty","advisor","lender","investor","buyer","seller"],"field":"holder_role"},"retryable":false,"hint":"give --holder-role <party role>: the part your holder plays in the deal"}}
+
+=== dunder: kravis deal create --party pe_jim-halpert --role client --role buyer --holder-role advisor --name Jim's cold calls --stage engaged --description-file - --fields live
+stdin: "Jim wants a bigger book of business.\n"
+exit: 0
+--- stdout
+{"data":{"id":"dl_jim-halpert","name":"Jim's cold calls","live":true,"holder":"org_dunder-mifflin-scranton","stage":"engaged","category":"ongoing","holder_role":"advisor","parties":[{"party":"pe_jim-halpert","roles":["buyer","client"]}],"description":"Jim wants a bigger book of business."},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis deal create --party pe_jim-halpert --role client --role buyer --holder-role advisor --name Jim's cold calls --stage engaged --description-file - --full
+stdin: "Jim wants a bigger book of business.\n"
+exit: 0
+--- stdout
+{"data":{"id":"dl_jim-halpert","holder":"org_dunder-mifflin-scranton","name":"Jim's cold calls","pipeline":"default","stage":"engaged","category":"ongoing","holder_role":"advisor","parties":[{"party":"pe_jim-halpert","roles":["buyer","client"]}],"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam","description":"Jim wants a bigger book of business."},"outcome":"created"}
+--- stderr

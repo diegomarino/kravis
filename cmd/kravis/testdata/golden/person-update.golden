@@ -1,0 +1,41 @@
+=== dunder, writers keep racing: kravis person update pe_jim-halpert --name James Halpert
+exit: 4
+--- stdout
+--- stderr
+{"error":{"code":"VERSION_CONFLICT","message":"update records/people/pe_jim-halpert.json: the record kept changing","details":{},"retryable":true}}
+
+=== dunder: kravis person update pe_jim-halpert --name James Halpert --email jim@halpert.example
+exit: 0
+--- stdout
+{"data":{"id":"pe_jim-halpert","name":"James Halpert","live":true,"emails":["jim.halpert@dundermifflin.example","jim@halpert.example"]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis person update pe_jim-halpert --remove-email jim.halpert@dundermifflin.example --email jim@halpert.example
+exit: 0
+--- stdout
+{"data":{"id":"pe_jim-halpert","name":"Jim Halpert","live":true,"emails":["jim@halpert.example"]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis person update pe_toby-flenderson --live=false
+exit: 0
+--- stdout
+{"data":{"id":"pe_toby-flenderson","name":"Toby Flenderson","live":false,"emails":["toby.flenderson@dundermifflin.example"]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis person update pe_toby-flenderson --name Toby Flenderson
+exit: 0
+--- stdout
+{"data":{"id":"pe_toby-flenderson","name":"Toby Flenderson","live":true,"emails":["toby.flenderson@dundermifflin.example"]},"outcome":"unchanged"}
+--- stderr
+
+=== dunder: kravis person update pe_jim-halpert --name James Halpert --email jim@halpert.example --fields live
+exit: 0
+--- stdout
+{"data":{"id":"pe_jim-halpert","name":"James Halpert","live":true,"emails":["jim.halpert@dundermifflin.example","jim@halpert.example"]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis person update pe_jim-halpert --name James Halpert --email jim@halpert.example --full
+exit: 0
+--- stdout
+{"data":{"id":"pe_jim-halpert","name":"James Halpert","emails":["jim.halpert@dundermifflin.example","jim@halpert.example"],"affiliations":[{"organization":"org_michael-scott-paper-company","title":"Salesman"}],"live":true,"version":3,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"outcome":"updated"}
+--- stderr

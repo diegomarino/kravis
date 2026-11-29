@@ -1,0 +1,5 @@
+=== dunder: kravis deal party
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"kravis deal party needs a subcommand: add, remove","details":{},"retryable":false,"hint":"run kravis deal party --help"}}

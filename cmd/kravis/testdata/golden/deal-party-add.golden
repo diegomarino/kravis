@@ -1,0 +1,29 @@
+=== dunder: kravis deal party add dl_michael-scott-paper-company pe_jim-halpert --role client
+exit: 0
+--- stdout
+{"data":{"id":"dl_michael-scott-paper-company","name":"Acquisition of Michael Scott Paper Company","live":true,"holder":"org_dunder-mifflin-scranton","stage":"engaged","category":"ongoing","holder_role":"advisor","parties":[{"party":"org_dunder-mifflin-corporate","roles":["buyer"]},{"party":"org_michael-scott-paper-company","roles":["seller"]},{"party":"pe_jim-halpert","roles":["client"]},{"party":"pe_michael-scott","roles":["client"]}]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis deal party add dl_michael-scott-paper-company pe_michael-scott --role client
+exit: 0
+--- stdout
+{"data":{"id":"dl_michael-scott-paper-company","name":"Acquisition of Michael Scott Paper Company","live":true,"holder":"org_dunder-mifflin-scranton","stage":"engaged","category":"ongoing","holder_role":"advisor","parties":[{"party":"org_dunder-mifflin-corporate","roles":["buyer"]},{"party":"org_michael-scott-paper-company","roles":["seller"]},{"party":"pe_michael-scott","roles":["client"]}]},"outcome":"unchanged"}
+--- stderr
+
+=== dunder: kravis deal party add dl_michael-scott-paper-company org_dunder-mifflin-scranton
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"org_dunder-mifflin-scranton is the deal's holder, and the holder is never one of its parties","details":{"field":"party","value":"org_dunder-mifflin-scranton"},"retryable":false,"hint":"the holder takes part through --holder-role; give the other side's people or organizations"}}
+
+=== dunder: kravis deal party add dl_michael-scott-paper-company pe_jim-halpert --role client --fields live
+exit: 0
+--- stdout
+{"data":{"id":"dl_michael-scott-paper-company","name":"Acquisition of Michael Scott Paper Company","live":true,"holder":"org_dunder-mifflin-scranton","stage":"engaged","category":"ongoing","holder_role":"advisor","parties":[{"party":"org_dunder-mifflin-corporate","roles":["buyer"]},{"party":"org_michael-scott-paper-company","roles":["seller"]},{"party":"pe_jim-halpert","roles":["client"]},{"party":"pe_michael-scott","roles":["client"]}]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis deal party add dl_michael-scott-paper-company pe_jim-halpert --role client --full
+exit: 0
+--- stdout
+{"data":{"id":"dl_michael-scott-paper-company","holder":"org_dunder-mifflin-scranton","name":"Acquisition of Michael Scott Paper Company","pipeline":"default","stage":"engaged","category":"ongoing","holder_role":"advisor","parties":[{"party":"org_dunder-mifflin-corporate","roles":["buyer"]},{"party":"org_michael-scott-paper-company","roles":["seller"]},{"party":"pe_jim-halpert","roles":["client"]},{"party":"pe_michael-scott","roles":["client"]}],"live":true,"version":5,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"outcome":"updated"}
+--- stderr

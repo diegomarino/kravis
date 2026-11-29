@@ -1,0 +1,35 @@
+=== dunder: kravis project get pr_paper-stock-audit
+exit: 0
+--- stdout
+{"data":{"id":"pr_paper-stock-audit","name":"Paper stock audit","live":true,"holder":"org_dunder-mifflin-scranton","deal":"dl_michael-scott-paper-company"},"filters":{"holder":"org_dunder-mifflin-scranton"}}
+--- stderr
+
+=== dunder: kravis project get pr_paper-stock-audit --full --fields related
+exit: 0
+--- stdout
+{"data":{"id":"pr_paper-stock-audit","holder":"org_dunder-mifflin-scranton","name":"Paper stock audit","deal":"dl_michael-scott-paper-company","live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"filters":{"holder":"org_dunder-mifflin-scranton"}}
+--- stderr
+
+=== dunder: kravis project get pr_nowhere
+exit: 3
+--- stdout
+--- stderr
+{"error":{"code":"NOT_FOUND","message":"project \"pr_nowhere\" does not exist","details":{"id":"pr_nowhere"},"retryable":false,"hint":"kravis project list shows what exists"}}
+
+=== dunder: kravis project get pr_paper-stock-audit --fields live
+exit: 0
+--- stdout
+{"data":{"id":"pr_paper-stock-audit","name":"Paper stock audit","live":true,"holder":"org_dunder-mifflin-scranton","deal":"dl_michael-scott-paper-company"},"filters":{"holder":"org_dunder-mifflin-scranton"}}
+--- stderr
+
+=== dunder: kravis project get pr_paper-stock-audit --full
+exit: 0
+--- stdout
+{"data":{"id":"pr_paper-stock-audit","holder":"org_dunder-mifflin-scranton","name":"Paper stock audit","deal":"dl_michael-scott-paper-company","live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"filters":{"holder":"org_dunder-mifflin-scranton"}}
+--- stderr
+
+=== dunder: kravis project get pr_paper-stock-audit --all-holders
+exit: 0
+--- stdout
+{"data":{"id":"pr_paper-stock-audit","name":"Paper stock audit","live":true,"holder":"org_dunder-mifflin-scranton","deal":"dl_michael-scott-paper-company"}}
+--- stderr

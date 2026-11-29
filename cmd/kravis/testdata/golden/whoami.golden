@@ -1,0 +1,68 @@
+=== dunder: kravis whoami --output yaml
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"yaml\" is not an output format","details":{"allowed":["json"],"field":"output"},"retryable":false}}
+
+=== dunder: kravis whoami --output json
+exit: 0
+--- stdout
+{"data":{"actor":"us_pam","source":"configuration","holder":"org_dunder-mifflin-scranton"}}
+--- stderr
+
+=== dunder: kravis whoami --verbose
+exit: 0
+--- stdout
+{"data":{"actor":"us_pam","source":"configuration","holder":"org_dunder-mifflin-scranton"}}
+--- stderr
+time=<time> level=DEBUG msg="workspace folder" root=<workspace> source=search
+time=<time> level=DEBUG msg="workspace opened" workspace=ws_<id> timezone=America/New_York
+time=<time> level=DEBUG msg=actor user=us_pam from=configuration holder=org_dunder-mifflin-scranton
+
+=== dunder: kravis whoami
+exit: 0
+--- stdout
+{"data":{"actor":"us_pam","source":"configuration","holder":"org_dunder-mifflin-scranton"}}
+--- stderr
+
+=== dunder: kravis whoami --actor us_michael
+exit: 0
+--- stdout
+{"data":{"actor":"us_michael","source":"flag","holder":"org_dunder-mifflin-scranton"}}
+--- stderr
+
+=== dunder: kravis whoami
+exit: 0
+--- stdout
+{"data":{"actor":"us_michael","source":"environment","holder":"org_dunder-mifflin-scranton"}}
+--- stderr
+
+=== dunder: kravis whoami --set us_michael
+exit: 0
+--- stdout
+{"data":{"actor":"us_michael","source":"configuration","holder":"org_dunder-mifflin-scranton"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis whoami --set us_pam
+exit: 0
+--- stdout
+{"data":{"actor":"us_pam","source":"configuration","holder":"org_dunder-mifflin-scranton"},"outcome":"unchanged"}
+--- stderr
+
+=== dunder, no default actor: kravis whoami
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"MISSING_ACTOR","message":"this command writes, and no actor was given","details":{},"retryable":false,"hint":"pass --actor <user>, or set KRAVIS_ACTOR, or store a default with kravis whoami --set <user>"}}
+
+=== dunder: kravis whoami --actor us_nobody
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"ACTOR_NOT_LIVE","message":"the actor \"us_nobody\" does not exist","details":{"actor":"us_nobody"},"retryable":false,"hint":"use a live user's ID, with --actor or KRAVIS_ACTOR, or store one with kravis whoami --set <user>"}}
+
+=== dunder: kravis whoami --set us_nobody
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"ACTOR_NOT_LIVE","message":"the actor \"us_nobody\" does not exist","details":{"actor":"us_nobody"},"retryable":false,"hint":"use a live user's ID, with --actor or KRAVIS_ACTOR, or store one with kravis whoami --set <user>"}}

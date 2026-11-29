@@ -1,0 +1,35 @@
+=== dunder: kravis task status {task} in-progress
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"in-progress","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis task status {task} todo
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"},"outcome":"unchanged"}
+--- stderr
+
+=== dunder: kravis task status {task} pending
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"the status \"pending\" is not in the task status catalog","details":{"allowed":["todo","in-progress","waiting","done","canceled"],"field":"status","value":"pending"},"retryable":false,"hint":"use one of the allowed statuses"}}
+
+=== dunder: kravis task status {task} in-progress --fields live
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"in-progress","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis task status {task} in-progress --full
+exit: 0
+--- stdout
+{"data":{"id":"{task}","holder":"org_dunder-mifflin-scranton","title":"Send Dwight the beet account terms","status":"in-progress","category":"open","live":true,"assignee":"us_pam","agent":"us_pam-agent","from":"it_2026-11-10-q4-pipeline-review","purpose":"follow-up","due":"2026-11-20","version":2,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis task status {task} in-progress --all-holders
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"in-progress","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"},"outcome":"updated"}
+--- stderr

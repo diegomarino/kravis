@@ -1,0 +1,47 @@
+=== dunder: kravis person create --name Kelly Kapoor --email kelly.kapoor@dundermifflin.example --email kelly@kapoor.example
+exit: 0
+--- stdout
+{"data":{"id":"pe_kelly-kapoor","name":"Kelly Kapoor","live":true,"emails":["kelly.kapoor@dundermifflin.example","kelly@kapoor.example"]},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis person create --name Jim Halpert --email JIM.HALPERT@dundermifflin.example
+exit: 0
+--- stdout
+{"data":{"id":"pe_jim-halpert","name":"Jim Halpert","live":true,"emails":["jim.halpert@dundermifflin.example"]},"outcome":"existing"}
+--- stderr
+
+=== dunder: kravis person create --name Jim Halpert --email jim@halpert.example
+exit: 0
+--- stdout
+{"data":{"id":"pe_jim-halpert-2","name":"Jim Halpert","live":true,"emails":["jim@halpert.example"]},"outcome":"created","warnings":[{"code":"SIMILAR_EXISTS","message":"person pe_jim-halpert already exists, so this person got the ID pe_jim-halpert-2","details":{"id":"pe_jim-halpert"}}]}
+--- stderr
+
+=== dunder: kravis person create --email info@dundermifflin.example
+exit: 0
+--- stdout
+{"data":{"id":"pe_info-dundermifflin","live":true,"emails":["info@dundermifflin.example"]},"outcome":"created","warnings":[{"code":"GENERIC_ADDRESS","message":"info@dundermifflin.example is a generic address, which usually belongs to a role, not a person","details":{"email":"info@dundermifflin.example"}}]}
+--- stderr
+
+=== dunder: kravis person create --name Jim Halpert --email jim.halpert@dundermifflin.example --email dwight.schrute@dundermifflin.example
+exit: 4
+--- stdout
+--- stderr
+{"error":{"code":"DEDUP_CONFLICT","message":"an email given belongs to pe_dwight-schrute, whose name is \"Dwight Schrute\", not \"Jim Halpert\"","details":{"field":"name","id":"pe_dwight-schrute","value":"Jim Halpert"},"retryable":false,"hint":"kravis person get pe_dwight-schrute shows it; change it with kravis person update"}}
+
+=== dunder: kravis person create
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"a person needs a name, an email or both","details":{"field":"name"},"retryable":false,"hint":"give --name, --email or both"}}
+
+=== dunder: kravis person create --name Kelly Kapoor --email kelly.kapoor@dundermifflin.example --email kelly@kapoor.example --fields live
+exit: 0
+--- stdout
+{"data":{"id":"pe_kelly-kapoor","name":"Kelly Kapoor","live":true,"emails":["kelly.kapoor@dundermifflin.example","kelly@kapoor.example"]},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis person create --name Kelly Kapoor --email kelly.kapoor@dundermifflin.example --email kelly@kapoor.example --full
+exit: 0
+--- stdout
+{"data":{"id":"pe_kelly-kapoor","name":"Kelly Kapoor","emails":["kelly.kapoor@dundermifflin.example","kelly@kapoor.example"],"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"outcome":"created"}
+--- stderr

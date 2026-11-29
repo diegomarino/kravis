@@ -1,0 +1,29 @@
+=== dunder: kravis organization delete org_sabre
+exit: 0
+--- stdout
+{"data":{"id":"org_sabre","name":"Sabre","live":true,"domains":["sabre.example"],"own":false},"outcome":"deleted"}
+--- stderr
+
+=== dunder: kravis organization delete org_prince-family-paper
+exit: 4
+--- stdout
+--- stderr
+{"error":{"code":"REFERENCED","message":"the organization org_prince-family-paper is referred to by 1 record(s)","details":{"referrers":["{note}"]},"retryable":false,"hint":"change or delete the records in details.referrers first"}}
+
+=== dunder: kravis organization delete org_nowhere
+exit: 3
+--- stdout
+--- stderr
+{"error":{"code":"NOT_FOUND","message":"organization \"org_nowhere\" does not exist","details":{"id":"org_nowhere"},"retryable":false,"hint":"kravis organization list shows what exists"}}
+
+=== dunder: kravis organization delete org_sabre --fields live
+exit: 0
+--- stdout
+{"data":{"id":"org_sabre","name":"Sabre","live":true,"domains":["sabre.example"],"own":false},"outcome":"deleted"}
+--- stderr
+
+=== dunder: kravis organization delete org_sabre --full
+exit: 0
+--- stdout
+{"data":{"id":"org_sabre","name":"Sabre","domains":["sabre.example"],"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"outcome":"deleted"}
+--- stderr

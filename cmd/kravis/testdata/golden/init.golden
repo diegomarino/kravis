@@ -1,0 +1,35 @@
+=== none: kravis init --timezone America/New_York --organization Dunder Mifflin Scranton --user pam --user-name Pam Beesly --user-email pam.beesly@dundermifflin.example
+exit: 0
+--- stdout
+{"data":{"workspace":"ws_<id>","timezone":"America/New_York","organization":{"id":"org_dunder-mifflin-scranton","name":"Dunder Mifflin Scranton","live":true,"domains":[],"own":true},"user":{"id":"us_pam","name":"Pam Beesly","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_pam-beesly"}},"outcome":"created"}
+--- stderr
+
+=== none: kravis init --timezone America/New_York --organization Dunder Mifflin Scranton --user pam
+exit: 0
+--- stdout
+{"data":{"workspace":"ws_<id>","timezone":"America/New_York","organization":{"id":"org_dunder-mifflin-scranton","name":"Dunder Mifflin Scranton","live":true,"domains":[],"own":true},"user":{"id":"us_pam","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton"}},"outcome":"created"}
+--- stderr
+
+=== init: kravis init --timezone America/New_York --organization Dunder Mifflin Scranton --user pam --user-name Pam Beesly --user-email pam.beesly@dundermifflin.example
+exit: 0
+--- stdout
+{"data":{"workspace":"ws_<id>","timezone":"America/New_York","organization":{"id":"org_dunder-mifflin-scranton","name":"Dunder Mifflin Scranton","live":true,"domains":[],"own":true},"user":{"id":"us_pam","name":"Pam Beesly","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_pam-beesly"}},"outcome":"existing"}
+--- stderr
+
+=== init: kravis init --timezone America/New_York --organization Dunder Mifflin Paper --user pam
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"WORKSPACE_EXISTS","message":"the workspace already exists and does not have the organization \"Dunder Mifflin Paper\"","details":{"field":"organization","value":"Dunder Mifflin Paper","workspace":"Dunder Mifflin Scranton"},"retryable":false,"hint":"run init with the values of the existing workspace, or in an empty folder; kravis check shows what is there"}}
+
+=== none: kravis init --timezone America/New_York
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"missing required flag(s): --organization, --user","details":{"field":"organization"},"retryable":false}}
+
+=== none: kravis init --timezone Mars/Base --organization Dunder Mifflin Scranton --user pam
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"Mars/Base\" is not an IANA timezone","details":{"field":"timezone"},"retryable":false,"hint":"use an IANA zone name such as Europe/Madrid or UTC"}}

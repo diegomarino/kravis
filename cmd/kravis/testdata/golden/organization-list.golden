@@ -1,0 +1,59 @@
+=== dunder: kravis organization list
+exit: 0
+--- stdout
+{"data":[{"id":"org_dunder-mifflin-corporate","name":"Dunder Mifflin Corporate","live":true,"domains":["corporate.dundermifflin.example"],"own":false},{"id":"org_dunder-mifflin-scranton","name":"Dunder Mifflin Scranton","live":true,"domains":[],"own":true},{"id":"org_michael-scott-paper-company","name":"Michael Scott Paper Company","live":true,"domains":["mspc.example"],"own":false},{"id":"org_prince-family-paper","name":"Prince Family Paper","live":true,"domains":[],"own":false},{"id":"org_sabre","name":"Sabre","live":true,"domains":["sabre.example"],"own":false},{"id":"org_schrute-farms","name":"Schrute Farms","live":true,"domains":["schrute-farms.example"],"own":true},{"id":"org_vance-refrigeration","name":"Vance Refrigeration","live":true,"domains":["vance.example"],"own":false}],"filters":{"live":true},"total":7,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis organization list --all
+exit: 0
+--- stdout
+{"data":[{"id":"org_dunder-mifflin-corporate","name":"Dunder Mifflin Corporate","live":true,"domains":["corporate.dundermifflin.example"],"own":false},{"id":"org_dunder-mifflin-scranton","name":"Dunder Mifflin Scranton","live":true,"domains":[],"own":true},{"id":"org_michael-scott-paper-company","name":"Michael Scott Paper Company","live":true,"domains":["mspc.example"],"own":false},{"id":"org_prince-family-paper","name":"Prince Family Paper","live":true,"domains":[],"own":false},{"id":"org_sabre","name":"Sabre","live":true,"domains":["sabre.example"],"own":false},{"id":"org_schrute-farms","name":"Schrute Farms","live":true,"domains":["schrute-farms.example"],"own":true},{"id":"org_vance-refrigeration","name":"Vance Refrigeration","live":true,"domains":["vance.example"],"own":false}],"total":7,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis organization list --limit 1
+exit: 0
+--- stdout
+{"data":[{"id":"org_dunder-mifflin-corporate","name":"Dunder Mifflin Corporate","live":true,"domains":["corporate.dundermifflin.example"],"own":false}],"filters":{"live":true},"total":7,"next_cursor":"<cursor>"}
+--- stderr
+
+=== dunder: kravis organization list --limit 0
+exit: 0
+--- stdout
+{"data":[{"id":"org_dunder-mifflin-corporate","name":"Dunder Mifflin Corporate","live":true,"domains":["corporate.dundermifflin.example"],"own":false},{"id":"org_dunder-mifflin-scranton","name":"Dunder Mifflin Scranton","live":true,"domains":[],"own":true},{"id":"org_michael-scott-paper-company","name":"Michael Scott Paper Company","live":true,"domains":["mspc.example"],"own":false},{"id":"org_prince-family-paper","name":"Prince Family Paper","live":true,"domains":[],"own":false},{"id":"org_sabre","name":"Sabre","live":true,"domains":["sabre.example"],"own":false},{"id":"org_schrute-farms","name":"Schrute Farms","live":true,"domains":["schrute-farms.example"],"own":true},{"id":"org_vance-refrigeration","name":"Vance Refrigeration","live":true,"domains":["vance.example"],"own":false}],"filters":{"live":true},"total":7,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis organization list --limit 1 --cursor {cursor}
+exit: 0
+--- stdout
+{"data":[{"id":"org_dunder-mifflin-scranton","name":"Dunder Mifflin Scranton","live":true,"domains":[],"own":true}],"filters":{"live":true},"total":7,"next_cursor":"<cursor>"}
+--- stderr
+
+=== dunder: kravis organization list --cursor garbage
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"the cursor is not one Kravis gave","details":{"field":"cursor"},"retryable":false,"hint":"pass the next_cursor of the previous page with the same filters, or no --cursor to start again"}}
+
+=== dunder: kravis organization list --limit -1
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"--limit must be 0 or more, not -1","details":{"field":"limit"},"retryable":false}}
+
+=== dunder: kravis organization list --limit 0 --cursor {cursor}
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"--limit 0 returns every record, so it takes no --cursor","details":{"field":"cursor"},"retryable":false,"hint":"drop --cursor, or give a --limit above 0"}}
+
+=== dunder: kravis organization list --fields live
+exit: 0
+--- stdout
+{"data":[{"id":"org_dunder-mifflin-corporate","name":"Dunder Mifflin Corporate","live":true,"domains":["corporate.dundermifflin.example"],"own":false},{"id":"org_dunder-mifflin-scranton","name":"Dunder Mifflin Scranton","live":true,"domains":[],"own":true},{"id":"org_michael-scott-paper-company","name":"Michael Scott Paper Company","live":true,"domains":["mspc.example"],"own":false},{"id":"org_prince-family-paper","name":"Prince Family Paper","live":true,"domains":[],"own":false},{"id":"org_sabre","name":"Sabre","live":true,"domains":["sabre.example"],"own":false},{"id":"org_schrute-farms","name":"Schrute Farms","live":true,"domains":["schrute-farms.example"],"own":true},{"id":"org_vance-refrigeration","name":"Vance Refrigeration","live":true,"domains":["vance.example"],"own":false}],"filters":{"live":true},"total":7,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis organization list --full
+exit: 0
+--- stdout
+{"data":[{"id":"org_dunder-mifflin-corporate","name":"Dunder Mifflin Corporate","domains":["corporate.dundermifflin.example"],"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},{"id":"org_dunder-mifflin-scranton","name":"Dunder Mifflin Scranton","own":true,"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},{"id":"org_michael-scott-paper-company","name":"Michael Scott Paper Company","domains":["mspc.example"],"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},{"id":"org_prince-family-paper","name":"Prince Family Paper","live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},{"id":"org_sabre","name":"Sabre","domains":["sabre.example"],"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},{"id":"org_schrute-farms","name":"Schrute Farms","domains":["schrute-farms.example"],"own":true,"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},{"id":"org_vance-refrigeration","name":"Vance Refrigeration","domains":["vance.example"],"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"}],"filters":{"live":true},"total":7,"next_cursor":null}
+--- stderr

@@ -1,0 +1,29 @@
+=== dunder: kravis task delete {task3}
+exit: 0
+--- stdout
+{"data":{"id":"{task3}","title":"Draft the term sheet","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_michael","due":"2026-11-25","deal":"dl_michael-scott-paper-company"},"outcome":"deleted"}
+--- stderr
+
+=== dunder: kravis --actor us_dwight task delete {task}
+exit: 3
+--- stdout
+--- stderr
+{"error":{"code":"NOT_FOUND","message":"task \"{task}\" does not exist","details":{"id":"{task}"},"retryable":false,"hint":"kravis task list shows what exists"}}
+
+=== dunder: kravis task delete {task3} --fields live
+exit: 0
+--- stdout
+{"data":{"id":"{task3}","title":"Draft the term sheet","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_michael","due":"2026-11-25","deal":"dl_michael-scott-paper-company"},"outcome":"deleted"}
+--- stderr
+
+=== dunder: kravis task delete {task3} --full
+exit: 0
+--- stdout
+{"data":{"id":"{task3}","holder":"org_dunder-mifflin-scranton","title":"Draft the term sheet","status":"todo","category":"open","live":true,"assignee":"us_michael","from":"it_2026-11-17-pitch-to-corporate","purpose":"follow-up","due":"2026-11-25","deal":"dl_michael-scott-paper-company","version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"outcome":"deleted"}
+--- stderr
+
+=== dunder: kravis task delete {task3} --all-holders
+exit: 0
+--- stdout
+{"data":{"id":"{task3}","title":"Draft the term sheet","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_michael","due":"2026-11-25","deal":"dl_michael-scott-paper-company"},"outcome":"deleted"}
+--- stderr

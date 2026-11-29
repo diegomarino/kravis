@@ -1,0 +1,35 @@
+=== dunder: kravis person get pe_jim-halpert
+exit: 0
+--- stdout
+{"data":{"id":"pe_jim-halpert","name":"Jim Halpert","live":true,"emails":["jim.halpert@dundermifflin.example"]}}
+--- stderr
+
+=== dunder: kravis person get jim.halpert@dundermifflin.example --fields affiliations
+exit: 0
+--- stdout
+{"data":{"id":"pe_jim-halpert","name":"Jim Halpert","live":true,"emails":["jim.halpert@dundermifflin.example"],"affiliations":[{"organization":"org_michael-scott-paper-company","title":"Salesman"}]}}
+--- stderr
+
+=== dunder: kravis person get pe_jim-halpert --full
+exit: 0
+--- stdout
+{"data":{"id":"pe_jim-halpert","name":"Jim Halpert","emails":["jim.halpert@dundermifflin.example"],"affiliations":[{"organization":"org_michael-scott-paper-company","title":"Salesman"}],"live":true,"version":2,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"}}
+--- stderr
+
+=== dunder: kravis person get pe_nobody
+exit: 3
+--- stdout
+--- stderr
+{"error":{"code":"NOT_FOUND","message":"person \"pe_nobody\" does not exist","details":{"id":"pe_nobody"},"retryable":false,"hint":"kravis person list shows what exists"}}
+
+=== dunder: kravis person get pe_jim-halpert --fields live
+exit: 0
+--- stdout
+{"data":{"id":"pe_jim-halpert","name":"Jim Halpert","live":true,"emails":["jim.halpert@dundermifflin.example"]}}
+--- stderr
+
+=== dunder: kravis person get pe_jim-halpert --full
+exit: 0
+--- stdout
+{"data":{"id":"pe_jim-halpert","name":"Jim Halpert","emails":["jim.halpert@dundermifflin.example"],"affiliations":[{"organization":"org_michael-scott-paper-company","title":"Salesman"}],"live":true,"version":2,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"}}
+--- stderr

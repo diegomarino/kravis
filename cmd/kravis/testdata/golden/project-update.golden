@@ -1,0 +1,39 @@
+=== dunder: kravis project update pr_desk-move --name Desk shuffle --deal dl_michael-scott-paper-company --related pe_jim-halpert --description-file -
+stdin: "Everyone swaps.\n"
+exit: 0
+--- stdout
+{"data":{"id":"pr_desk-move","name":"Desk shuffle","live":true,"holder":"org_dunder-mifflin-scranton","deal":"dl_michael-scott-paper-company","related":["pe_jim-halpert"],"description":"Everyone swaps."},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis project update pr_desk-move --related pe_jim-halpert --remove-related pe_jim-halpert
+exit: 0
+--- stdout
+{"data":{"id":"pr_desk-move","name":"Desk move","live":true,"holder":"org_dunder-mifflin-scranton"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis project update pr_desk-move --name Desk move
+exit: 0
+--- stdout
+{"data":{"id":"pr_desk-move","name":"Desk move","live":true,"holder":"org_dunder-mifflin-scranton"},"outcome":"unchanged"}
+--- stderr
+
+=== dunder: kravis project update pr_desk-move --name Desk shuffle --deal dl_michael-scott-paper-company --related pe_jim-halpert --description-file - --fields live
+stdin: "Everyone swaps.\n"
+exit: 0
+--- stdout
+{"data":{"id":"pr_desk-move","name":"Desk shuffle","live":true,"holder":"org_dunder-mifflin-scranton","deal":"dl_michael-scott-paper-company","related":["pe_jim-halpert"],"description":"Everyone swaps."},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis project update pr_desk-move --name Desk shuffle --deal dl_michael-scott-paper-company --related pe_jim-halpert --description-file - --full
+stdin: "Everyone swaps.\n"
+exit: 0
+--- stdout
+{"data":{"id":"pr_desk-move","holder":"org_dunder-mifflin-scranton","name":"Desk shuffle","deal":"dl_michael-scott-paper-company","related":["pe_jim-halpert"],"live":true,"version":2,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam","description":"Everyone swaps."},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis project update pr_desk-move --name Desk shuffle --deal dl_michael-scott-paper-company --related pe_jim-halpert --description-file - --all-holders
+stdin: "Everyone swaps.\n"
+exit: 0
+--- stdout
+{"data":{"id":"pr_desk-move","name":"Desk shuffle","live":true,"holder":"org_dunder-mifflin-scranton","deal":"dl_michael-scott-paper-company","related":["pe_jim-halpert"],"description":"Everyone swaps."},"outcome":"updated"}
+--- stderr

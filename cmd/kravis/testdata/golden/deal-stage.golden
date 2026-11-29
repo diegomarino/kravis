@@ -1,0 +1,53 @@
+=== dunder: kravis deal stage dl_michael-scott-paper-company closing
+exit: 0
+--- stdout
+{"data":{"id":"dl_michael-scott-paper-company","name":"Acquisition of Michael Scott Paper Company","live":true,"holder":"org_dunder-mifflin-scranton","stage":"closing","category":"ongoing","holder_role":"advisor"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis deal stage dl_michael-scott-paper-company engaged
+exit: 0
+--- stdout
+{"data":{"id":"dl_michael-scott-paper-company","name":"Acquisition of Michael Scott Paper Company","live":true,"holder":"org_dunder-mifflin-scranton","stage":"engaged","category":"ongoing","holder_role":"advisor"},"outcome":"unchanged"}
+--- stderr
+
+=== dunder: kravis deal stage dl_michael-scott-paper-company lost --reason price
+exit: 0
+--- stdout
+{"data":{"id":"dl_michael-scott-paper-company","name":"Acquisition of Michael Scott Paper Company","live":false,"holder":"org_dunder-mifflin-scranton","stage":"lost","category":"lost","holder_role":"advisor","lost_reason":"price"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis deal stage dl_michael-scott-paper-company lost
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"moving a deal to the lost stage \"lost\" needs a lost reason","details":{"allowed":["price","timing","competitor","no-decision","ghosting","fit","other"],"field":"reason"},"retryable":false,"hint":"pass --reason with one of the allowed lost reasons"}}
+
+=== dunder: kravis deal stage dl_michael-scott-paper-company closing --reason price
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"the stage \"closing\" is ongoing, and only a lost stage has a lost reason","details":{"field":"reason","value":"price"},"retryable":false,"hint":"drop --reason: only a stage of the lost category takes one"}}
+
+=== dunder: kravis deal stage dl_michael-scott-paper-company daydreaming
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"the stage \"daydreaming\" is not in the pipeline default","details":{"allowed":["prospect","engaged","closing","won","lost"],"field":"stage","value":"daydreaming"},"retryable":false,"hint":"use one of the allowed stages"}}
+
+=== dunder: kravis deal stage dl_michael-scott-paper-company closing --fields live
+exit: 0
+--- stdout
+{"data":{"id":"dl_michael-scott-paper-company","name":"Acquisition of Michael Scott Paper Company","live":true,"holder":"org_dunder-mifflin-scranton","stage":"closing","category":"ongoing","holder_role":"advisor"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis deal stage dl_michael-scott-paper-company closing --full
+exit: 0
+--- stdout
+{"data":{"id":"dl_michael-scott-paper-company","holder":"org_dunder-mifflin-scranton","name":"Acquisition of Michael Scott Paper Company","pipeline":"default","stage":"closing","category":"ongoing","holder_role":"advisor","parties":[{"party":"org_dunder-mifflin-corporate","roles":["buyer"]},{"party":"org_michael-scott-paper-company","roles":["seller"]},{"party":"pe_michael-scott","roles":["client"]}],"live":true,"version":5,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis deal stage dl_michael-scott-paper-company closing --all-holders
+exit: 0
+--- stdout
+{"data":{"id":"dl_michael-scott-paper-company","name":"Acquisition of Michael Scott Paper Company","live":true,"holder":"org_dunder-mifflin-scranton","stage":"closing","category":"ongoing","holder_role":"advisor"},"outcome":"updated"}
+--- stderr

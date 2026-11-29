@@ -1,0 +1,74 @@
+=== dunder: kravis task create --title Fix the fax --delegate us_pam-agent
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"UNKNOWN_FIELD","message":"unknown flag: --delegate","details":{"field":"delegate"},"retryable":false,"hint":"Kravis calls the agent that carries out a task its assigned agent: use --agent on task commands"}}
+
+=== dunder: kravis task create --title Order toner --assignee us_pam --agent us_pam-agent --due 2026-12-02 --purpose follow-up --related pe_jim-halpert --related dl_michael-scott-paper-company --description-file -
+stdin: "Ask Dwight for the budget first.\n"
+exit: 0
+--- stdout
+{"data":{"id":"tk_<id>","title":"Order toner","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-12-02","purpose":"follow-up","related":["dl_michael-scott-paper-company","pe_jim-halpert"],"description":"Ask Dwight for the budget first."},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis task create --title Hang the audit chart --assignee us_pam --project pr_paper-stock-audit
+exit: 0
+--- stdout
+{"data":{"id":"tk_<id>","title":"Hang the audit chart","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","project":"pr_paper-stock-audit","deal":"dl_michael-scott-paper-company"},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis task create --title Send the buyout offer --assignee us_pam --deal dl_dunder-mifflin-corporate
+exit: 0
+--- stdout
+{"data":{"id":"tk_<id>","title":"Send the buyout offer","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","deal":"dl_dunder-mifflin-corporate"},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis task create --title Thank Jim for the pipeline review --assignee us_pam --interaction it_2026-11-10-q4-pipeline-review --purpose ping
+exit: 0
+--- stdout
+{"data":{"id":"tk_<id>","title":"Thank Jim for the pipeline review","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","from":"it_2026-11-10-q4-pipeline-review","purpose":"ping"},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis task create --title Send Dwight the beet account terms --assignee us_pam --agent us_pam-agent --interaction it_2026-11-10-q4-pipeline-review --due 2026-11-20
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20","from":"it_2026-11-10-q4-pipeline-review","purpose":"follow-up"},"outcome":"existing"}
+--- stderr
+
+=== dunder: kravis task create --title Both parents --assignee us_pam --project pr_paper-stock-audit --deal dl_michael-scott-paper-company
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"a task has at most one parent, a project or a deal","details":{"field":"project"},"retryable":false,"hint":"a task has one parent: give --project or --deal, not both"}}
+
+=== dunder: kravis task create --title In a closed project --assignee us_pam --project pr_warehouse-move
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"the project pr_warehouse-move is closed and accepts no new live tasks","details":{"field":"project","value":"pr_warehouse-move"},"retryable":false,"hint":"reopen the project first: kravis project reopen pr_warehouse-move"}}
+
+=== dunder: kravis task create --title Beets --assignee us_pam --related dl_dwight-schrute
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"HOLDER_MISMATCH","message":"dl_dwight-schrute belongs to org_schrute-farms, not to org_dunder-mifflin-scranton","details":{"field":"related"},"retryable":false,"hint":"link only records of your own holder"}}
+
+=== dunder: kravis task create --title Ghost --assignee us_pam --project pr_nowhere
+exit: 3
+--- stdout
+--- stderr
+{"error":{"code":"NOT_FOUND","message":"project \"pr_nowhere\" does not exist","details":{"field":"project","id":"pr_nowhere"},"retryable":false,"hint":"kravis project list shows what exists"}}
+
+=== dunder: kravis task create --title Order toner --assignee us_pam --agent us_pam-agent --due 2026-12-02 --purpose follow-up --related pe_jim-halpert --related dl_michael-scott-paper-company --description-file - --fields live
+stdin: "Ask Dwight for the budget first.\n"
+exit: 0
+--- stdout
+{"data":{"id":"tk_<id>","title":"Order toner","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-12-02","purpose":"follow-up","related":["dl_michael-scott-paper-company","pe_jim-halpert"],"description":"Ask Dwight for the budget first."},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis task create --title Order toner --assignee us_pam --agent us_pam-agent --due 2026-12-02 --purpose follow-up --related pe_jim-halpert --related dl_michael-scott-paper-company --description-file - --full
+stdin: "Ask Dwight for the budget first.\n"
+exit: 0
+--- stdout
+{"data":{"id":"tk_<id>","holder":"org_dunder-mifflin-scranton","title":"Order toner","status":"todo","category":"open","live":true,"assignee":"us_pam","agent":"us_pam-agent","purpose":"follow-up","due":"2026-12-02","related":["dl_michael-scott-paper-company","pe_jim-halpert"],"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam","description":"Ask Dwight for the budget first."},"outcome":"created"}
+--- stderr

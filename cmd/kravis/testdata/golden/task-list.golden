@@ -1,0 +1,107 @@
+=== dunder: kravis task list --owner us_pam
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"UNKNOWN_FIELD","message":"unknown flag: --owner","details":{"field":"owner"},"retryable":false,"hint":"Kravis calls the human who answers for a task its assignee: use --assignee on task commands"}}
+
+=== dunder: kravis task list
+exit: 0
+--- stdout
+{"data":[{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"},{"id":"{task3}","title":"Draft the term sheet","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_michael","due":"2026-11-25","deal":"dl_michael-scott-paper-company"},{"id":"{task2}","title":"Count the ream pallets","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","due":"2026-12-01","project":"pr_paper-stock-audit","deal":"dl_michael-scott-paper-company"}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true},"total":3,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis task list --assignee us_pam --agent us_pam-agent
+exit: 0
+--- stdout
+{"data":[{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"}],"filters":{"agent":"us_pam-agent","assignee":"us_pam","holder":"org_dunder-mifflin-scranton","live":true},"total":1,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis task list --category open --overdue
+exit: 0
+--- stdout
+{"data":[{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"}],"filters":{"category":"open","holder":"org_dunder-mifflin-scranton","overdue":true},"total":1,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis task list --due-before 2026-12-31
+exit: 0
+--- stdout
+{"data":[{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"},{"id":"{task3}","title":"Draft the term sheet","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_michael","due":"2026-11-25","deal":"dl_michael-scott-paper-company"},{"id":"{task2}","title":"Count the ream pallets","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","due":"2026-12-01","project":"pr_paper-stock-audit","deal":"dl_michael-scott-paper-company"}],"filters":{"due_before":"2026-12-31","holder":"org_dunder-mifflin-scranton","live":true},"total":3,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis task list --project pr_paper-stock-audit
+exit: 0
+--- stdout
+{"data":[{"id":"{task2}","title":"Count the ream pallets","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","due":"2026-12-01","project":"pr_paper-stock-audit","deal":"dl_michael-scott-paper-company"}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"project":"pr_paper-stock-audit"},"total":1,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis task list --deal dl_michael-scott-paper-company
+exit: 0
+--- stdout
+{"data":[{"id":"{task3}","title":"Draft the term sheet","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_michael","due":"2026-11-25","deal":"dl_michael-scott-paper-company"},{"id":"{task2}","title":"Count the ream pallets","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","due":"2026-12-01","project":"pr_paper-stock-audit","deal":"dl_michael-scott-paper-company"}],"filters":{"deal":"dl_michael-scott-paper-company","holder":"org_dunder-mifflin-scranton","live":true},"total":2,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis task list --related-to pe_jim-halpert
+exit: 0
+--- stdout
+{"data":[{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"related_to":"pe_jim-halpert"},"total":1,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis task list --all --all-holders
+exit: 0
+--- stdout
+{"data":[{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"},{"id":"{task3}","title":"Draft the term sheet","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_michael","due":"2026-11-25","deal":"dl_michael-scott-paper-company"},{"id":"{task2}","title":"Count the ream pallets","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","due":"2026-12-01","project":"pr_paper-stock-audit","deal":"dl_michael-scott-paper-company"}],"total":3,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis task list --limit 1
+exit: 0
+--- stdout
+{"data":[{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true},"total":3,"next_cursor":"<cursor>"}
+--- stderr
+
+=== dunder: kravis task list --limit 0
+exit: 0
+--- stdout
+{"data":[{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"},{"id":"{task3}","title":"Draft the term sheet","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_michael","due":"2026-11-25","deal":"dl_michael-scott-paper-company"},{"id":"{task2}","title":"Count the ream pallets","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","due":"2026-12-01","project":"pr_paper-stock-audit","deal":"dl_michael-scott-paper-company"}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true},"total":3,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis task list --limit 1 --cursor {cursor}
+exit: 0
+--- stdout
+{"data":[{"id":"{task3}","title":"Draft the term sheet","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_michael","due":"2026-11-25","deal":"dl_michael-scott-paper-company"}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true},"total":3,"next_cursor":"<cursor>"}
+--- stderr
+
+=== dunder: kravis task list --cursor garbage
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"the cursor is not one Kravis gave","details":{"field":"cursor"},"retryable":false,"hint":"pass the next_cursor of the previous page with the same filters, or no --cursor to start again"}}
+
+=== dunder: kravis task list --limit -1
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"--limit must be 0 or more, not -1","details":{"field":"limit"},"retryable":false}}
+
+=== dunder: kravis task list --limit 0 --cursor {cursor}
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"--limit 0 returns every record, so it takes no --cursor","details":{"field":"cursor"},"retryable":false,"hint":"drop --cursor, or give a --limit above 0"}}
+
+=== dunder: kravis task list --fields live
+exit: 0
+--- stdout
+{"data":[{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"},{"id":"{task3}","title":"Draft the term sheet","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_michael","due":"2026-11-25","deal":"dl_michael-scott-paper-company"},{"id":"{task2}","title":"Count the ream pallets","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","due":"2026-12-01","project":"pr_paper-stock-audit","deal":"dl_michael-scott-paper-company"}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true},"total":3,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis task list --full
+exit: 0
+--- stdout
+{"data":[{"id":"{task}","holder":"org_dunder-mifflin-scranton","title":"Send Dwight the beet account terms","status":"todo","category":"open","live":true,"assignee":"us_pam","agent":"us_pam-agent","from":"it_2026-11-10-q4-pipeline-review","purpose":"follow-up","due":"2026-11-20","version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},{"id":"{task3}","holder":"org_dunder-mifflin-scranton","title":"Draft the term sheet","status":"todo","category":"open","live":true,"assignee":"us_michael","from":"it_2026-11-17-pitch-to-corporate","purpose":"follow-up","due":"2026-11-25","deal":"dl_michael-scott-paper-company","version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},{"id":"{task2}","holder":"org_dunder-mifflin-scranton","title":"Count the ream pallets","status":"todo","category":"open","live":true,"assignee":"us_pam","due":"2026-12-01","project":"pr_paper-stock-audit","deal":"dl_michael-scott-paper-company","version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true},"total":3,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis task list --all-holders
+exit: 0
+--- stdout
+{"data":[{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"},{"id":"{task3}","title":"Draft the term sheet","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_michael","due":"2026-11-25","deal":"dl_michael-scott-paper-company"},{"id":"{task2}","title":"Count the ream pallets","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","due":"2026-12-01","project":"pr_paper-stock-audit","deal":"dl_michael-scott-paper-company"}],"filters":{"live":true},"total":3,"next_cursor":null}
+--- stderr

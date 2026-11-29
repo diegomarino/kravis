@@ -1,0 +1,107 @@
+=== dunder: kravis search halpert
+exit: 0
+--- stdout
+{"data":[{"type":"person","id":"pe_jim-halpert","name":"Jim Halpert","live":true,"emails":["jim.halpert@dundermifflin.example"],"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"name","excerpt":"Jim Halpert"},{"field":"emails","excerpt":"jim.halpert@dundermifflin.example"}]}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"text":"halpert"},"total":1,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis search vance --type person --type organization
+exit: 0
+--- stdout
+{"data":[{"type":"organization","id":"org_vance-refrigeration","name":"Vance Refrigeration","live":true,"domains":["vance.example"],"own":false,"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"name","excerpt":"Vance Refrigeration"},{"field":"domains","excerpt":"vance.example"}]},{"type":"person","id":"pe_bob-vance","name":"Bob Vance","live":true,"emails":["bob.vance@dundermifflin.example"],"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"name","excerpt":"Bob Vance"},{"field":"emails","excerpt":"bob.vance@dundermifflin.example"}]}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"text":"vance","type":["person","organization"]},"total":2,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis search dunder --all
+exit: 0
+--- stdout
+{"data":[{"type":"organization","id":"org_dunder-mifflin-corporate","name":"Dunder Mifflin Corporate","live":true,"domains":["corporate.dundermifflin.example"],"own":false,"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"name","excerpt":"Dunder Mifflin Corporate"},{"field":"domains","excerpt":"corporate.dundermifflin.example"}]},{"type":"organization","id":"org_dunder-mifflin-scranton","name":"Dunder Mifflin Scranton","live":true,"domains":[],"own":true,"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"name","excerpt":"Dunder Mifflin Scranton"}]},{"type":"person","id":"pe_angela-martin","name":"Angela Martin","live":true,"emails":["angela.martin@dundermifflin.example"],"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"emails","excerpt":"angela.martin@dundermifflin.example"}]},{"type":"person","id":"pe_bob-vance","name":"Bob Vance","live":true,"emails":["bob.vance@dundermifflin.example"],"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"emails","excerpt":"bob.vance@dundermifflin.example"}]},{"type":"person","id":"pe_dwight-schrute","name":"Dwight Schrute","live":true,"emails":["dwight.schrute@dundermifflin.example"],"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"emails","excerpt":"dwight.schrute@dundermifflin.example"}]},{"type":"person","id":"pe_jan-levinson","name":"Jan Levinson","live":true,"emails":["jan.levinson@dundermifflin.example"],"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"emails","excerpt":"jan.levinson@dundermifflin.example"}]},{"type":"person","id":"pe_jim-halpert","name":"Jim Halpert","live":true,"emails":["jim.halpert@dundermifflin.example"],"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"emails","excerpt":"jim.halpert@dundermifflin.example"}]},{"type":"person","id":"pe_michael-scott","name":"Michael Scott","live":true,"emails":["michael.scott@dundermifflin.example"],"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"emails","excerpt":"michael.scott@dundermifflin.example"}]},{"type":"person","id":"pe_pam-beesly","name":"Pam Beesly","live":true,"emails":["pam.beesly@dundermifflin.example"],"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"emails","excerpt":"pam.beesly@dundermifflin.example"}]},{"type":"person","id":"pe_toby-flenderson","name":"Toby Flenderson","live":true,"emails":["toby.flenderson@dundermifflin.example"],"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"emails","excerpt":"toby.flenderson@dundermifflin.example"}]}],"filters":{"holder":"org_dunder-mifflin-scranton","text":"dunder"},"total":10,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis search vance.example --type organization --fields domains
+exit: 0
+--- stdout
+{"data":[{"type":"organization","id":"org_vance-refrigeration","name":"Vance Refrigeration","live":true,"domains":["vance.example"],"own":false,"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"domains","excerpt":"vance.example"}]}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"text":"vance.example","type":["organization"]},"total":1,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis search vance --full
+exit: 0
+--- stdout
+{"data":[{"type":"note","id":"{note}","holder":"org_dunder-mifflin-scranton","subjects":["org_prince-family-paper","pe_bob-vance"],"excerpt":"Prince Family Paper is a rival for the Scranton accounts.","live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_by":"us_pam","text":"Prince Family Paper is a rival for the Scranton accounts.\nWatch Bob Vance too.","updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"text","excerpt":"Prince Family Paper is a rival for the Scranton accounts.\nWatch Bob Vance too."}]},{"type":"organization","id":"org_vance-refrigeration","name":"Vance Refrigeration","domains":["vance.example"],"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"name","excerpt":"Vance Refrigeration"},{"field":"domains","excerpt":"vance.example"}]},{"type":"person","id":"pe_bob-vance","name":"Bob Vance","emails":["bob.vance@dundermifflin.example"],"affiliations":[{"organization":"org_vance-refrigeration","title":"Owner"}],"live":true,"version":2,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"name","excerpt":"Bob Vance"},{"field":"emails","excerpt":"bob.vance@dundermifflin.example"}]}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"text":"vance"},"total":3,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis search dunder --limit 1
+exit: 0
+--- stdout
+{"data":[{"type":"organization","id":"org_dunder-mifflin-corporate","name":"Dunder Mifflin Corporate","live":true,"domains":["corporate.dundermifflin.example"],"own":false,"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"name","excerpt":"Dunder Mifflin Corporate"},{"field":"domains","excerpt":"corporate.dundermifflin.example"}]}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"text":"dunder"},"total":10,"next_cursor":"<cursor>"}
+--- stderr
+
+=== dunder: kravis search dunder --limit 1 --cursor {cursor}
+exit: 0
+--- stdout
+{"data":[{"type":"organization","id":"org_dunder-mifflin-scranton","name":"Dunder Mifflin Scranton","live":true,"domains":[],"own":true,"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"name","excerpt":"Dunder Mifflin Scranton"}]}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"text":"dunder"},"total":10,"next_cursor":"<cursor>"}
+--- stderr
+
+=== dunder: kravis search dunder --cursor garbage
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"the cursor is not one Kravis gave","details":{"field":"cursor"},"retryable":false,"hint":"pass the next_cursor of the previous page with the same filters, or no --cursor to start again"}}
+
+=== dunder: kravis search dwight --all-holders
+exit: 0
+--- stdout
+{"data":[{"type":"interaction","id":"it_2026-11-10-q4-pipeline-review","subject":"Q4 pipeline review","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-10T14:00:00Z","channel":"email","direction":"outbound","participants":["org_michael-scott-paper-company","pe_dwight-schrute","pe_jim-halpert"],"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"summary","excerpt":"Jim and Dwight walked through the Q4 pipeline.\nDwight wants the beet account fla…"}]},{"type":"person","id":"pe_dwight-schrute","name":"Dwight Schrute","live":true,"emails":["dwight.schrute@dundermifflin.example"],"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"name","excerpt":"Dwight Schrute"},{"field":"emails","excerpt":"dwight.schrute@dundermifflin.example"}]},{"type":"task","id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20","updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"title","excerpt":"Send Dwight the beet account terms"}]}],"filters":{"live":true,"text":"dwight"},"total":3,"next_cursor":null}
+--- stderr
+
+=== dunder, no default actor: kravis search halpert
+exit: 0
+--- stdout
+{"data":[{"type":"person","id":"pe_jim-halpert","name":"Jim Halpert","live":true,"emails":["jim.halpert@dundermifflin.example"],"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"name","excerpt":"Jim Halpert"},{"field":"emails","excerpt":"jim.halpert@dundermifflin.example"}]}],"filters":{"live":true,"text":"halpert"},"total":1,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis search warehouse
+exit: 0
+--- stdout
+{"data":[],"warnings":[{"code":"NOT_LIVE_HIDDEN","message":"hits that are not live were left out (1): add --all to include them","details":{"count":1}}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"text":"warehouse"},"total":0,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis search zzzz-nothing-like-this
+exit: 0
+--- stdout
+{"data":[],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"text":"zzzz-nothing-like-this"},"total":0,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis search    
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"the text has no words","details":{"field":"text"},"retryable":false,"hint":"give at least one word to search for"}}
+
+=== dunder: kravis search vance --type user
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"user\" is not a searchable type","details":{"allowed":["person","organization","interaction","task","deal","project","note"],"field":"type"},"retryable":false}}
+
+=== dunder: kravis search vance --fields wizardry
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"UNKNOWN_FIELD","message":"no searched type has a field \"wizardry\"","details":{"allowed":["affiliations","agent","assignee","category","channel","created_at","created_by","deal","deals","description","direction","domains","due","emails","excerpt","from","holder","holder_role","id","initiated_by","live","lost_reason","name","occurred_at","own","participants","parties","pipeline","project","projects","purpose","references","related","stage","status","subject","subjects","summary","text","title","updated_at","updated_by","version"],"field":"wizardry"},"retryable":false}}
+
+=== dunder: kravis search halpert --fields live
+exit: 0
+--- stdout
+{"data":[{"type":"person","id":"pe_jim-halpert","name":"Jim Halpert","live":true,"emails":["jim.halpert@dundermifflin.example"],"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"name","excerpt":"Jim Halpert"},{"field":"emails","excerpt":"jim.halpert@dundermifflin.example"}]}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"text":"halpert"},"total":1,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis search halpert --full
+exit: 0
+--- stdout
+{"data":[{"type":"person","id":"pe_jim-halpert","name":"Jim Halpert","emails":["jim.halpert@dundermifflin.example"],"affiliations":[{"organization":"org_michael-scott-paper-company","title":"Salesman"}],"live":true,"version":2,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"name","excerpt":"Jim Halpert"},{"field":"emails","excerpt":"jim.halpert@dundermifflin.example"}]}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"text":"halpert"},"total":1,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis search halpert --all-holders
+exit: 0
+--- stdout
+{"data":[{"type":"person","id":"pe_jim-halpert","name":"Jim Halpert","live":true,"emails":["jim.halpert@dundermifflin.example"],"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"name","excerpt":"Jim Halpert"},{"field":"emails","excerpt":"jim.halpert@dundermifflin.example"}]}],"filters":{"live":true,"text":"halpert"},"total":1,"next_cursor":null}
+--- stderr

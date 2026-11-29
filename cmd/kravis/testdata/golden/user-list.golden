@@ -1,0 +1,59 @@
+=== dunder: kravis user list
+exit: 0
+--- stdout
+{"data":[{"id":"us_pam","name":"Pam Beesly","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_pam-beesly"},{"id":"us_dwight","live":true,"kind":"human","holder":"org_schrute-farms"},{"id":"us_kevin","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton"},{"id":"us_michael","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_michael-scott"},{"id":"us_pam-agent","live":true,"kind":"agent","holder":"org_dunder-mifflin-scranton"}],"filters":{"live":true},"total":5,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis user list --all
+exit: 0
+--- stdout
+{"data":[{"id":"us_pam","name":"Pam Beesly","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_pam-beesly"},{"id":"us_dwight","live":true,"kind":"human","holder":"org_schrute-farms"},{"id":"us_kevin","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton"},{"id":"us_michael","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_michael-scott"},{"id":"us_pam-agent","live":true,"kind":"agent","holder":"org_dunder-mifflin-scranton"}],"total":5,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis user list --limit 1
+exit: 0
+--- stdout
+{"data":[{"id":"us_pam","name":"Pam Beesly","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_pam-beesly"}],"filters":{"live":true},"total":5,"next_cursor":"<cursor>"}
+--- stderr
+
+=== dunder: kravis user list --limit 0
+exit: 0
+--- stdout
+{"data":[{"id":"us_pam","name":"Pam Beesly","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_pam-beesly"},{"id":"us_dwight","live":true,"kind":"human","holder":"org_schrute-farms"},{"id":"us_kevin","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton"},{"id":"us_michael","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_michael-scott"},{"id":"us_pam-agent","live":true,"kind":"agent","holder":"org_dunder-mifflin-scranton"}],"filters":{"live":true},"total":5,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis user list --limit 1 --cursor {cursor}
+exit: 0
+--- stdout
+{"data":[{"id":"us_dwight","live":true,"kind":"human","holder":"org_schrute-farms"}],"filters":{"live":true},"total":5,"next_cursor":"<cursor>"}
+--- stderr
+
+=== dunder: kravis user list --cursor garbage
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"the cursor is not one Kravis gave","details":{"field":"cursor"},"retryable":false,"hint":"pass the next_cursor of the previous page with the same filters, or no --cursor to start again"}}
+
+=== dunder: kravis user list --limit -1
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"--limit must be 0 or more, not -1","details":{"field":"limit"},"retryable":false}}
+
+=== dunder: kravis user list --limit 0 --cursor {cursor}
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"--limit 0 returns every record, so it takes no --cursor","details":{"field":"cursor"},"retryable":false,"hint":"drop --cursor, or give a --limit above 0"}}
+
+=== dunder: kravis user list --fields live
+exit: 0
+--- stdout
+{"data":[{"id":"us_pam","name":"Pam Beesly","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_pam-beesly"},{"id":"us_dwight","live":true,"kind":"human","holder":"org_schrute-farms"},{"id":"us_kevin","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton"},{"id":"us_michael","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_michael-scott"},{"id":"us_pam-agent","live":true,"kind":"agent","holder":"org_dunder-mifflin-scranton"}],"filters":{"live":true},"total":5,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis user list --full
+exit: 0
+--- stdout
+{"data":[{"id":"us_pam","holder":"org_dunder-mifflin-scranton","kind":"human","person":"pe_pam-beesly","name":"Pam Beesly","live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},{"id":"us_dwight","holder":"org_schrute-farms","kind":"human","live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},{"id":"us_kevin","holder":"org_dunder-mifflin-scranton","kind":"human","live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},{"id":"us_michael","holder":"org_dunder-mifflin-scranton","kind":"human","person":"pe_michael-scott","live":true,"version":2,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},{"id":"us_pam-agent","holder":"org_dunder-mifflin-scranton","kind":"agent","handler":"us_pam","live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"}],"filters":{"live":true},"total":5,"next_cursor":null}
+--- stderr

@@ -1,0 +1,23 @@
+=== dunder: kravis person affiliation remove pe_bob-vance org_vance-refrigeration
+exit: 0
+--- stdout
+{"data":{"id":"pe_bob-vance","name":"Bob Vance","live":true,"emails":["bob.vance@dundermifflin.example"]},"outcome":"deleted"}
+--- stderr
+
+=== dunder: kravis person affiliation remove pe_toby-flenderson org_sabre
+exit: 3
+--- stdout
+--- stderr
+{"error":{"code":"NOT_FOUND","message":"pe_toby-flenderson has no affiliation to org_sabre","details":{"field":"organization","id":"org_sabre"},"retryable":false,"hint":"kravis person get pe_toby-flenderson --fields affiliations shows them"}}
+
+=== dunder: kravis person affiliation remove pe_bob-vance org_vance-refrigeration --fields live
+exit: 0
+--- stdout
+{"data":{"id":"pe_bob-vance","name":"Bob Vance","live":true,"emails":["bob.vance@dundermifflin.example"]},"outcome":"deleted"}
+--- stderr
+
+=== dunder: kravis person affiliation remove pe_bob-vance org_vance-refrigeration --full
+exit: 0
+--- stdout
+{"data":{"id":"pe_bob-vance","name":"Bob Vance","emails":["bob.vance@dundermifflin.example"],"live":true,"version":3,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"outcome":"deleted"}
+--- stderr

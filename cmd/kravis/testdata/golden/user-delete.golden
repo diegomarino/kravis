@@ -1,0 +1,29 @@
+=== dunder: kravis user delete us_kevin
+exit: 0
+--- stdout
+{"data":{"id":"us_kevin","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton"},"outcome":"deleted"}
+--- stderr
+
+=== dunder: kravis user delete us_michael
+exit: 4
+--- stdout
+--- stderr
+{"error":{"code":"REFERENCED","message":"the user us_michael is referred to by 1 record(s)","details":{"referrers":["{task3}"]},"retryable":false,"hint":"change or delete the records in details.referrers first"}}
+
+=== dunder: kravis user delete us_nobody
+exit: 3
+--- stdout
+--- stderr
+{"error":{"code":"NOT_FOUND","message":"user \"us_nobody\" does not exist","details":{"id":"us_nobody"},"retryable":false,"hint":"kravis user list shows what exists"}}
+
+=== dunder: kravis user delete us_kevin --fields live
+exit: 0
+--- stdout
+{"data":{"id":"us_kevin","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton"},"outcome":"deleted"}
+--- stderr
+
+=== dunder: kravis user delete us_kevin --full
+exit: 0
+--- stdout
+{"data":{"id":"us_kevin","holder":"org_dunder-mifflin-scranton","kind":"human","live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"},"outcome":"deleted"}
+--- stderr
