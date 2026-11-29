@@ -149,16 +149,20 @@ func compareSections(t *testing.T, file string, secs []string) {
 		t.Errorf("%s has no golden file; run go test ./cmd/kravis -run TestGolden -update", file)
 		return
 	}
-	golden := map[string]string{}
+	// The same command line can appear twice: key a section by its nth occurrence.
+	golden, seen := map[string]string{}, map[string]int{}
 	for _, sec := range strings.Split("\n"+string(raw), "\n=== ")[1:] {
 		sec = "=== " + strings.TrimSuffix(sec, "\n")
 		head, _, _ := strings.Cut(sec, "\n")
-		golden[head] = sec
+		seen[head]++
+		golden[fmt.Sprintf("%s#%d", head, seen[head])] = sec
 	}
+	seen = map[string]int{}
 	for _, sec := range secs {
 		sec = strings.TrimSuffix(sec, "\n")
 		head, _, _ := strings.Cut(sec, "\n")
-		if want, ok := golden[head]; !ok {
+		seen[head]++
+		if want, ok := golden[fmt.Sprintf("%s#%d", head, seen[head])]; !ok {
 			t.Errorf("%s has no section for %q; run go test ./cmd/kravis -run TestGolden -update", file, head)
 		} else if want != sec {
 			t.Errorf("%s differs from its golden file in %q:\n%s", file, head, cmp.Diff(strings.Split(want, "\n"), strings.Split(sec, "\n")))
