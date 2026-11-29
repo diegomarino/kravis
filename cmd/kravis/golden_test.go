@@ -59,7 +59,7 @@ func TestGolden(t *testing.T) {
 			continue
 		}
 		if string(raw) != got {
-			t.Errorf("%s differs from its golden file (go test ./cmd/kravis -run TestGolden -update accepts the change):\n%s", file, cmp.Diff(string(raw), got))
+			t.Errorf("%s differs from its golden file (go test ./cmd/kravis -run TestGolden -update accepts the change):\n%s", file, cmp.Diff(strings.Split(string(raw), "\n"), strings.Split(got, "\n")))
 		}
 	}
 	entries, err := os.ReadDir(outputDir)
