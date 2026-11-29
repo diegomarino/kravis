@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- Source of og.png (1200x630) and social-preview.png (1280x640).
+     Render: chrome --headless --force-device-scale-factor=1
+       --window-size=1200,630 --screenshot=og.png "og.html#1200x630" -->
+<html><head><meta charset="utf-8"><style>
+  * { margin: 0; box-sizing: border-box; }
+  body { background: #0f172a; color: #f8fafc; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+         display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 56px; padding: 0 72px;
+         border-top: 10px solid #38bdf8; }
+  h1 { font-size: 132px; font-weight: 800; letter-spacing: -0.05em; line-height: 1; }
+  .tag { font-size: 42px; font-weight: 600; line-height: 1.2; margin-top: 22px; }
+  .git { font-size: 34px; font-weight: 700; color: #38bdf8; margin-top: 18px; }
+  .url { font-size: 26px; color: #94a3b8; margin-top: 44px; }
+  pre { font: 600 30px/1.5 "JetBrains Mono", Menlo, monospace; background: #020617; border: 2px solid #334155;
+        border-radius: 22px; padding: 30px 36px; }
+  .d { color: #f8fafc; } .p { color: #38bdf8; } .u { color: #a5b4fc; } .i { color: #fbbf24; } .w { color: #6ee7b7; } .m { color: #64748b; }
+</style></head><body>
+<div>
+  <h1>Kravis</h1>
+  <div class="tag">A local-first CRM<br>for agents.</div>
+  <div class="git">Grep it, diff it, keep it in git.</div>
+  <div class="url">diegomarino.github.io/kravis</div>
+</div>
+<pre><span class="d">records/</span>
+<span class="m">├─</span> <span class="p">people/</span>
+<span class="m">├─</span> <span class="p">organizations/</span>
+<span class="m">├─</span> <span class="u">users/</span>
+<span class="m">├─</span> <span class="i">interactions/</span>
+<span class="m">├─</span> <span class="i">notes/</span>
+<span class="m">├─</span> <span class="w">deals/</span>
+<span class="m">├─</span> <span class="w">projects/</span>
+<span class="m">└─</span> <span class="w">tasks/</span></pre>
+<script>
+  const [w, h] = (location.hash.slice(1) || "1200x630").split("x").map(Number);
+  document.body.style.width = w + "px"; document.body.style.height = h + "px";
+</script>
+</body></html>
