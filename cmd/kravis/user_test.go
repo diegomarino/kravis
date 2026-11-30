@@ -114,9 +114,9 @@ func TestIDENTITY_INV_06_AHolderKeepsItsLastLiveHuman(t *testing.T) {
 	if !maps.Equal(before, e.Files()) {
 		t.Error("a refused retirement changed files")
 	}
-	// The workspace stays operable: whoami and writes work.
-	if d := data(t, e.ok("whoami")); d["actor"] != userID {
-		t.Errorf("whoami: %v", d)
+	// The workspace stays operable: workspace and writes work.
+	if d := actorOf(t, e.run("workspace")); d["id"] != userID {
+		t.Errorf("actor: %v", d)
 	}
 	outcomeOf(t, e.ok("user", "update", userID, "--live=true"), "unchanged")
 
@@ -273,7 +273,7 @@ func TestDIRECTORY_INV_04_OneAffiliationPerPairWithAFreeTitle(t *testing.T) {
 	}
 }
 
-func TestIDENTITY_AC_01_AWriteWithoutAnActorFailsAndWhoamiShowsTheActor(t *testing.T) {
+func TestIDENTITY_AC_01_AWriteWithoutAnActorFailsAndWorkspaceShowsTheActor(t *testing.T) {
 	e := newEnv(t)
 	e.mustInit()
 	e.mustAgent()
@@ -283,7 +283,6 @@ func TestIDENTITY_AC_01_AWriteWithoutAnActorFailsAndWhoamiShowsTheActor(t *testi
 	for _, args := range [][]string{
 		{"user", "create", "x", "--human", "--holder", orgID},
 		{"person", "create", "--name", "Elena Ruiz"},
-		{"whoami"},
 	} {
 		eo := e.refused("MISSING_ACTOR", 2, args...)
 		hint, _ := eo["hint"].(string)
@@ -292,15 +291,18 @@ func TestIDENTITY_AC_01_AWriteWithoutAnActorFailsAndWhoamiShowsTheActor(t *testi
 		}
 	}
 	e.ok("user", "list") // reads need none
+	if d := dataOf(t, e.run("workspace")); d["actor"] != nil {
+		t.Errorf("workspace without an actor: %v", d)
+	}
 
-	// whoami with the agent, from the flag and from the environment.
-	d := data(t, e.ok("--actor", agentID, "whoami"))
-	if d["actor"] != agentID || d["source"] != "flag" || d["holder"] != orgID {
-		t.Errorf("whoami: %v", d)
+	// The agent as actor, from the flag and from the environment.
+	d := actorOf(t, e.run("--actor", agentID, "workspace"))
+	if d["id"] != agentID || d["source"] != "flag" || d["holder"] != orgID {
+		t.Errorf("actor: %v", d)
 	}
 	t.Setenv("KRAVIS_ACTOR", agentID)
-	if d := data(t, e.ok("whoami")); d["source"] != "environment" || d["actor"] != agentID {
-		t.Errorf("whoami: %v", d)
+	if d := actorOf(t, e.run("workspace")); d["source"] != "environment" || d["id"] != agentID {
+		t.Errorf("actor: %v", d)
 	}
 	// An agent can act, and is the creator of what it writes.
 	d = data(t, e.ok("person", "create", "--name", "Elena Ruiz", "--fields", "created_by"))
@@ -311,7 +313,7 @@ func TestIDENTITY_AC_01_AWriteWithoutAnActorFailsAndWhoamiShowsTheActor(t *testi
 	t.Setenv("KRAVIS_ACTOR", userID)
 	e.ok("user", "update", agentID, "--live=false")
 	t.Setenv("KRAVIS_ACTOR", agentID)
-	e.refused("ACTOR_NOT_LIVE", 2, "whoami")
+	e.refused("ACTOR_NOT_LIVE", 2, "workspace")
 }
 
 func TestUserFileAsStoredAndFieldOrder(t *testing.T) {

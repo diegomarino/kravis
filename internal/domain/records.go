@@ -87,7 +87,7 @@ func PersonPath(id string) string { return people.Path(id) }
 func (ws *Workspace) Actor(id string) (*User, error) {
 	notLive := func(why string) *Error {
 		return newError(CodeActorNotLive,
-			"use a live user's ID, with --actor or KRAVIS_ACTOR, or store one with kravis whoami --set <user>",
+			"use a live user's ID, with --actor or KRAVIS_ACTOR, or store one with kravis workspace --set-actor <user>",
 			"the actor %q %s", id, why).with("actor", id)
 	}
 	if !users.validID(id) {

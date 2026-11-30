@@ -8,6 +8,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/diegomarino/kravis/internal/domain"
+	"github.com/diegomarino/kravis/internal/storage"
 	"github.com/diegomarino/kravis/internal/workspace"
 )
 
@@ -15,8 +16,8 @@ func (a *app) initCommand() *cobra.Command {
 	var in domain.InitInput
 	cmd := &cobra.Command{
 		Use:   "init",
-		Short: "Create a workspace in the current folder",
-		Long: "Create a workspace in the current folder, or in KRAVIS_WORKSPACE: its configuration, the first own organization " +
+		Short: "Create a workspace in the current folder, --workspace or KRAVIS_WORKSPACE",
+		Long: "Create a workspace in the current folder, or in --workspace or KRAVIS_WORKSPACE: its configuration, the first own organization " +
 			"and the first human user, who becomes the default actor on this machine, stored in $XDG_CONFIG_HOME/kravis/config.json (per machine, not in the workspace). " +
 			"Rerunning it with the same data changes nothing.",
 		Args: cobra.NoArgs,
@@ -31,8 +32,8 @@ func (a *app) initCommand() *cobra.Command {
 				return domain.InvalidFlag(strings.TrimPrefix(missing[0], "--"), nil, "missing required flag(s): %s", strings.Join(missing, ", "))
 			}
 			root, err := os.Getwd()
-			if env := os.Getenv("KRAVIS_WORKSPACE"); env != "" {
-				root = env
+			if given := a.given(); given != "" {
+				root = given
 			} else if err != nil {
 				return err
 			}
@@ -68,20 +69,33 @@ func (a *app) initCommand() *cobra.Command {
 	return cmd
 }
 
-// whoamiData is the data of whoami.
-type whoamiData struct {
-	Actor  string `json:"actor"`
+// workspaceData is the data of workspace.
+type workspaceData struct {
+	Workspace string `json:"workspace"`
+	Connector string `json:"connector"`
+	Location  string `json:"location"`
+	Source    string `json:"source"`
+	// Actor is null when no actor is declared.
+	Actor *actorData `json:"actor"`
+}
+
+// actorData is the resolved actor, where it came from and its holder.
+type actorData struct {
+	ID     string `json:"id"`
 	Source string `json:"source"`
 	Holder string `json:"holder"`
 }
 
-func (a *app) whoamiCommand() *cobra.Command {
+func (a *app) workspaceCommand() *cobra.Command {
 	var set string
 	cmd := &cobra.Command{
-		Use:   "whoami",
-		Short: "Show the actor, where it comes from and its holder",
-		Long: "Show the resolved actor (--actor, then KRAVIS_ACTOR, then the local configuration), where it came from and its holder.\n" +
-			"With --set <user>, store a live user as this workspace's default actor in the local configuration, " +
+		Use:   "workspace",
+		Short: "Show the workspace in use and the actor",
+		Long: "Show the workspace the commands run on: its ID, its connector (local or s3), its location (a folder or an s3:// URL) " +
+			"and where it came from (flag for --workspace, environment for KRAVIS_WORKSPACE, search for the nearest folder with kravis.json). " +
+			"It also shows the resolved actor (--actor, then KRAVIS_ACTOR, then the local configuration), where it came from and its holder, " +
+			"or null when there is none. It needs no actor.\n" +
+			"With --set-actor <user>, store a live user as this workspace's default actor in the local configuration, " +
 			"$XDG_CONFIG_HOME/kravis/config.json (per machine, not in the workspace).",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -89,7 +103,12 @@ func (a *app) whoamiCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if cmd.Flags().Changed("set") {
+			out := workspaceData{Workspace: ws.Marker.Workspace, Connector: "local", Location: a.location, Source: a.source}
+			if strings.HasPrefix(a.location, storage.S3Scheme) {
+				out.Connector = "s3"
+			}
+			outcome := ""
+			if cmd.Flags().Changed("set-actor") {
 				user, err := ws.Actor(set)
 				if err != nil {
 					return err
@@ -98,20 +117,24 @@ func (a *app) whoamiCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				outcome := "unchanged"
+				outcome = "unchanged"
 				if changed {
 					outcome = domain.OutcomeUpdated
 				}
-				return a.emit(cmd, reply{Data: whoamiData{user.ID, sourceConfiguration, user.Holder}, Outcome: outcome})
 			}
-			act, err := a.actor(ws, true)
+			// The actor that later commands will use: --actor or
+			// KRAVIS_ACTOR still win over a default just stored.
+			act, err := a.actor(ws, false)
 			if err != nil {
 				return err
 			}
-			return a.emit(cmd, reply{Data: whoamiData{act.User.ID, act.Source, act.User.Holder}})
+			if act != nil {
+				out.Actor = &actorData{act.User.ID, act.Source, act.User.Holder}
+			}
+			return a.emit(cmd, reply{Data: out, Outcome: outcome})
 		},
 	}
-	cmd.Flags().StringVar(&set, "set", "", "store this live user as the default actor")
+	cmd.Flags().StringVar(&set, "set-actor", "", "store this live user as the default actor")
 	return cmd
 }
 

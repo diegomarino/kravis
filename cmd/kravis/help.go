@@ -19,10 +19,10 @@ var commandHelp = map[string]struct{ long, example string }{
     --organization "Dunder Mifflin" \
     --user pam \
     --user-name "Pam Beesly"`},
-	"whoami": {example: "  kravis whoami"},
-	"check":  {example: "  kravis check"},
-	"schema": {example: "  kravis schema note"},
-	"search": {example: "  kravis search bluefield"},
+	"workspace": {example: "  kravis workspace"},
+	"check":     {example: "  kravis check"},
+	"schema":    {example: "  kravis schema note"},
+	"search":    {example: "  kravis search bluefield"},
 
 	// Users.
 	"user create": {

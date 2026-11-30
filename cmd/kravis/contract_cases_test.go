@@ -93,9 +93,9 @@ func contractCases() []contractCase {
 		fail("INVALID_VALUE", "note"),
 		fail("UNKNOWN_FIELD", "task", "list", "--owner", "us_pam"),
 		fail("UNKNOWN_FIELD", "task", "create", "--title", "Fix the fax", "--delegate", "us_pam-agent"),
-		fail("INVALID_VALUE", "whoami", "--output", "yaml"),
-		read("whoami", "--output", "json").tty(),
-		read("whoami", "--verbose"),
+		fail("INVALID_VALUE", "workspace", "--output", "yaml"),
+		read("workspace", "--output", "json").tty(),
+		read("workspace", "--verbose"),
 		fail("STORAGE_UNAVAILABLE", "check").inState(baseNone),
 		fail("STORAGE_UNAVAILABLE", "person", "list").inState(baseNone),
 		fail("STORAGE_UNAVAILABLE", "person", "list").inState("dunder, storage unavailable"),
@@ -107,22 +107,35 @@ func contractCases() []contractCase {
 	add(
 		write("created", initArgs...).inState(baseNone),
 		write("created", "init", "--timezone", "America/New_York", "--organization", "Dunder Mifflin Scranton", "--user", "pam").inState(baseNone).env("KRAVIS_WORKSPACE", "{ws}"),
+		write("created", "init", "--timezone", "America/New_York", "--organization", "Dunder Mifflin Scranton", "--user", "pam", "--workspace", "{ws}").inState(baseNone),
 		write("existing", initArgs...).inState(baseInit),
 		fail("WORKSPACE_EXISTS", "init", "--timezone", "America/New_York", "--organization", "Dunder Mifflin Paper", "--user", "pam").inState(baseInit),
 		fail("INVALID_VALUE", "init", "--timezone", "America/New_York").inState(baseNone),
 		fail("INVALID_VALUE", "init", "--timezone", "Mars/Base", "--organization", "Dunder Mifflin Scranton", "--user", "pam").inState(baseNone),
 	)
 
-	// --- whoami --------------------------------------------------------------
+	// --- workspace -----------------------------------------------------------
 	add(
-		read("whoami"),
-		read("whoami", "--actor", "us_michael"),
-		read("whoami").env("KRAVIS_ACTOR", "us_michael"),
-		write("updated", "whoami", "--set", "us_michael"),
-		write("unchanged", "whoami", "--set", "us_pam"),
-		fail("MISSING_ACTOR", "whoami").inState("dunder, no default actor"),
-		fail("ACTOR_NOT_LIVE", "whoami", "--actor", "us_nobody"),
-		fail("ACTOR_NOT_LIVE", "whoami", "--set", "us_nobody"),
+		read("workspace"),
+		read("workspace", "--workspace", "{ws}"),
+		read("workspace").env("KRAVIS_WORKSPACE", "{ws}"),
+		read("workspace").inState("dunder, in a Global bucket"),
+		fail("STORAGE_UNAVAILABLE", "workspace").inState(baseNone),
+		fail("INVALID_VALUE", "workspace", "--workspace", ""),
+		fail("INVALID_VALUE", "workspace", "--workspace", "s3://"),
+		fail("INVALID_VALUE", "workspace").env("KRAVIS_WORKSPACE", "s3://"),
+	)
+
+	// --- the actor -----------------------------------------------------------
+	add(
+		read("workspace", "--actor", "us_michael"),
+		read("workspace").env("KRAVIS_ACTOR", "us_michael"),
+		read("workspace").inState("dunder, no default actor"),
+		write("updated", "workspace", "--set-actor", "us_michael"),
+		write("unchanged", "workspace", "--set-actor", "us_pam"),
+		fail("MISSING_ACTOR", "organization", "create", "--name", "Stamford Example").inState("dunder, no default actor"),
+		fail("ACTOR_NOT_LIVE", "workspace", "--actor", "us_nobody"),
+		fail("ACTOR_NOT_LIVE", "workspace", "--set-actor", "us_nobody"),
 	)
 
 	// --- schema and check ----------------------------------------------------

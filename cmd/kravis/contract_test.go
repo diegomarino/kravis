@@ -154,7 +154,7 @@ func flagsOf(args []string) []string {
 
 // universalFlags are the persistent flags of the root: a case that uses one
 // anywhere covers it; every other flag is covered per command.
-var universalFlags = []string{"--actor", "--output", "--verbose"}
+var universalFlags = []string{"--actor", "--output", "--verbose", "--workspace"}
 
 // TestContractCasesCoverTheCommandTree fails naming every command, and every
 // flag of a command, that no case exercises.

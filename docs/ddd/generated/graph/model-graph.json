@@ -478,7 +478,7 @@
       "kind": "Guarantee",
       "name": null,
       "ownershipKind": null,
-      "purpose": "A write without an actor fails with exit code 2 and a hint naming --actor and KRAVIS_ACTOR. kravis whoami shows the resolved actor, where it came from and its holder.",
+      "purpose": "A write without an actor fails with exit code 2 and a hint naming --actor and KRAVIS_ACTOR. kravis workspace shows the resolved actor, where it came from and its holder, or null when there is none.",
       "model": "model:kravis",
       "ownerDomain": "domain:identity"
     },

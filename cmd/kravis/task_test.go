@@ -599,7 +599,7 @@ func TestWORK_AC_02_ATaskListShowsLiveTasksAndFilters(t *testing.T) {
 	check("other actor, overdue", e.ok(as(otherAgent, "task", "list", "--overdue", "--limit", "0")...), func(f fixture) bool { return !mine(f) })
 	e.noActor()
 	check("no actor", list("--all"), func(fixture) bool { return true })
-	e.ok("whoami", "--set", userID)
+	e.ok("workspace", "--set-actor", userID)
 
 	// Soonest due first, tasks without a due date last, the ID breaking ties.
 	var dues []string

@@ -281,8 +281,8 @@ The five calls map to S3 requests, and nothing is locked:
    credential_process = /usr/local/bin/my-secrets aws-creds kravis
    ```
 
-4. **Create the workspace** once: `kravis init --timezone Europe/Madrid --organization "Acme" --user ana`. Every machine then sets the same `KRAVIS_WORKSPACE` and stores its own actor with `kravis whoami --set <user>`. To move an existing folder instead, copy its files as they are under the prefix: the format is the same.
-5. **Check** with `kravis check` and `kravis task list --verbose`: the log's first line names the workspace, `root=s3://team-crm/acme`.
+4. **Create the workspace** once: `kravis init --timezone Europe/Madrid --organization "Acme" --user ana`. Every machine then sets the same `KRAVIS_WORKSPACE` (or passes `--workspace s3://team-crm/acme`) and stores its own actor with `kravis workspace --set-actor <user>`. To move an existing folder instead, copy its files as they are under the prefix: the format is the same.
+5. **Check** with `kravis workspace`, which prints `"connector": "s3"`, `"location": "s3://team-crm/acme"` and where that came from, and then with `kravis check`.
 6. **Read through a mount**, if you want one: mount the bucket with tigrisfs, read it with `grep` or `jq`, and keep every write on the `s3://` URL. A write through the mount fails with a hint that names the URL.
 
 When something fails:

@@ -158,7 +158,7 @@ func TestSkillDriftIsDetected(t *testing.T) {
 		{"Run `kravis task create --title <t> --assignee <u> --owner <u>`.", "has no flag --owner"},
 		{"```sh\nkravis interaction create \\\n  --channel email --invented x\n```", "has no flag --invented"},
 		{"Run `kravis task create --help`.", ""},
-		{"Run `kravis whoami --set <user>` and `kravis task list --overdue | jq .`.", ""},
+		{"Run `kravis workspace --set-actor <user>` and `kravis task list --overdue | jq .`.", ""},
 	} {
 		problems := strings.Join(skillProblems(tc.text, tree), "\n")
 		if tc.want == "" && problems != "" || !strings.Contains(problems, tc.want) {

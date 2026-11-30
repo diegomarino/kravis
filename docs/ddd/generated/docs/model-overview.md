@@ -73,7 +73,7 @@ Know who acts in Kravis (humans and their agents) and attribute every write to a
 
 #### Active guarantees
 
-- `IDENTITY-AC-01` - A write without an actor fails with exit code 2 and a hint naming --actor and KRAVIS_ACTOR. kravis whoami shows the resolved actor, where it came from and its holder.
+- `IDENTITY-AC-01` - A write without an actor fails with exit code 2 and a hint naming --actor and KRAVIS_ACTOR. kravis workspace shows the resolved actor, where it came from and its holder, or null when there is none.
 - `IDENTITY-INV-01` - Every user belongs to exactly one holder, which never changes.
 - `IDENTITY-INV-02` - Every user is either a human or an agent, and that never changes.
 - `IDENTITY-INV-03` - Every agent has exactly one handler: a live human of the agent's holder. In the MVP the handler never changes.

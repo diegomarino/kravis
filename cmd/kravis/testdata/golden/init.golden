@@ -10,6 +10,12 @@ exit: 0
 {"data":{"workspace":"ws_<id>","timezone":"America/New_York","organization":{"id":"org_dunder-mifflin-scranton","name":"Dunder Mifflin Scranton","live":true,"domains":[],"own":true},"user":{"id":"us_pam","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton"}},"outcome":"created"}
 --- stderr
 
+=== none: kravis init --timezone America/New_York --organization Dunder Mifflin Scranton --user pam --workspace {ws}
+exit: 0
+--- stdout
+{"data":{"workspace":"ws_<id>","timezone":"America/New_York","organization":{"id":"org_dunder-mifflin-scranton","name":"Dunder Mifflin Scranton","live":true,"domains":[],"own":true},"user":{"id":"us_pam","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton"}},"outcome":"created"}
+--- stderr
+
 === init: kravis init --timezone America/New_York --organization Dunder Mifflin Scranton --user pam --user-name Pam Beesly --user-email pam.beesly@dundermifflin.example
 exit: 0
 --- stdout

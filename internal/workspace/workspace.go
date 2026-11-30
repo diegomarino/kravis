@@ -15,20 +15,24 @@ import (
 	"github.com/diegomarino/kravis/internal/storage"
 )
 
-// Find returns the workspace to use: envWorkspace (KRAVIS_WORKSPACE) when
-// set, else the nearest folder from start upwards that holds kravis.json.
-// A bucket URL (s3://<bucket>/<prefix>) is returned as it is, and no folder
-// is searched. ok is false outside any workspace. The returned source is
-// "environment" or "search".
-func Find(start, envWorkspace string) (root, source string, ok bool) {
-	if strings.HasPrefix(envWorkspace, storage.S3Scheme) {
-		return envWorkspace, "environment", true
-	}
-	if envWorkspace != "" {
-		if abs, err := filepath.Abs(envWorkspace); err == nil {
-			return abs, "environment", true
+// Find returns the workspace to use: flagWorkspace (--workspace) when set,
+// else envWorkspace (KRAVIS_WORKSPACE), else the nearest folder from start
+// upwards that holds kravis.json. A bucket URL (s3://<bucket>/<prefix>) is
+// returned as it is, and no folder is searched; a relative folder is taken
+// from the current one. ok is false outside any workspace. The returned
+// source is "flag", "environment" or "search".
+func Find(start, flagWorkspace, envWorkspace string) (root, source string, ok bool) {
+	for _, given := range []struct{ value, source string }{{flagWorkspace, "flag"}, {envWorkspace, "environment"}} {
+		switch {
+		case given.value == "":
+		case strings.HasPrefix(given.value, storage.S3Scheme):
+			return given.value, given.source, true
+		default:
+			if abs, err := filepath.Abs(given.value); err == nil {
+				return abs, given.source, true
+			}
+			return given.value, given.source, true
 		}
-		return envWorkspace, "environment", true
 	}
 	dir, err := filepath.Abs(start)
 	if err != nil {
