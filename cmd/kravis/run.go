@@ -5,6 +5,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -188,14 +189,15 @@ func (a *app) configure(cmd *cobra.Command) error {
 	if a.output != "" && a.output != "json" {
 		return domain.InvalidFlag("output", []string{"json"}, "%q is not an output format", a.output)
 	}
-	if f := cmd.Flags().Lookup("workspace"); f != nil && f.Changed {
-		if a.workspaceFlag == "" {
-			return &domain.Error{Code: domain.CodeInvalidValue, Message: "--workspace is empty",
-				Hint: "pass a folder or s3://<bucket>/<prefix>", Details: map[string]any{"field": "workspace"}}
-		}
-		if _, _, ok := storage.ParseS3URL(a.workspaceFlag); strings.HasPrefix(a.workspaceFlag, storage.S3Scheme) && !ok {
-			return &domain.Error{Code: domain.CodeInvalidValue, Message: fmt.Sprintf("%q is not a bucket URL", a.workspaceFlag),
-				Hint: "use s3://<bucket>/<prefix>", Details: map[string]any{"field": "workspace"}}
+	if f := cmd.Flags().Lookup("workspace"); f != nil && f.Changed && a.workspaceFlag == "" {
+		return &domain.Error{Code: domain.CodeInvalidValue, Message: "--workspace is empty",
+			Hint: "pass a folder or s3://<bucket>/<prefix>", Details: map[string]any{"field": "workspace"}}
+	}
+	// The flag and KRAVIS_WORKSPACE take the same values, and fail alike.
+	if given := a.given(); strings.HasPrefix(given, storage.S3Scheme) {
+		if _, _, ok := storage.ParseS3URL(given); !ok {
+			return &domain.Error{Code: domain.CodeInvalidValue, Message: fmt.Sprintf("%q is not a bucket URL", given),
+				Hint: "use s3://<bucket>/<prefix> in --workspace or KRAVIS_WORKSPACE", Details: map[string]any{"field": "workspace"}}
 		}
 	}
 	if a.verbose || os.Getenv("KRAVIS_LOG") == "debug" {
@@ -205,12 +207,19 @@ func (a *app) configure(cmd *cobra.Command) error {
 }
 
 // given is the workspace named on the command line or in the environment:
-// --workspace, then KRAVIS_WORKSPACE; "" when neither is set.
+// --workspace, then KRAVIS_WORKSPACE, with a folder made absolute; "" when
+// neither is set.
 func (a *app) given() string {
-	if a.workspaceFlag != "" {
-		return a.workspaceFlag
+	g := a.workspaceFlag
+	if g == "" {
+		g = os.Getenv("KRAVIS_WORKSPACE")
 	}
-	return os.Getenv("KRAVIS_WORKSPACE")
+	if g != "" && !strings.HasPrefix(g, storage.S3Scheme) {
+		if abs, err := filepath.Abs(g); err == nil {
+			return abs
+		}
+	}
+	return g
 }
 
 // find returns the folder or bucket URL of the workspace the command runs

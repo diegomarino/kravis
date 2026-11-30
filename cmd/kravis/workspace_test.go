@@ -791,6 +791,12 @@ func TestWorkspaceSetActor(t *testing.T) {
 	if r := e.run("workspace", "--set-actor", "us_bo-acme"); r.JSON(t)["outcome"] != "unchanged" {
 		t.Errorf("same value: %q", r.Stdout)
 	}
+	// It shows the actor later commands use: KRAVIS_ACTOR still wins.
+	t.Setenv("KRAVIS_ACTOR", userID)
+	if got := actorOf(t, e.run("workspace", "--set-actor", "us_bo-acme")); got["id"] != userID || got["source"] != "environment" {
+		t.Errorf("--set-actor under KRAVIS_ACTOR = %v", got)
+	}
+	t.Setenv("KRAVIS_ACTOR", "")
 	before := e.Files()
 	wantError(t, e.run("workspace", "--set-actor", "us_nobody"), "ACTOR_NOT_LIVE", 2)
 	if !maps.Equal(before, e.Files()) {

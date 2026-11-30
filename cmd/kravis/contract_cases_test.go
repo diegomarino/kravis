@@ -123,6 +123,7 @@ func contractCases() []contractCase {
 		fail("STORAGE_UNAVAILABLE", "workspace").inState(baseNone),
 		fail("INVALID_VALUE", "workspace", "--workspace", ""),
 		fail("INVALID_VALUE", "workspace", "--workspace", "s3://"),
+		fail("INVALID_VALUE", "workspace").env("KRAVIS_WORKSPACE", "s3://"),
 	)
 
 	// --- the actor -----------------------------------------------------------

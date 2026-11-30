@@ -119,13 +119,13 @@ func toError(err error) *domain.Error {
 			url = me.URL
 		}
 		return &domain.Error{Code: domain.CodeStorageUnavailable, Message: err.Error(), Cause: err,
-			Hint: "this folder is a FUSE mount, which serves only to read; to write, use KRAVIS_WORKSPACE=" + url}
+			Hint: "this folder is a FUSE mount, which serves only to read; to write, use --workspace " + url + " or KRAVIS_WORKSPACE=" + url}
 	case errors.Is(err, storage.ErrDenied):
 		return &domain.Error{Code: domain.CodeStorageUnavailable, Message: err.Error(), Cause: err,
-			Hint: "the bucket refused the credentials: check AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY (or the profile), and that they may read and write the bucket and prefix of KRAVIS_WORKSPACE; retrying does not help"}
+			Hint: "the bucket refused the credentials: check AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY (or the profile), and that they may read and write the bucket and prefix of the workspace URL; retrying does not help"}
 	case errors.Is(err, storage.ErrUnavailable) && errors.Is(err, storage.ErrBucket):
 		return &domain.Error{Code: domain.CodeStorageUnavailable, Message: err.Error(), Cause: err,
-			Hint: "check the bucket in KRAVIS_WORKSPACE, the endpoint (KRAVIS_S3_ENDPOINT or AWS_ENDPOINT_URL_S3) and the network, then retry"}
+			Hint: "check the bucket of the workspace URL (--workspace or KRAVIS_WORKSPACE), the endpoint (KRAVIS_S3_ENDPOINT or AWS_ENDPOINT_URL_S3) and the network, then retry"}
 	case errors.Is(err, storage.ErrUnavailable):
 		return &domain.Error{Code: domain.CodeStorageUnavailable, Message: err.Error(), Cause: err,
 			Hint: "check that the workspace folder and the local configuration are readable and writable"}

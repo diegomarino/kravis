@@ -59,7 +59,13 @@ exit: 2
 exit: 2
 --- stdout
 --- stderr
-{"error":{"code":"INVALID_VALUE","message":"\"s3://\" is not a bucket URL","details":{"field":"workspace"},"retryable":false,"hint":"use s3://<bucket>/<prefix>"}}
+{"error":{"code":"INVALID_VALUE","message":"\"s3://\" is not a bucket URL","details":{"field":"workspace"},"retryable":false,"hint":"use s3://<bucket>/<prefix> in --workspace or KRAVIS_WORKSPACE"}}
+
+=== dunder: kravis workspace
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"s3://\" is not a bucket URL","details":{"field":"workspace"},"retryable":false,"hint":"use s3://<bucket>/<prefix> in --workspace or KRAVIS_WORKSPACE"}}
 
 === dunder: kravis workspace --actor us_michael
 exit: 0

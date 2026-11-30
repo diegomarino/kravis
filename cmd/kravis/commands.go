@@ -16,7 +16,7 @@ func (a *app) initCommand() *cobra.Command {
 	var in domain.InitInput
 	cmd := &cobra.Command{
 		Use:   "init",
-		Short: "Create a workspace in the current folder",
+		Short: "Create a workspace in the current folder, --workspace or KRAVIS_WORKSPACE",
 		Long: "Create a workspace in the current folder, or in --workspace or KRAVIS_WORKSPACE: its configuration, the first own organization " +
 			"and the first human user, who becomes the default actor on this machine, stored in $XDG_CONFIG_HOME/kravis/config.json (per machine, not in the workspace). " +
 			"Rerunning it with the same data changes nothing.",
@@ -107,6 +107,7 @@ func (a *app) workspaceCommand() *cobra.Command {
 			if strings.HasPrefix(a.location, storage.S3Scheme) {
 				out.Connector = "s3"
 			}
+			outcome := ""
 			if cmd.Flags().Changed("set-actor") {
 				user, err := ws.Actor(set)
 				if err != nil {
@@ -116,13 +117,13 @@ func (a *app) workspaceCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				outcome := "unchanged"
+				outcome = "unchanged"
 				if changed {
 					outcome = domain.OutcomeUpdated
 				}
-				out.Actor = &actorData{user.ID, sourceConfiguration, user.Holder}
-				return a.emit(cmd, reply{Data: out, Outcome: outcome})
 			}
+			// The actor that later commands will use: --actor or
+			// KRAVIS_ACTOR still win over a default just stored.
 			act, err := a.actor(ws, false)
 			if err != nil {
 				return err
@@ -130,7 +131,7 @@ func (a *app) workspaceCommand() *cobra.Command {
 			if act != nil {
 				out.Actor = &actorData{act.User.ID, act.Source, act.User.Holder}
 			}
-			return a.emit(cmd, reply{Data: out})
+			return a.emit(cmd, reply{Data: out, Outcome: outcome})
 		},
 	}
 	cmd.Flags().StringVar(&set, "set-actor", "", "store this live user as the default actor")
