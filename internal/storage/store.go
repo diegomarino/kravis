@@ -82,6 +82,29 @@ func (s *Store) Text(p string) (string, error) {
 // Raw returns an object's bytes and token as the connector stores them.
 func (s *Store) Raw(p string) ([]byte, Token, error) { return s.c.Get(p) }
 
+// GetMany gets every path, in parallel when the connector is a BatchGetter,
+// and returns the results in the order of paths.
+func (s *Store) GetMany(paths []string) []Object {
+	if b, ok := s.c.(BatchGetter); ok {
+		return b.GetMany(paths)
+	}
+	objs := make([]Object, len(paths))
+	for i, p := range paths {
+		objs[i].Path = p
+		objs[i].Data, objs[i].Token, objs[i].Err = s.c.Get(p)
+	}
+	return objs
+}
+
+// GetJSON gets every .json object under prefix, as GetMany does.
+func (s *Store) GetJSON(prefix string) ([]Object, error) {
+	paths, err := s.c.List(prefix)
+	if err != nil {
+		return nil, err
+	}
+	return s.GetMany(slices.DeleteFunc(paths, func(p string) bool { return !strings.HasSuffix(p, ".json") })), nil
+}
+
 // List returns the paths under prefix, as the connector does.
 func (s *Store) List(prefix string) ([]string, error) { return s.c.List(prefix) }
 

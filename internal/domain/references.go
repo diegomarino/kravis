@@ -3,7 +3,6 @@ package domain
 import (
 	"maps"
 	"slices"
-	"strings"
 
 	"github.com/diegomarino/kravis/internal/storage"
 )
@@ -23,21 +22,17 @@ func loadForCheck[T any, P interface {
 	*T
 	storage.Record
 }](st *storage.Store, k *kind[T, P]) (map[string]stored[P], error) {
-	paths, err := st.List("records/" + k.Dir + "/")
+	objs, err := st.GetJSON("records/" + k.Dir + "/")
 	if err != nil {
 		return nil, err
 	}
 	out := map[string]stored[P]{}
-	for _, p := range paths {
-		if !strings.HasSuffix(p, ".json") {
-			continue
-		}
-		data, _, err := st.Raw(p)
+	for _, o := range objs {
 		rec := P(new(T))
-		if err != nil || storage.Decode(data, rec) != nil || k.Path(rec.Meta().ID) != p {
+		if o.Err != nil || storage.Decode(o.Data, rec) != nil || k.Path(rec.Meta().ID) != o.Path {
 			continue
 		}
-		out[rec.Meta().ID] = stored[P]{p, rec}
+		out[rec.Meta().ID] = stored[P]{o.Path, rec}
 	}
 	return out, nil
 }

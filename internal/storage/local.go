@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"syscall"
 )
 
 // Local is the connector for a workspace on the local filesystem.
@@ -25,6 +26,9 @@ import (
 // bytes.
 type Local struct {
 	root string
+	// Link makes the hard link of a create; nil is os.Link. Tests set it to
+	// act as a folder without hard links.
+	Link func(oldname, newname string) error
 }
 
 // NewLocal returns the connector for the workspace folder root.
@@ -90,9 +94,18 @@ func (l *Local) Create(p string, data []byte) (Token, error) {
 		return "", ioErr("create", p, err)
 	}
 	defer func() { _ = os.Remove(tmp) }()
-	if err := os.Link(tmp, l.file(p)); err != nil {
-		if errors.Is(err, fs.ErrExist) {
+	link := l.Link
+	if link == nil {
+		link = os.Link
+	}
+	if err := link(tmp, l.file(p)); err != nil {
+		switch {
+		case errors.Is(err, fs.ErrExist):
 			return "", fail("create", p, ErrExists)
+		case errors.Is(err, syscall.EPERM) || errors.Is(err, syscall.ENOTSUP) || errors.Is(err, syscall.ENOSYS):
+			// A FUSE mount of a bucket, such as tigrisfs, has no hard
+			// links. Nothing was written: the temporary file goes.
+			return "", fail("create", p, errors.Join(ErrUnavailable, ErrNoHardLinks, err))
 		}
 		return "", ioErr("create", p, err)
 	}

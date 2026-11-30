@@ -55,3 +55,10 @@ func sameDir(a, b string) bool {
 	rb, _ := filepath.EvalSymlinks(b)
 	return ra == rb
 }
+
+func TestFindTakesABucketURLAsItIs(t *testing.T) {
+	root, source, ok := Find(t.TempDir(), "s3://bucket/team/ws")
+	if root != "s3://bucket/team/ws" || source != "environment" || !ok {
+		t.Fatalf("Find = %q, %q, %v", root, source, ok)
+	}
+}

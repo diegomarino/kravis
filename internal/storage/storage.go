@@ -37,12 +37,32 @@ type Connector interface {
 	List(prefix string) ([]string, error)
 }
 
+// Object is one result of a batch read: an object's content and token, or
+// the error of reading it.
+type Object struct {
+	Path  string
+	Data  []byte
+	Token Token
+	Err   error
+}
+
+// BatchGetter is a connector that reads many objects at once, in parallel.
+// Store uses it when the connector has it.
+type BatchGetter interface {
+	// GetMany gets each path, as Get does, and returns the results in the
+	// order of paths.
+	GetMany(paths []string) []Object
+}
+
 // The connector's errors. Every error a connector returns wraps one of them.
 var (
 	ErrExists        = errors.New("already exists")
 	ErrTokenMismatch = errors.New("version token does not match")
 	ErrNotFound      = errors.New("not found")
 	ErrUnavailable   = errors.New("storage unavailable")
+	// ErrNoHardLinks wraps ErrUnavailable when a folder refuses the hard
+	// link a local create needs, as a FUSE mount of a bucket does.
+	ErrNoHardLinks = errors.New("the folder does not support hard links")
 )
 
 // Store errors, on top of the connector's.

@@ -614,17 +614,20 @@ func (k *kind[T, P]) list(ws *Workspace, holder string, opt ListOptions, keep fu
 // out, and so are files that do not decode (kravis check reports them),
 // except in a strict workspace, where they fail the scan with their path.
 func (k *kind[T, P]) scan(ws *Workspace) ([]row[P], error) {
-	paths, err := ws.Store.List("records/" + k.Dir + "/")
+	objs, err := ws.Store.GetJSON("records/" + k.Dir + "/")
 	if err != nil {
 		return nil, err
 	}
 	var rows []row[P]
-	for _, p := range paths {
-		if !strings.HasSuffix(p, ".json") {
-			continue
-		}
+	for _, o := range objs {
+		p, err := o.Path, o.Err
 		rec := P(new(T))
-		if _, err := ws.Store.Load(p, rec); err != nil {
+		if err == nil {
+			if derr := storage.Decode(o.Data, rec); derr != nil {
+				err = fmt.Errorf("decode %s: %w", p, derr)
+			}
+		}
+		if err != nil {
 			if errors.Is(err, storage.ErrUnavailable) {
 				return nil, err
 			}
@@ -655,16 +658,13 @@ func touchedIf(pairs ...any) []string {
 // their key and keys without their value. Records that do not decode are
 // reported by Check itself.
 func (k *kind[T, P]) audit(st *storage.Store, add addFinding) error {
-	paths, err := st.List("records/" + k.Dir + "/")
+	objs, err := st.GetJSON("records/" + k.Dir + "/")
 	if err != nil {
 		return err
 	}
 	byID := map[string]P{}
-	for _, p := range paths {
-		if !strings.HasSuffix(p, ".json") {
-			continue
-		}
-		data, _, err := st.Raw(p)
+	for _, o := range objs {
+		p, data, err := o.Path, o.Data, o.Err
 		rec := P(new(T))
 		if err != nil || storage.Decode(data, &anyRecord{}) != nil {
 			continue // unreadable, missing or not a record at all: Check reports it
@@ -701,18 +701,18 @@ func (k *kind[T, P]) audit(st *storage.Store, add addFinding) error {
 		}
 	}
 	for _, kind := range k.keyKinds {
-		keyPaths, err := st.List("keys/" + kind + "/")
+		keyObjs, err := st.GetJSON("keys/" + kind + "/")
 		if err != nil {
 			return err
 		}
-		for _, kp := range keyPaths {
+		for _, ko := range keyObjs {
 			var f struct {
 				Key    string `json:"key"`
 				Record string `json:"record"`
 			}
-			data, _, err := st.Raw(kp)
+			kp, err := ko.Path, ko.Err
 			if err == nil {
-				err = json.Unmarshal(data, &f)
+				err = json.Unmarshal(ko.Data, &f)
 			}
 			if err != nil {
 				add(FindingKeyWithoutValue, kp, "the key file cannot be read: %v", err)

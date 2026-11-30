@@ -19,7 +19,14 @@ func connectors(t *testing.T) map[string]Connector {
 
 func TestConnectorContract(t *testing.T) {
 	for name, c := range connectors(t) {
-		t.Run(name, func(t *testing.T) {
+		t.Run(name, func(t *testing.T) { contract(t, c) })
+	}
+}
+
+// contract is the Connector contract; every connector passes it.
+func contract(t *testing.T, c Connector) {
+	{
+		{
 			const p = "records/people/pe_ana.json"
 			if _, _, err := c.Get(p); !errors.Is(err, ErrNotFound) {
 				t.Fatalf("get of a missing object: %v", err)
@@ -82,7 +89,7 @@ func TestConnectorContract(t *testing.T) {
 			if _, _, err := c.Get(p); !errors.Is(err, ErrNotFound) {
 				t.Fatalf("get after delete: %v", err)
 			}
-		})
+		}
 	}
 }
 

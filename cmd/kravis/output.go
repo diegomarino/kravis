@@ -113,6 +113,9 @@ func toError(err error) *domain.Error {
 		return de
 	case errors.Is(err, storage.ErrNotFound):
 		return &domain.Error{Code: domain.CodeNotFound, Message: err.Error(), Cause: err}
+	case errors.Is(err, storage.ErrNoHardLinks):
+		return &domain.Error{Code: domain.CodeStorageUnavailable, Message: err.Error(), Cause: err,
+			Hint: "this folder looks like a FUSE mount; use KRAVIS_WORKSPACE=s3://<bucket>/<prefix> to write"}
 	case errors.Is(err, storage.ErrUnavailable):
 		return &domain.Error{Code: domain.CodeStorageUnavailable, Message: err.Error(), Cause: err,
 			Hint: "check that the workspace folder and the local configuration are readable and writable"}

@@ -37,7 +37,11 @@ func (a *app) initCommand() *cobra.Command {
 				return err
 			}
 			a.log.Debug("initializing", "root", root)
-			res, err := domain.Init(a.connect(root), a.now, in)
+			c, err := a.connect(root)
+			if err != nil {
+				return err
+			}
+			res, err := domain.Init(c, a.now, in)
 			if err != nil {
 				return err
 			}
@@ -121,7 +125,11 @@ func (a *app) checkCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			findings, err := domain.Check(a.connect(root))
+			c, err := a.connect(root)
+			if err != nil {
+				return err
+			}
+			findings, err := domain.Check(c)
 			if err != nil {
 				return err
 			}
