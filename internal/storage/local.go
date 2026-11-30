@@ -30,15 +30,15 @@ type Local struct {
 	// Link makes the hard link of a create; nil is os.Link. Tests set it to
 	// act as a folder without hard links.
 	Link func(oldname, newname string) error
-	// Mount is set when root is on a FUSE mount: every write fails with it
-	// before touching anything, and reads work.
+	// Mount is set when root is on a mounted bucket, such as tigrisfs:
+	// every write fails with it before touching anything, and reads work.
 	Mount *MountError
 }
 
 // NewLocal returns the connector for the workspace folder root.
 func NewLocal(root string) *Local { return &Local{root: root, Mount: detectMount(root)} }
 
-// writable refuses a write on a FUSE mount.
+// writable refuses a write on a mounted bucket.
 func (l *Local) writable(op, p string) error {
 	if err := validPath(op, p); err != nil {
 		return err
@@ -118,7 +118,7 @@ func (l *Local) Create(p string, data []byte) (Token, error) {
 		case errors.Is(err, fs.ErrExist):
 			return "", fail("create", p, ErrExists)
 		case errors.Is(err, syscall.EPERM) || errors.Is(err, syscall.ENOTSUP) || errors.Is(err, syscall.ENOSYS):
-			// A FUSE mount that detectMount missed has no hard links
+			// A bucket mount that detectMount missed has no hard links
 			// either. Nothing was written: the temporary file goes.
 			return "", fail("create", p, errors.Join(&MountError{}, err))
 		}

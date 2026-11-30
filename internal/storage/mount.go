@@ -6,10 +6,11 @@ import (
 	"strings"
 )
 
-// MountError is the error of a write to a local folder that is a FUSE
-// mount, such as a tigrisfs mount of a bucket: the mount keeps none of the
-// conditions a write needs, so Local refuses every write there before it
-// touches anything. Reads work. It wraps ErrUnavailable and ErrMount.
+// MountError is the error of a write to a local folder that is a mounted
+// bucket, such as a tigrisfs mount, or that has no hard links: the folder
+// keeps none of the conditions a write needs, so Local refuses the write
+// before it touches anything. Reads work. It wraps ErrUnavailable and
+// ErrMount.
 type MountError struct {
 	// URL is the s3:// workspace that the folder shows, when the mount says
 	// which bucket it is; "" otherwise.
@@ -17,7 +18,7 @@ type MountError struct {
 }
 
 func (e *MountError) Error() string {
-	return "the folder is a FUSE mount, which cannot be written to safely"
+	return "the folder is a mounted bucket or has no hard links, which cannot be written to safely"
 }
 
 // Is makes a MountError match ErrMount and ErrUnavailable.
@@ -27,10 +28,11 @@ func (e *MountError) Is(target error) bool { return target == ErrMount || target
 // <bucket> or <bucket>:<prefix>.
 var bucketFS = []string{"fuse.tigrisfs", "fuse.geesefs"}
 
-// mountURL finds the mount of root in the text of /proc/self/mountinfo
-// and, when it is a bucket file system, the s3:// URL of root in it.
-// root must be absolute and free of symbolic links.
-func mountURL(mountinfo, root string) string {
+// bucketMount finds the mount of root in the text of /proc/self/mountinfo
+// and, when it is a bucket file system, returns its MountError with the
+// s3:// URL of root in it; nil for any other mount. root must be absolute
+// and free of symbolic links.
+func bucketMount(mountinfo, root string) *MountError {
 	best, url := "", ""
 	for line := range strings.Lines(mountinfo) {
 		pre, post, ok := strings.Cut(strings.TrimSpace(line), " - ")
@@ -57,7 +59,10 @@ func mountURL(mountinfo, root string) string {
 			}
 		}
 	}
-	return url
+	if url == "" {
+		return nil
+	}
+	return &MountError{URL: url}
 }
 
 // unescapeMount undoes the octal escapes of mountinfo, such as \040 for a

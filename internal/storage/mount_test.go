@@ -23,20 +23,36 @@ const realMountinfo = `1 0 0:30 / / rw,relatime - overlay overlay rw
 503 1 0:89 / /workspace/brain rw,nosuid,nodev,relatime - fuse.tigrisfs petalo-bots-brain rw,user_id=1000,group_id=1000
 `
 
-func TestMountURLOfARealTigrisfsMount(t *testing.T) {
+// urlOf is the URL of the MountError, or "" for none.
+func urlOf(e *MountError) string {
+	if e == nil {
+		return ""
+	}
+	return e.URL
+}
+
+func TestBucketMountOfARealTigrisfsMount(t *testing.T) {
 	for root, want := range map[string]string{
 		"/workspace/brain":             "s3://petalo-bots-brain",
 		"/workspace/brain/kravis":      "s3://petalo-bots-brain/kravis",
 		"/workspace/brain/team/kravis": "s3://petalo-bots-brain/team/kravis",
 		"/workspace/brainy":            "",
 	} {
-		if got := mountURL(realMountinfo, root); got != want {
+		if got := urlOf(bucketMount(realMountinfo, root)); got != want {
 			t.Errorf("%s: %q, want %q", root, got, want)
 		}
 	}
 }
 
-func TestMountURL(t *testing.T) {
+// Only a bucket file system refuses writes: a folder on any other FUSE
+// mount, such as sshfs, is written as a folder.
+func TestBucketMount(t *testing.T) {
+	if bucketMount(mountinfo, "/mnt/sshfs/ws") != nil {
+		t.Error("a folder on sshfs is refused for writes")
+	}
+	if bucketMount(mountinfo, "/mnt/team/acme") == nil {
+		t.Error("a folder on tigrisfs is not refused for writes")
+	}
 	for root, want := range map[string]string{
 		"/mnt/team":              "s3://team-crm",
 		"/mnt/team/acme":         "s3://team-crm/acme",
@@ -47,7 +63,7 @@ func TestMountURL(t *testing.T) {
 		"/mnt/teamwork":          "",
 		"/srv/ws":                "",
 	} {
-		if got := mountURL(mountinfo, root); got != want {
+		if got := urlOf(bucketMount(mountinfo, root)); got != want {
 			t.Errorf("%s: %q, want %q", root, got, want)
 		}
 	}
@@ -60,7 +76,7 @@ func TestLocalOnAMountOnlyReads(t *testing.T) {
 	}
 	l := NewLocal(root)
 	if l.Mount != nil {
-		t.Fatal("a temporary folder is not a FUSE mount")
+		t.Fatal("a temporary folder is not a mounted bucket")
 	}
 	_, tok, _ := l.Get("a.json")
 	l.Mount = &MountError{URL: "s3://team-crm/acme"}
