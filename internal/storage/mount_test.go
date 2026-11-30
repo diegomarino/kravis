@@ -14,6 +14,10 @@ const mountinfo = `22 1 259:1 / / rw,relatime shared:1 - ext4 /dev/root rw
 40 22 0:45 / /mnt/team rw,nosuid,nodev,relatime shared:20 - fuse.tigrisfs team-crm rw,user_id=1000,group_id=1000
 41 22 0:46 / /mnt/my\040drive rw,nosuid,nodev,relatime shared:21 - fuse.tigrisfs team-crm:shared/ws rw,user_id=1000
 42 22 0:47 / /mnt/sshfs rw,nosuid,nodev,relatime shared:22 - fuse.sshfs host:/home rw,user_id=1000
+43 22 0:48 / /mnt/s3fs rw,nosuid,nodev,relatime shared:23 - fuse.s3fs s3fs rw,user_id=1000,group_id=1000
+44 22 0:49 / /mnt/goofys rw,nosuid,nodev,relatime shared:24 - fuse.goofys team-crm:ws rw,user_id=1000,group_id=1000
+45 22 0:50 / /mnt/mp rw,nosuid,nodev,noatime shared:25 - fuse mountpoint-s3 rw,user_id=0,group_id=0,default_permissions
+46 22 0:51 / /mnt/rclone rw,nosuid,nodev,relatime shared:26 - fuse.rclone gdrive:docs rw,user_id=1000,group_id=1000
 `
 
 // A real tigrisfs mount of a whole bucket, as /proc/self/mountinfo shows
@@ -50,8 +54,13 @@ func TestBucketMount(t *testing.T) {
 	if bucketMount(mountinfo, "/mnt/sshfs/ws") != nil {
 		t.Error("a folder on sshfs is refused for writes")
 	}
-	if bucketMount(mountinfo, "/mnt/team/acme") == nil {
-		t.Error("a folder on tigrisfs is not refused for writes")
+	for _, root := range []string{"/mnt/team/acme", "/mnt/s3fs/ws", "/mnt/goofys/acme", "/mnt/mp/ws"} {
+		if bucketMount(mountinfo, root) == nil {
+			t.Errorf("%s on a bucket mount is not refused for writes", root)
+		}
+	}
+	if bucketMount(mountinfo, "/mnt/rclone/ws") != nil {
+		t.Error("a folder on rclone is refused for writes")
 	}
 	for root, want := range map[string]string{
 		"/mnt/team":              "s3://team-crm",
@@ -60,6 +69,9 @@ func TestBucketMount(t *testing.T) {
 		"/mnt/my drive":          "s3://team-crm/shared/ws",
 		"/mnt/my drive/acme":     "s3://team-crm/shared/ws/acme",
 		"/mnt/sshfs/ws":          "",
+		"/mnt/s3fs/ws":           "",
+		"/mnt/mp/ws":             "",
+		"/mnt/goofys/acme":       "s3://team-crm/ws/acme",
 		"/mnt/teamwork":          "",
 		"/srv/ws":                "",
 	} {
