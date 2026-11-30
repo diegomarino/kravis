@@ -1,0 +1,9 @@
+schemaVersion: "1"
+kind: Concept
+id: concept:last-activity
+model: model:kravis
+ownerDomain: domain:workspace
+name: Last activity
+purpose: "When a record last moved: the latest updated_at of the record and of
+  every record that refers to it, counting for a holder-limited read only that
+  holder's records."

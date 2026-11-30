@@ -111,11 +111,12 @@ func (a *app) dealCommand() *cobra.Command {
 	var lf domain.DealFilter
 	var lo domain.ListOptions
 	var listAll bool
+	var stale int
 	list := &cobra.Command{
 		Use: "list", Short: "List deals of your holder by name, live ones unless --all, --stage or --category", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return a.readLimited(cmd, listAll, func(ws *domain.Workspace, holder string) (any, error) {
-				lf.Holder = holder
+				lf.Holder, lf.Stale = holder, changed(cmd, "stale", stale)
 				return ws.ListDeals(lf, lo)
 			})
 		},
@@ -125,6 +126,7 @@ func (a *app) dealCommand() *cobra.Command {
 	f.StringVar(&lf.Stage, "stage", "", "only deals in this stage")
 	f.StringVar(&lf.Category, "category", "", "only deals in this stage category: ongoing, won or lost")
 	tagFilterFlags(f, &lo.Tags)
+	f.IntVar(&stale, "stale", 0, "only live deals with no activity in this many days, oldest activity first")
 	f.BoolVar(&listAll, "all-holders", false, "do not limit the list to the actor's holder")
 	listFlags(f, &lo)
 

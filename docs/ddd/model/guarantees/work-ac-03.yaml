@@ -1,0 +1,11 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORK-AC-03
+model: model:kravis
+ownerDomain: domain:work
+classification: acceptance-criterion
+statement: A project list with --stale <days> shows only the live projects whose
+  last activity is before now minus that many days, oldest activity first with
+  its last_activity, combined with AND with the other filters; a task touched
+  since keeps its project out.
+status: active

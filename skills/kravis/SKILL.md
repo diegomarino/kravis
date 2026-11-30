@@ -51,6 +51,7 @@ A `--ref <source>:<kind>:<id>[@<scope>]` ties the interaction to the item it cam
 ## Projects
 
 - `kravis project create --name <name> [--deal <deal>]` and `kravis project list --deal <deal>`. A task takes `--project <project>` or `--deal <deal>` as its parent, never both, fixed at creation.
+- `kravis project list --stale <days>` and `kravis deal list --stale <days>` list the live ones with no activity in that many days, oldest first, each with its `last_activity`: its own last change or that of any task, interaction, note or other record that refers to it.
 - `kravis project close <project>` fails with `REFERENCED` while the project has live tasks. `--cancel-tasks` cancels them first; `kravis project reopen <project>` makes the project live again but leaves canceled tasks canceled: move them with `kravis task status`.
 - `--related <id>` on a task or project adds a person, organization, deal or project that is not its parent.
 

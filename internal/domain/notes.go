@@ -42,6 +42,7 @@ var notes = newKind(kind[Note, *Note]{
 	extraFields: []string{"text", "excerpt"},
 	rules:       noteRules,
 	tags:        func(n *Note) []string { return n.Tags },
+	refs:        func(n *Note) []string { return append([]string{n.Holder}, n.Subjects...) },
 })
 
 // noteRules reports what is wrong inside a note record (INTERACTIONS-INV-10).
@@ -283,12 +284,6 @@ func (ws *Workspace) GetNote(holder, id string, opt ViewOptions) (*GetResult, er
 		return nil, err
 	}
 	return &GetResult{Data: v, Filters: holderFilter(holder)}, nil
-}
-
-// notesReferringTo finds the notes that have id as their holder or a
-// subject.
-func notesReferringTo(ws *Workspace, id string) ([]string, error) {
-	return scanNotes(ws, func(n *Note) bool { return n.Holder == id || slices.Contains(n.Subjects, id) })
 }
 
 // notesOf finds the notes whose holder is id.

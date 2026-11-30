@@ -91,6 +91,9 @@ var tasks = newKind(kind[Task, *Task]{
 	keys:        taskKeys,
 	rules:       taskRules,
 	tags:        func(t *Task) []string { return t.Tags },
+	refs: func(t *Task) []string {
+		return append([]string{t.Holder, t.Assignee, t.Agent, t.From, t.Project, t.Deal}, t.Related...)
+	},
 })
 
 // taskKeys are the record's natural keys: its origin, when it has one.
@@ -896,15 +899,6 @@ func (ws *Workspace) withTaskDeal(v View, dealOf map[string]string) (View, error
 	raw, _ := json.Marshal(deal)
 	i := slices.IndexFunc(v, func(f storage.Field) bool { return f.Name == "project" })
 	return slices.Insert(slices.Clone(v), i+1, storage.Field{Name: "deal", Value: raw}), nil
-}
-
-// tasksReferringTo finds the tasks that have id as their holder, assignee,
-// agent, origin, parent or a related record.
-func tasksReferringTo(ws *Workspace, id string) ([]string, error) {
-	return scanTasks(ws, func(t *Task) bool {
-		return t.Holder == id || t.Assignee == id || t.Agent == id || t.From == id ||
-			t.Project == id || t.Deal == id || slices.Contains(t.Related, id)
-	})
 }
 
 // tasksOf finds the tasks whose holder is id.

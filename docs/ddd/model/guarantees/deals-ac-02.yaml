@@ -1,0 +1,11 @@
+schemaVersion: "1"
+kind: Guarantee
+id: DEALS-AC-02
+model: model:kravis
+ownerDomain: domain:deals
+classification: acceptance-criterion
+statement: A deal list with --stale <days> shows only the live deals whose last
+  activity is before now minus that many days, oldest activity first with its
+  last_activity, combined with AND with the other filters; an interaction
+  touched since keeps its deal out.
+status: active

@@ -24,7 +24,7 @@ const (
 
 // audits check the records of each type against its rules and its natural
 // keys against the values they stand for, then what they refer to. Each
-// type that refers to others adds its audit here, as it adds a scan to
+// type that refers to others adds its audit here, as it adds itself to
 // referenceScans.
 var audits = []func(st *storage.Store, add addFinding) error{
 	people.audit, organizations.audit, users.audit, interactions.audit, tasks.audit, deals.audit, projects.audit, notes.audit,

@@ -326,12 +326,6 @@ func (ws *Workspace) liveAgentsOf(id string) ([]string, error) {
 	return out, nil
 }
 
-// usersReferringTo finds the users that refer to id as their holder,
-// handler or person.
-func usersReferringTo(ws *Workspace, id string) ([]string, error) {
-	return referringUsers(ws, id, func(u *User) bool { return u.Holder == id || u.Handler == id || u.Person == id })
-}
-
 // holdersOf finds the users and work records whose holder is id.
 func holdersOf(ws *Workspace, id string) ([]string, error) {
 	ws = ws.strictly()
@@ -373,19 +367,14 @@ func referringUsers(ws *Workspace, _ string, refers func(*User) bool) ([]string,
 	return out, nil
 }
 
-// peopleAffiliatedTo finds the people with an affiliation to organization id.
-func peopleAffiliatedTo(ws *Workspace, id string) ([]string, error) {
-	rows, err := people.scan(ws)
-	if err != nil {
-		return nil, err
-	}
+// personRefs are what a person refers to: the organizations of their
+// affiliations.
+func personRefs(p *Person) []string {
 	var out []string
-	for _, r := range rows {
-		if slices.ContainsFunc(r.rec.Affiliations, func(a Affiliation) bool { return a.Organization == id }) {
-			out = append(out, r.id)
-		}
+	for _, a := range p.Affiliations {
+		out = append(out, a.Organization)
 	}
-	return out, nil
+	return out
 }
 
 // Affiliation is a person's link to an organization, with their title there.

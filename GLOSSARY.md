@@ -20,6 +20,10 @@ _Avoid_: Active, archived, open, current
 A free label on a task, project, deal, interaction or note, for what is neither its status nor its holder, such as recurring, one-off or a topic: lowercase words joined by hyphens. People, organizations and users have none.
 _Avoid_: Label, category, keyword
 
+**Last activity**:
+When a record last moved: the latest `updated_at` of the record and of every record that refers to it, such as its tasks, interactions and notes. A read limited to a holder counts only that holder's records.
+_Avoid_: Last touched, last modified, freshness
+
 ### People and users
 
 **Person**:

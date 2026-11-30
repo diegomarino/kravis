@@ -2,6 +2,7 @@ package domain
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -13,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/diegomarino/kravis/internal/storage"
 )
@@ -81,6 +83,9 @@ type kind[T any, P interface {
 	// tags, when set, gives a work record's tags: lists filter by them and
 	// check judges them against the tag catalog.
 	tags func(P) []string
+	// refs, when set, lists the IDs a record refers to: what referrers and
+	// lastActivity follow.
+	refs func(P) []string
 }
 
 // problems reports what is wrong with a record: its ID, then its fields.
@@ -440,17 +445,72 @@ func (k *kind[T, P]) removeIn(ws *Workspace, holder, id string, opt ViewOptions)
 	return res, ws.Store.Remove(k.Path(id), id, token, k.keys(rec))
 }
 
-// referenceScans find the records that refer to an ID. Each record type
-// that refers to others adds its scan here; delete refuses while any finds
-// a referrer.
-var referenceScans = []func(ws *Workspace, id string) ([]string, error){usersReferringTo, peopleAffiliatedTo, interactionsReferringTo, tasksReferringTo, dealsReferringTo, projectsReferringTo, notesReferringTo}
+// referring is a record type that refers to others.
+type referring interface {
+	referringTo(ws *Workspace, id string) ([]string, error)
+	touch(ws *Workspace, holder string, last map[string]time.Time) error
+}
+
+// referenceScans are the types whose records refer to others. Each type
+// that refers to others adds itself here; delete refuses while any finds a
+// referrer.
+var referenceScans = []referring{users, people, interactions, tasks, deals, projects, notes}
+
+// referringTo finds the records of the type that refer to id.
+func (k *kind[T, P]) referringTo(ws *Workspace, id string) ([]string, error) {
+	rows, err := k.scan(ws)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, r := range rows {
+		if slices.Contains(k.refs(r.rec), id) {
+			out = append(out, r.id)
+		}
+	}
+	return out, nil
+}
+
+// touch raises last, for each record of the type (of the holder, when one
+// is given) and each record it refers to, to the record's updated_at.
+func (k *kind[T, P]) touch(ws *Workspace, holder string, last map[string]time.Time) error {
+	rows, err := k.scan(ws)
+	if err != nil {
+		return err
+	}
+	for _, r := range rows {
+		if holder != "" && k.holder != nil && k.holder(r.rec) != holder {
+			continue
+		}
+		at := r.rec.Meta().UpdatedAt
+		for _, id := range append(k.refs(r.rec), r.id) {
+			if at.After(last[id]) {
+				last[id] = at
+			}
+		}
+	}
+	return nil
+}
+
+// lastActivity maps every record ID to its last activity: the latest
+// updated_at of the record and the records that refer to it. With a holder,
+// only that holder's records count: the others cannot be seen.
+func (ws *Workspace) lastActivity(holder string) (map[string]time.Time, error) {
+	last := map[string]time.Time{}
+	for _, t := range referenceScans {
+		if err := t.touch(ws, holder, last); err != nil {
+			return nil, err
+		}
+	}
+	return last, nil
+}
 
 // referrers lists the records that refer to id, sorted.
 func (ws *Workspace) referrers(id string) ([]string, error) {
 	var out []string
 	ws = ws.strictly()
-	for _, scan := range referenceScans {
-		ids, err := scan(ws, id)
+	for _, t := range referenceScans {
+		ids, err := t.referringTo(ws, id)
 		if err != nil {
 			return nil, err
 		}
@@ -580,6 +640,12 @@ func (k *kind[T, P]) cmp(a, b row[P]) int {
 // ones only, unless All, and for a holder only its records. keep, when not nil, drops the records it refuses;
 // filters names what keep does (see applied): the list echoes them, and a cursor only continues the same list.
 func (k *kind[T, P]) list(ws *Workspace, holder string, opt ListOptions, keep func(P) bool, filters map[string]any) (*ListResult, error) {
+	return k.listBy(ws, holder, opt, keep, filters, nil)
+}
+
+// listBy is list in another order when key is set: by key, smallest first,
+// then the ID.
+func (k *kind[T, P]) listBy(ws *Workspace, holder string, opt ListOptions, keep func(P) bool, filters map[string]any, key func(P) string) (*ListResult, error) {
 	if err := checkPage(opt); err != nil {
 		return nil, err
 	}
@@ -612,12 +678,19 @@ func (k *kind[T, P]) list(ws *Workspace, holder string, opt ListOptions, keep fu
 		return (!opt.All && !k.live(r.rec)) || (holder != "" && k.holder != nil && k.holder(r.rec) != holder) || (keep != nil && !keep(r.rec)) || !changed(r.rec.Meta()) ||
 			(k.tags != nil && !tags.match(k.tags(r.rec)))
 	})
-	slices.SortFunc(rows, k.cmp)
+	order := k.cmp
+	if key != nil {
+		for n := range rows {
+			rows[n].key = key(rows[n].rec)
+		}
+		order = func(a, b row[P]) int { return cmp.Or(strings.Compare(a.key, b.key), strings.Compare(a.id, b.id)) }
+	}
+	slices.SortFunc(rows, order)
 	res := &ListResult{Data: []View{}, Total: len(rows), Filters: shown}
 	start := 0
 	if from != nil {
 		start = len(rows)
-		if i := slices.IndexFunc(rows, func(r row[P]) bool { return k.cmp(r, row[P]{key: from.Key, id: from.ID}) > 0 }); i >= 0 {
+		if i := slices.IndexFunc(rows, func(r row[P]) bool { return order(r, row[P]{key: from.Key, id: from.ID}) > 0 }); i >= 0 {
 			start = i
 		}
 	}
@@ -634,6 +707,44 @@ func (k *kind[T, P]) list(ws *Workspace, holder string, opt ListOptions, keep fu
 			return nil, err
 		}
 		res.Data = append(res.Data, v)
+	}
+	return res, nil
+}
+
+// listStale is list, with days set, of the live records whose last activity
+// is before now minus days: oldest activity first, each view with its
+// last_activity, and "stale" among the filters.
+func (k *kind[T, P]) listStale(ws *Workspace, holder string, days *int, opt ListOptions, keep func(P) bool, filters map[string]any) (*ListResult, error) {
+	if days == nil {
+		return k.list(ws, holder, opt, keep, filters)
+	}
+	if *days < 1 {
+		return nil, InvalidFlag("stale", nil, "--stale must be 1 or more days, not %d", *days)
+	}
+	last, err := ws.lastActivity(holder)
+	if err != nil {
+		return nil, err
+	}
+	before := ws.clock().AddDate(0, 0, -*days)
+	stale := func(rec P) bool {
+		return k.live(rec) && last[rec.Meta().ID].Before(before) && (keep == nil || keep(rec))
+	}
+	filters["stale"] = *days
+	res, err := k.listBy(ws, holder, opt, stale, filters, func(rec P) string {
+		return last[rec.Meta().ID].UTC().Format("2006-01-02T15:04:05.000000000") // fixed width: sorts as time does
+	})
+	if err != nil {
+		return nil, err
+	}
+	for n, v := range res.Data {
+		for _, f := range v {
+			var id string
+			if f.Name == "id" && json.Unmarshal(f.Value, &id) == nil {
+				raw, _ := json.Marshal(last[id])
+				res.Data[n] = append(v, storage.Field{Name: "last_activity", Value: raw})
+				break
+			}
+		}
 	}
 	return res, nil
 }

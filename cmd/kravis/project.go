@@ -105,11 +105,12 @@ func (a *app) projectCommand() *cobra.Command {
 	var lf domain.ProjectFilter
 	var lo domain.ListOptions
 	var listAll bool
+	var stale int
 	list := &cobra.Command{
 		Use: "list", Short: "List projects of your holder by name, live ones unless --all", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return a.readLimited(cmd, listAll, func(ws *domain.Workspace, holder string) (any, error) {
-				lf.Holder = holder
+				lf.Holder, lf.Stale = holder, changed(cmd, "stale", stale)
 				return ws.ListProjects(lf, lo)
 			})
 		},
@@ -117,6 +118,7 @@ func (a *app) projectCommand() *cobra.Command {
 	f = list.Flags()
 	f.StringVar(&lf.Deal, "deal", "", "only projects tied to this deal")
 	tagFilterFlags(f, &lo.Tags)
+	f.IntVar(&stale, "stale", 0, "only live projects with no activity in this many days, oldest activity first")
 	f.BoolVar(&listAll, "all-holders", false, "do not limit the list to the actor's holder")
 	listFlags(f, &lo)
 
