@@ -267,6 +267,9 @@ const (
 	WarnSimilarExists  = "SIMILAR_EXISTS"
 	WarnGenericAddress = "GENERIC_ADDRESS"
 	WarnNotLiveHidden  = "NOT_LIVE_HIDDEN"
+	// WarnGlobalBucket: a write went to a Global bucket, whose conditions
+	// hold only within one region (docs/storage.md, Consistency).
+	WarnGlobalBucket = "GLOBAL_BUCKET"
 )
 
 // Result is what a write returns: its outcome, the view and any warnings.

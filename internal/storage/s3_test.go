@@ -85,7 +85,7 @@ func TestParseS3URL(t *testing.T) {
 		"s3://b":          {"b", ""},
 		"s3://b/":         {"b", ""},
 		"s3:///x":         {"", ""},
-		"/home/ws":        {"", ""},
+		"workspace/ws":    {"", ""},
 		"https://b.s3/ws": {"", ""},
 	} {
 		b, p, ok := ParseS3URL(in)

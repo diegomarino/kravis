@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/diegomarino/kravis/internal/storage"
+	"github.com/diegomarino/kravis/internal/storage/s3test"
 )
 
 // The states a contract case runs in. A state is a base world plus an
@@ -274,6 +275,27 @@ var contractStates = map[string]stateDef{
 		e.Connector = errConnector{storage.NewLocal(e.Workspace), storage.ErrUnavailable}
 	}},
 
+	// The workspace copied into a Global bucket of the in-memory S3 server.
+	"dunder, in a Global bucket": {base: baseDunder, change: func(t *testing.T, e *env, _ vars) {
+		srv := s3test.New(t)
+		srv.Location = "global"
+		s3test.Credentials(t)
+		err := filepath.WalkDir(e.Workspace, func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+			rel, _ := filepath.Rel(e.Workspace, p)
+			raw, err := os.ReadFile(p)
+			srv.Put("bucket", "ws/"+filepath.ToSlash(rel), raw)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("KRAVIS_WORKSPACE", "s3://bucket/ws")
+		t.Setenv("KRAVIS_S3_ENDPOINT", srv.URL)
+		t.Setenv("KRAVIS_S3_PATH_STYLE", "true")
+	}},
 	"damaged: config.json missing": {base: baseDunder, change: func(t *testing.T, e *env, _ vars) {
 		if err := os.Remove(filepath.Join(e.Workspace, "config.json")); err != nil {
 			t.Fatal(err)

@@ -241,7 +241,7 @@ The five calls map to S3 requests, and nothing is locked:
 
 ### Consistency
 
-- Tigris checks a condition against the latest version of the object as its bucket's location type allows. A Single-region or Multi-region bucket is strongly consistent everywhere. A Global or Dual-region bucket is strongly consistent only within one region, so writers in several regions need a Single-region or Multi-region bucket. This is a requirement: on a Global bucket, two writers served from different regions can both pass a condition and lose a change. Tigris reports the type: `GetBucketLocation` returns `global` for a Global bucket.
+- Tigris checks a condition against the latest version of the object as its bucket's location type allows. A Single-region or Multi-region bucket is strongly consistent everywhere. A Global or Dual-region bucket is strongly consistent only within one region, so writers in several regions need a Single-region or Multi-region bucket. This is a requirement: on a Global bucket, two writers served from different regions can both pass a condition and lose a change. Tigris reports the type: `GetBucketLocation` returns `global` for a Global bucket, and every write to one returns the `GLOBAL_BUCKET` warning. Reads do not check, since they cannot lose a change. A Dual-region bucket is not detected.
 - A tigrisfs mount of the bucket can be used to read the workspace (`grep`, `jq`, `diff`), never to write it: tigrisfs does not keep the conditions, and its cache may show what the API wrote up to a minute late. That delay loses no data.
 
 ## Recovery

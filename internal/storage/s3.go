@@ -338,6 +338,16 @@ func (s *S3) List(prefix string) ([]string, error) {
 	return paths, nil
 }
 
+// Location returns the bucket's location constraint, as GetBucketLocation
+// gives it: Tigris answers "global" for a Global bucket.
+func (s *S3) Location() (string, error) {
+	out, err := s.client.GetBucketLocation(context.Background(), &s3.GetBucketLocationInput{Bucket: &s.bucket})
+	if err != nil {
+		return "", fail("location", s.bucket, errors.Join(ErrUnavailable, err))
+	}
+	return string(out.LocationConstraint), nil
+}
+
 // GetMany implements BatchGetter, with up to the configured number of
 // reads in flight.
 func (s *S3) GetMany(paths []string) []Object {

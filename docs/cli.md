@@ -146,6 +146,7 @@ Error (stderr):
 | `GENERIC_ADDRESS` | warning | A person was created from `info@`, `noreply@` or a similar address |
 | `MULTIPLE_AFFILIATIONS` | warning | A participant person has several affiliations, so none was added |
 | `UNKNOWN_SOURCE` | warning | A source reference to a source that is not in the catalog |
+| `GLOBAL_BUCKET` | warning | A write went to a workspace in a Global bucket, where conditional writes hold only within one region; with writers in several regions, use a Single-region or Multi-region bucket (`docs/storage.md`, Consistency) |
 | `NOT_LIVE_HIDDEN` | warning | A `search` without `--all` left out hits that are not live; `details.count` says how many |
 
 A check finding is data on `kravis check`, with exit code 6, not an error.

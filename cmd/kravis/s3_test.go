@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -31,6 +32,8 @@ type bucketEnv struct {
 	// conn opens a connector of its own on the bucket, as another process
 	// would.
 	conn func() storage.Connector
+	// srv is the in-memory server, nil on a real bucket.
+	srv *s3test.Server
 }
 
 // bucketKinds are the buckets a test runs on: the in-memory server always,
@@ -45,7 +48,7 @@ func newBucketEnv(t *testing.T, kind string) *bucketEnv {
 	case "fake":
 		srv := s3test.New(t)
 		s3test.Credentials(t)
-		url, endpoint = "s3://bucket/ws", srv.URL
+		url, endpoint, e.srv = "s3://bucket/ws", srv.URL, srv
 		t.Setenv("KRAVIS_S3_PATH_STYLE", "true")
 		e.advance = func() { srv.Advance(1100 * time.Millisecond) }
 	default:
@@ -337,6 +340,36 @@ func TestS3ListThousandTasks(t *testing.T) {
 			}
 			if kind == "tigris" && took > 3*time.Second {
 				t.Errorf("task list took %v, the target is under 3s", took)
+			}
+		})
+	}
+}
+
+// A write to a Global bucket warns with GLOBAL_BUCKET; a read does not
+// check, and a bucket of one region gives no warning.
+func TestS3GlobalBucketWarns(t *testing.T) {
+	for _, tc := range []struct{ kind, location string }{{"fake", "global"}, {"fake", "fra"}, {"fake", ""}, {"tigris", "global"}} {
+		t.Run(tc.kind+"-"+tc.location, func(t *testing.T) {
+			e := newBucketEnv(t, tc.kind)
+			if e.srv != nil {
+				e.srv.Location = tc.location
+			}
+			want := []string(nil)
+			if tc.location == "global" {
+				want = []string{"GLOBAL_BUCKET"}
+			}
+			r := e.init()
+			if r.Code != 0 {
+				t.Fatalf("init: %d %s", r.Code, r.Stderr)
+			}
+			if got := warningCodes(r.JSON(t)); !slices.Equal(got, want) {
+				t.Errorf("init warnings %v, want %v", got, want)
+			}
+			if got := warningCodes(e.ok("task", "create", "--assignee", userID, "--title", "Call Elena")); !slices.Equal(got, want) {
+				t.Errorf("task create warnings %v, want %v", got, want)
+			}
+			if got := warningCodes(e.ok("task", "list")); got != nil {
+				t.Errorf("task list warnings %v: a read does not check", got)
 			}
 		})
 	}

@@ -30,6 +30,8 @@ type Server struct {
 	offset time.Duration
 	// PageSize is how many keys a list returns per page; default 1000.
 	PageSize int
+	// Location is what GetBucketLocation returns, such as "global".
+	Location string
 	// FailHeadIfMatch answers 412 to every HEAD with If-Match, as when
 	// another write lands between a PUT and the HEAD that follows it.
 	FailHeadIfMatch bool
@@ -100,6 +102,11 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	defer s.mu.Unlock()
 	bucket, key, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")
 	w.Header().Set("Date", s.now().Format(http.TimeFormat))
+	if r.Method == http.MethodGet && r.URL.Query().Has("location") {
+		w.Header().Set("Content-Type", "application/xml")
+		_, _ = fmt.Fprintf(w, `<LocationConstraint xmlns="http://s3.amazonaws.com/doc/2006-03-01/">%s</LocationConstraint>`, s.Location)
+		return
+	}
 	if r.Method == http.MethodGet && r.URL.Query().Get("list-type") == "2" {
 		s.list(w, r, bucket)
 		return
