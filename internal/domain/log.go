@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"slices"
 	"time"
 
@@ -119,6 +120,81 @@ func (ws *Workspace) Log(o LogOptions) (*ListResult, error) {
 		res.Data = append(res.Data, eventView(ev))
 	}
 	return res, nil
+}
+
+// RepairLog closes the gaps of one record's chain in the change log, the
+// EVENT_MISSING of kravis check, with repair events by the actor: one per
+// gap, from the version the log knows to the one it lacks, the last to the
+// record's current version (0 once it is gone). It returns the events it
+// wrote, none for a whole chain. A repair records that writes are missing;
+// it never restores them.
+func (ws *Workspace) RepairLog(actorID, id string) ([]View, error) {
+	actor, err := ws.Actor(actorID)
+	if err != nil {
+		return nil, err
+	}
+	path := pathOf(id)
+	if path == "" {
+		return nil, newError(CodeInvalidValue, "", "%q is not the ID of a record", id).with("field", "id")
+	}
+	// The record is read before the events and again after them: a write
+	// between the two would make its version look like a gap.
+	data, tok, err := ws.Store.Raw(path)
+	all, bad, err2 := ws.Store.Events([]string{storage.EventsDir}, nil)
+	if err2 != nil {
+		return nil, err2
+	}
+	if _, again, err2 := ws.Store.Raw(path); again != tok || errors.Is(err, storage.ErrNotFound) != errors.Is(err2, storage.ErrNotFound) {
+		return nil, newError(CodeVersionConflict, "run it again once nobody else writes to the workspace", "%s changed while its change log was read", id)
+	}
+	if len(bad) > 0 {
+		return nil, newError(CodeStorageUnavailable, "run kravis check, which lists every event it cannot read",
+			"%v", bad[0].Err).with("event", bad[0].Path)
+	}
+	var chain []storage.Event
+	var start time.Time // the oldest event: when the log began
+	for _, ev := range all {
+		if start.IsZero() || ev.At.Before(start) {
+			start = ev.At
+		}
+		if ev.ID == id {
+			chain = append(chain, ev)
+		}
+	}
+	var rec anyRecord
+	var holder struct {
+		Holder string `json:"holder"`
+	}
+	switch {
+	case err != nil && len(chain) == 0 && !errors.Is(err, storage.ErrUnavailable):
+		return nil, newError(CodeNotFound, "kravis log --id <id> shows a record's events", "%s does not exist and has no events", id)
+	case errors.Is(err, storage.ErrNotFound):
+		holder.Holder = chain[len(chain)-1].Holder
+	case err != nil:
+		return nil, err
+	default:
+		if err := storage.Decode(data, &rec); err != nil || rec.ID != id || rec.Version < 1 {
+			return nil, newError(CodeInvalidValue, "run kravis check, which reports the record", "%s is not a valid record", path).with("field", "id")
+		}
+		_ = json.Unmarshal(data, &holder)
+	}
+	// A work record is its holder's: another holder's does not exist for
+	// the actor, as for every write. People, organizations and users are
+	// shared.
+	if !sharedEvent(storage.Event{Type: typeOf(id), Holder: holder.Holder}) && holder.Holder != actor.Holder {
+		return nil, newError(CodeNotFound, "kravis log --id <id> shows a record's events", "%s does not exist and has no events", id)
+	}
+	since := rec.ID != "" && !start.IsZero() && !rec.CreatedAt.IsZero() && !rec.CreatedAt.Before(start)
+	out := []View{}
+	for _, step := range chainRepairs(chain, rec.Version, since) {
+		ev := storage.Event{At: ws.clock().UTC().Truncate(time.Second), Actor: actor.ID, Op: storage.EventRepair, Type: typeOf(id), ID: id,
+			Holder: holder.Holder, VersionBefore: step[0], VersionAfter: step[1]}
+		if ev.Path, err = ws.Store.WriteEvent(ev); err != nil {
+			return nil, err
+		}
+		out = append(out, eventView(ev))
+	}
+	return out, nil
 }
 
 // Ranges up to maxDays days are listed day by day, up to maxMonths months

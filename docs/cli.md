@@ -219,6 +219,7 @@ Every command, with its flags, the values they accept and examples of its output
 | `kravis search <text> [--type <type>]… [--all] [--fields <a,b>] [--full] [--limit <n>] [--cursor <c>]` | Finds records by their own text, without knowing their type or ID. See [Search](#search) |
 | `kravis changes --since <instant> [--by <user>]… [--type <type>]… [--all-holders] [--limit <n>] [--cursor <c>]` | Lists the records of every type updated since an instant. See [Changes](#changes) |
 | `kravis log [--since <instant>] [--until <instant>] [--by <user>]… [--type <type>]… [--id <id>]… [--holder <holder>] [--limit <n>] [--cursor <c>]` | Lists the change log, oldest first. See [Log](#log) |
+| `kravis log repair <id>` | Closes the gaps of one record's change log that `check` reports as `EVENT_MISSING`, also once the record is gone. See [Log](#log) |
 | `kravis check` | Prints its findings (`code`, record, `message`) on stdout as `data` and exits 6 if there are any. They are data, not a failure of the command. It never writes |
 
 Behavior to note:
@@ -304,6 +305,7 @@ For example, `kravis search "ruiz acme"` has `"filters": {"holder": "org_acme-ex
 - **Scope.** An actor sees the events of its own holder's records and of the people, organizations and users every holder shares, as in a `list`, stated in `filters.holder`; `--all-holders` removes the limit.
 - **Response.** The list shape: `data`, `filters` (`holder`, `since` and `until` as instants, `by`, `type`, `id`), `total` and `next_cursor`. Events are sorted by `at`, then by their file name.
 - **Gaps.** An event that cannot be written leaves the record written, with the `EVENT_NOT_WRITTEN` warning; `kravis check` reports the gap as `EVENT_MISSING`. When the command fails after a write that stood, its error carries no warnings: `--verbose` logs the missing event. An event file that cannot be read or decoded fails `log` with `STORAGE_UNAVAILABLE`, `details.event` naming it; `check` reports it.
+- **Repair.** `kravis log repair <id>` writes, by the actor, one event with `op` `repair` and no `fields` per gap of the record's chain: from the version the log leaves to the one it lacks, the last to the record's current version, or 0 once the record is gone (deleted with Kravis or removed by hand). It returns them in `data`, an array, empty when the chain has no gap, so running it again writes nothing. A repair says that writes went unlogged, never what they changed. Run it when nobody else writes to the workspace: it reads the record before and after the log, and a record that changed in between fails with `VERSION_CONFLICT`, writing nothing; a write whose event is still on its way, or another repair at the same time, can still leave a duplicate step, which `check` reports. An ID with neither a record nor events is `NOT_FOUND`, and so is a work record of another holder, as for every write; a record that cannot be read is `INVALID_VALUE`, and `check` reports it. The procedure is in `docs/storage.md`, Recovery.
 
 ## Ready for later
 

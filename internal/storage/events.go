@@ -18,6 +18,9 @@ const (
 	EventCreate = "create"
 	EventUpdate = "update"
 	EventDelete = "delete"
+	// EventRepair closes a gap of a record's chain, from a version the log
+	// leaves to the one it lacks: it records no write.
+	EventRepair = "repair"
 )
 
 // Event is one immutable entry of the change log: who wrote which record,
@@ -84,25 +87,27 @@ func (s *Store) record(op, actor string, at time.Time, before, after Record) {
 	if op != EventDelete {
 		ev.Fields = changedFields(before, after)
 	}
-	path := ""
-	err := func() error {
-		tid, err := typeid.WithPrefix("ev")
-		if err != nil {
-			return err
-		}
-		path = EventDay(at) + at.UTC().Format(eventStamp) + "-" + tid.String() + ".json"
-		data, err := json.MarshalIndent(ev, "", "  ")
-		if err != nil {
-			return err
-		}
-		_, err = s.c.Create(path, append(data, '\n'))
-		return err
-	}()
-	if err != nil {
+	if path, err := s.WriteEvent(ev); err != nil {
 		s.mu.Lock()
 		s.missed = append(s.missed, MissedEvent{ID: ev.ID, Path: path, Error: err})
 		s.mu.Unlock()
 	}
+}
+
+// WriteEvent writes ev, Path left out, as a new file of the change log and
+// returns its path.
+func (s *Store) WriteEvent(ev Event) (path string, err error) {
+	tid, err := typeid.WithPrefix("ev")
+	if err != nil {
+		return "", err
+	}
+	path = EventDay(ev.At) + ev.At.UTC().Format(eventStamp) + "-" + tid.String() + ".json"
+	data, err := json.MarshalIndent(ev, "", "  ")
+	if err != nil {
+		return path, err
+	}
+	_, err = s.c.Create(path, append(data, '\n'))
+	return path, err
 }
 
 // holderOf is the record's holder field, "" for the types that have none.

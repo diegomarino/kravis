@@ -1,0 +1,11 @@
+=== dunder: kravis log repair dl_michael-scott-paper-company
+exit: 0
+--- stdout
+{"data":[]}
+--- stderr
+
+=== dunder: kravis log repair tk_none
+exit: 3
+--- stdout
+--- stderr
+{"error":{"code":"NOT_FOUND","message":"tk_none does not exist and has no events","details":{},"retryable":false,"hint":"kravis log --id <id> shows a record's events"}}
