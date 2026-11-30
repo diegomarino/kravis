@@ -1,0 +1,9 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORK-AC-05
+model: model:kravis
+ownerDomain: domain:work
+classification: acceptance-criterion
+statement: Two closes of the same recurring task at the same time leave exactly
+  one next task, on a local folder and in a bucket.
+status: active

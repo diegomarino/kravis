@@ -78,6 +78,7 @@ func For(name string, cfg domain.Config) (*jsonschema.Schema, error) {
 		slugName(s)
 	case "task":
 		enum(s, "purpose", cat.Purposes)
+		recurrence(s)
 	case "deal":
 		var stages []string
 		for _, st := range cat.Pipelines[domain.DefaultPipeline].Stages {
@@ -204,6 +205,16 @@ func refItem() *jsonschema.Schema {
 		Pattern: `^\s*[^:\s][^:]*:[^:\s][^:]*:.+`,
 		If:      &jsonschema.Schema{Pattern: `^\s*(` + strings.Join(scoped, "|") + `):`},
 		Then:    &jsonschema.Schema{Pattern: `^\s*[^:]+:[^:]+:[^@]+@\s*\S`},
+	}
+}
+
+// recurrence says what a task's RRULE needs beyond being a string: a due
+// date the series starts at, and a FREQ. The rest of RFC 5545 Kravis checks
+// itself, and its error shows an example.
+func recurrence(s *jsonschema.Schema) {
+	s.AllOf = []*jsonschema.Schema{{If: &jsonschema.Schema{Required: []string{"recurrence"}}, Then: &jsonschema.Schema{Required: []string{"due"}}}}
+	if r, ok := s.Properties.Get("recurrence"); ok {
+		r.Pattern = `(^\s*(RRULE:)?|;)FREQ=(SECONDLY|MINUTELY|HOURLY|DAILY|WEEKLY|MONTHLY|YEARLY)(;|\s*$)`
 	}
 }
 

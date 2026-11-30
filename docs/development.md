@@ -24,6 +24,7 @@ Stack, repository layout, tooling and the definition of done for the MVP.
   - `go.jetify.com/typeid` for TypeIDs;
   - `golang.org/x/text` for slugs without accents;
   - `golang.org/x/term` to detect a TTY;
+  - `github.com/teambition/rrule-go` to compute the RRULEs (RFC 5545) of recurring tasks;
   - `github.com/google/go-cmp`, in tests only.
 
   Any other needs a reason in its commit. Errors are Kravis's own types built with the standard `errors` package (`%w`, `errors.Is`, `errors.As`), with no third-party error library. Tests use the standard `testing` package.

@@ -41,6 +41,18 @@ exit: 2
 --- stderr
 {"error":{"code":"INVALID_VALUE","message":"update cannot change the status: it changes only through task status","details":{"field":"status","value":"done"},"retryable":false,"hint":"run kravis task status <task> <status>"}}
 
+=== dunder: kravis task update {task} --due 2026-12-31 --recurrence FREQ=MONTHLY;BYMONTHDAY=-1
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-12-31","recurrence":"FREQ=MONTHLY;BYMONTHDAY=-1","series":"{task}","series_start":"2026-12-31"},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis task update {task} --recurrence 
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-12-05","series":"{task}","series_start":"2026-12-05"},"outcome":"updated"}
+--- stderr
+
 === dunder: kravis task update {task} --add-tag recurring --add-tag office --remove-tag office
 exit: 0
 --- stdout

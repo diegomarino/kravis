@@ -1,0 +1,16 @@
+schemaVersion: "1"
+kind: Relationship
+id: rel:task-in-series
+model: model:kravis
+from: concept:task
+to: concept:series
+relationshipType: belongs-to
+mode: record-reference
+description: "A recurring task belongs to a series, named by the ID of its first task."
+ownedBy: domain:work
+constraints:
+  - "A recurring task has a due date; its recurrence gives the next one."
+  - "At most one task of a series per due date."
+  - "Closing a live task of the series creates the next one before the close (WORK-INV-10)."
+guarantees:
+  - WORK-INV-10

@@ -85,6 +85,9 @@ type env struct {
 	// Connector, when set, is the storage every run uses instead of the
 	// workspace folder: a storage.Memory lets a test force conflicts.
 	Connector storage.Connector
+	// Wrap, when set, wraps the connector each run opens for itself, as a
+	// separate process would, to interleave runs without sharing one.
+	Wrap func(storage.Connector) storage.Connector
 	// TTY makes the run believe its stdout is a terminal.
 	TTY bool
 	// Now, when set, is the clock of every run.
@@ -148,6 +151,16 @@ func (e *env) deps() deps {
 	d := defaultDeps()
 	if e.Connector != nil {
 		d.connect = func(string) (storage.Connector, error) { return e.Connector, nil }
+	}
+	if e.Wrap != nil {
+		open := d.connect
+		d.connect = func(url string) (storage.Connector, error) {
+			c, err := open(url)
+			if err != nil {
+				return nil, err
+			}
+			return e.Wrap(c), nil
+		}
 	}
 	now := time.Date(2026, 11, 24, 9, 30, 0, 0, time.UTC)
 	if !e.Now.IsZero() {

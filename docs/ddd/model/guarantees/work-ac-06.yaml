@@ -1,0 +1,8 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORK-AC-06
+model: model:kravis
+ownerDomain: domain:work
+classification: acceptance-criterion
+statement: "A series whose rule has COUNT=3 ends at its third task, counted from the series' start even when the first task was deleted: closing the third creates nothing."
+status: active

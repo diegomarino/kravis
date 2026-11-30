@@ -1,6 +1,20 @@
 {
   "data": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [
+      {
+        "if": {
+          "required": [
+            "recurrence"
+          ]
+        },
+        "then": {
+          "required": [
+            "due"
+          ]
+        }
+      }
+    ],
     "properties": {
       "title": {
         "type": "string",
@@ -75,6 +89,12 @@
       "description": {
         "type": "string",
         "x-cli": "--description-file"
+      },
+      "recurrence": {
+        "type": "string",
+        "pattern": "(^\\s*(RRULE:)?|;)FREQ=(SECONDLY|MINUTELY|HOURLY|DAILY|WEEKLY|MONTHLY|YEARLY)(;|\\s*$)",
+        "description": "an RRULE (RFC 5545) without DTSTART such as FREQ=MONTHLY;BYMONTHDAY=-1: the task is the first of a series that starts at its due date",
+        "x-cli": "--recurrence"
       }
     },
     "additionalProperties": false,

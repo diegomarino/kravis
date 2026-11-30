@@ -1,0 +1,9 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORK-AC-08
+model: model:kravis
+ownerDomain: domain:work
+classification: acceptance-criterion
+statement: A close interrupted after the next task was created and before the
+  close was written, when repeated, closes the task and leaves one next task.
+status: active

@@ -86,7 +86,7 @@ exit: 2
 exit: 2
 --- stdout
 --- stderr
-{"error":{"code":"UNKNOWN_FIELD","message":"no searched type has a field \"wizardry\"","details":{"allowed":["affiliations","agent","assignee","category","channel","created_at","created_by","deal","deals","description","direction","domains","due","emails","excerpt","from","holder","holder_role","id","initiated_by","live","lost_reason","name","occurred_at","own","participants","parties","pipeline","project","projects","purpose","references","related","stage","status","subject","subjects","summary","tags","text","title","updated_at","updated_by","version"],"field":"wizardry"},"retryable":false}}
+{"error":{"code":"UNKNOWN_FIELD","message":"no searched type has a field \"wizardry\"","details":{"allowed":["affiliations","agent","assignee","category","channel","created_at","created_by","deal","deals","description","direction","domains","due","emails","excerpt","from","holder","holder_role","id","initiated_by","live","lost_reason","name","next_due","occurred_at","own","participants","parties","pipeline","project","projects","purpose","recurrence","references","related","series","series_start","stage","status","subject","subjects","summary","tags","text","title","updated_at","updated_by","version"],"field":"wizardry"},"retryable":false}}
 
 === dunder: kravis search halpert --fields live
 exit: 0

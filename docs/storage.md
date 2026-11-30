@@ -105,6 +105,7 @@ Required fields are marked; every other field is omitted when empty.
 - A deal's `parties` is a list of `{"party": "<person or organization ID>", "roles": ["client"]}`, sorted by party. A deal's `live` is true while its category is `ongoing`. `lost_reason` is present only in the `lost` category.
 - A project's `live` is false once it is closed.
 - A task adds `project` or `deal` (its parent, never both) and `related`. A task in a project stores no deal: it takes it from the project.
+- A recurring task adds `recurrence`, an RRULE of RFC 5545 without `DTSTART` such as `FREQ=MONTHLY;BYMONTHDAY=-1`, then `series`, the ID of the series' first task, and `series_start`, that task's due date and the rule's `DTSTART` in the workspace timezone, after `due`. Every task of the series stores both, so deleting any task, the first included, leaves the series computable.
 - An interaction adds `deals` and `projects`.
 - `related` and `subjects` hold person, organization, deal or project IDs, sorted.
 - A task, project, deal, interaction or note may add `tags`, a sorted list without repeats of lowercase words joined by hyphens. It comes right before `live`, and in a task last, after `related`. People, organizations and users have no tags.
@@ -212,6 +213,7 @@ A natural key is stored as a file that points to the record holding it:
 - If the data sent contradicts the existing record, the result is a deduplication conflict (exit code 4).
 - An update that adds an identifying value (an email, a domain, an identifying source reference) creates its key first; if the key already points to another record, the update fails with `DEDUP_CONFLICT` and writes nothing. Then it writes the record, and then it deletes the keys of the values it removed. An interrupted update can leave a key without its value or a value without its key; `check` reports both.
 - A task's origin (interaction and purpose) never changes after creation, so its `task-origin` key never moves.
+- A task of a series holds the `task-series` key `<series>|<due>`, which moves with its due date. Closing a recurring task creates the next task of the series with this key first and writes the close second, so a close that is repeated after a crash, or two closes at once, find that task instead of creating another, and a series is never closed without its next task: `check` needs no finding for it. A key whose task is missing, because a close crashed between the key and the task, is completed by the next close, as for any key.
 
 | Kind | Key | Increment |
 |---|---|---|
@@ -219,6 +221,7 @@ A natural key is stored as a file that points to the record holding it:
 | `organization-domain` | each domain of an organization (generic email domains excluded) | 1 |
 | `interaction-ref` | (holder, canonical identifying source reference) | 1 |
 | `task-origin` | (interaction, purpose) | 1 |
+| `task-series` | `<series>\|<due>`: the series and the due date of each of its tasks | — |
 | `requests` | reserved for `--request-id` | — |
 
 Increment 2 adds no key: deals, projects and notes have no natural key.

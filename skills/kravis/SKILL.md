@@ -39,6 +39,7 @@ A `--ref <source>:<kind>:<id>[@<scope>]` ties the interaction to the item it cam
 - `kravis task status <task> <status>` is the only way to change the status. `update` refuses it.
 - `kravis task update <task> --due <date>` changes the rest. An empty value clears a field: `--agent ""`.
 - A task has one assignee, a live human, and may have an agent that the assignee handles: `--agent <agent>`.
+- A task that repeats (a monthly closing, a weekly report) is one series, not tasks created by hand: `kravis task create --title <title> --assignee <user> --due <first date> --recurrence 'FREQ=MONTHLY;BYMONTHDAY=-1'`. The rule is an RRULE (RFC 5545) without DTSTART: the series starts at `--due`. `BYDAY=MO,TH` gives two weekdays, `BYMONTHDAY=-1` the last day of the month (`BYMONTHDAY=31` skips months without a 31st), and `COUNT` or `UNTIL` ends it. Moving a task of the series to a done or canceled status creates the next one, due from the rule and never from the day of the close: never create it yourself. `kravis task list --series <first task>` lists the series, `--full` shows `next_due`, and `kravis task update <task> --recurrence ""` ends the series with that task.
 
 ## Run a deal
 

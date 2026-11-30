@@ -301,7 +301,8 @@ func (ws *Workspace) canceledStatus(holder string) (string, error) {
 // CloseProject closes a project of the actor's holder (WORK-AC-01,
 // WORK-INV-09). With live tasks it fails with REFERENCED and lists them;
 // cancel moves each of them to the first canceled status first, so it can
-// be repeated after a partial failure. Closing a closed project changes
+// be repeated after a partial failure; a recurring task canceled this way
+// ends its series. Closing a closed project changes
 // nothing.
 func (ws *Workspace) CloseProject(actorID, id string, cancel bool, opt ViewOptions) (*Result, error) {
 	if err := projects.checkFields(opt); err != nil {
@@ -327,7 +328,7 @@ func (ws *Workspace) CloseProject(actorID, id string, cancel bool, opt ViewOptio
 			}
 		}
 		for _, t := range live {
-			res, err := ws.SetTaskStatus(actorID, t, status, ViewOptions{})
+			res, err := ws.setTaskStatus(actorID, t, status, false, ViewOptions{})
 			if err != nil {
 				return nil, err
 			}

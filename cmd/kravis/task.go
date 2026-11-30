@@ -22,7 +22,7 @@ func (a *app) taskCommand() *cobra.Command {
 	var descriptionFile string
 	var cv domain.ViewOptions
 	create := &cobra.Command{
-		Use:   "create --title <text> --assignee <human> [--agent <agent>] [--due <date>] [--interaction <interaction>]",
+		Use:   "create --title <text> --assignee <human> [--agent <agent>] [--due <date>] [--interaction <interaction>] [--recurrence <rrule>]",
 		Short: "Create a task in todo", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			for _, name := range []string{"title", "assignee"} {
@@ -51,12 +51,13 @@ func (a *app) taskCommand() *cobra.Command {
 	f.StringVar(&in.Deal, "deal", "", "its parent deal, of your holder; not with --project")
 	f.StringArrayVar(&in.Related, "related", nil, "a related person, organization, deal or project (repeatable)")
 	f.StringVar(&descriptionFile, "description-file", "", "a file with the description, or - for stdin")
+	f.StringVar(&in.Recurrence, "recurrence", "", "repeat it: an RRULE (RFC 5545) such as FREQ=MONTHLY;BYMONTHDAY=-1, counted from --due; closing it creates the next task")
 	tagFlag(f, &in.Tags)
 	viewFlags(f, &cv)
 
 	var ch domain.TaskChange
 	var tags []string
-	var title, assignee, agent, due, status, updDescription, parent string
+	var title, assignee, agent, due, status, updDescription, parent, recurrence string
 	var allHolders bool
 	var uv domain.ViewOptions
 	update := &cobra.Command{
@@ -72,6 +73,7 @@ func (a *app) taskCommand() *cobra.Command {
 			ch.Title, ch.Assignee, ch.Agent = changed(cmd, "title", title), changed(cmd, "assignee", assignee), changed(cmd, "agent", agent)
 			ch.Due, ch.Status = changed(cmd, "due", due), changed(cmd, "status", status)
 			ch.Tags.Set = changed(cmd, "tags", tags)
+			ch.Recurrence = changed(cmd, "recurrence", recurrence)
 			return a.write(cmd, func(ws *domain.Workspace, actor string) (*domain.Result, error) {
 				if cmd.Flags().Changed("description-file") {
 					text, err := fileText(cmd, "description-file", updDescription)
@@ -93,6 +95,7 @@ func (a *app) taskCommand() *cobra.Command {
 	f.StringVar(&status, "status", "", "refused: the status changes only with kravis task status")
 	f.StringArrayVar(&ch.Related, "related", nil, "add a related person, organization, deal or project (repeatable)")
 	f.StringArrayVar(&ch.RemoveRelated, "remove-related", nil, "remove a related record (repeatable)")
+	f.StringVar(&recurrence, "recurrence", "", `a new RRULE (RFC 5545), or "" to end the series with this task`)
 	f.StringVar(&parent, "project", "", "refused: the parent is fixed at creation")
 	f.StringVar(&parent, "deal", "", "refused: the parent is fixed at creation")
 	_ = f.MarkHidden("project")
@@ -134,6 +137,7 @@ func (a *app) taskCommand() *cobra.Command {
 	f.StringVar(&lf.DueBefore, "due-before", "", "only tasks due before this date")
 	f.StringVar(&lf.Project, "project", "", "only tasks in this project")
 	f.StringVar(&lf.Deal, "deal", "", "only tasks of this deal and of its projects")
+	f.StringVar(&lf.Series, "series", "", "only tasks of this series: the ID of its first task")
 	f.StringVar(&lf.RelatedTo, "related-to", "", "only tasks related to this person, organization, deal or project, or whose parent it is, or whose source interaction has it as a participant")
 	tagFilterFlags(f, &lo.Tags)
 	f.BoolVar(&listAll, "all-holders", false, "do not limit the list to the actor's holder")

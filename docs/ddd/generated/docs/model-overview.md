@@ -128,6 +128,8 @@ Track the projects and tasks that holders' humans and agents must get done.
 - `concept:follow-up` - Follow-up
 - `concept:project` - Project
 - `concept:purpose` - Purpose
+- `concept:recurrence` - Recurrence
+- `concept:series` - Series
 - `concept:status` - Status
 - `concept:task` - Task
 
@@ -140,6 +142,11 @@ Track the projects and tasks that holders' humans and agents must get done.
 - `WORK-AC-01` - Closing a project with live tasks fails and lists them. Once they are no longer live, the project closes.
 - `WORK-AC-02` - A task list shows live tasks by default and filters by assignee, assigned agent, related record, overdue and due-before date.
 - `WORK-AC-03` - A project list with --stale <days> shows only the live projects whose last activity is before now minus that many days, oldest activity first with its last_activity, combined with AND with the other filters; a task touched since keeps its project out.
+- `WORK-AC-04` - A series follows its RRULE as RFC 5545 defines it: monthly with BYMONTHDAY=-1 from January 31 is next due on the last day of February, 28 or 29, then on March 31; with BYMONTHDAY=31 it is next due on March 31; weekly with BYDAY=MO,TH alternates Monday and Thursday.
+- `WORK-AC-05` - Two closes of the same recurring task at the same time leave exactly one next task, on a local folder and in a bucket.
+- `WORK-AC-06` - A series whose rule has COUNT=3 ends at its third task, counted from the series' start even when the first task was deleted: closing the third creates nothing.
+- `WORK-AC-07` - A task closed after its due date gives a next due date counted from the due date, not from the day of the close.
+- `WORK-AC-08` - A close interrupted after the next task was created and before the close was written, when repeated, closes the task and leaves one next task.
 - `WORK-INV-01` - A task has at most one work parent, a project or a deal. A task in a project belongs to that project's deal, if it has one. A task without a parent is an internal task of its holder.
 - `WORK-INV-02` - A project is tied to at most one deal, and a deal may have any number of projects.
 - `WORK-INV-03` - Every task has exactly one assignee: a live human of the task's holder.
@@ -149,6 +156,7 @@ Track the projects and tasks that holders' humans and agents must get done.
 - `WORK-INV-07` - A task changes status only through its status transition; a general update cannot change the status.
 - `WORK-INV-08` - A task's or project's related records are people, organizations, deals or projects; related deals and projects share its holder. Related records take part in no other rule.
 - `WORK-INV-09` - A project is closed and reopened by changing whether it is live. A project with live tasks cannot be closed, and a closed project accepts no new tasks.
+- `WORK-INV-10` - Closing a live recurring task, to a done or canceled status, first creates the next task of its series, with the same title, assignee, agent, parent, tags, recurrence and series start and the next due date of its rule, unless the series ends with it; only then is the close written. A series has at most one task per due date, so a repeated or concurrent close finds that task instead of creating another.
 
 ### Workspace (`domain:workspace`)
 
@@ -263,11 +271,11 @@ A user records what they know about people, organizations, deals or projects as 
 
 ### Manage projects and tasks (`use-case:manage-projects-and-tasks`)
 
-A user creates projects and tasks, assigns each task to a human and optionally to one of their agents, moves tasks through their statuses and closes finished projects.
+A user creates projects and tasks, assigns each task to a human and optionally to one of their agents, moves tasks through their statuses and closes finished projects. A task that repeats carries a recurrence, and closing it creates the next task of its series.
 
 - Requires: `IDENTITY-INV-04`, `IDENTITY-INV-05`, `WORKSPACE-INV-14`
-- Preserves: `WORK-INV-01`, `WORK-INV-02`, `WORK-INV-03`, `WORK-INV-04`, `WORK-INV-07`, `WORK-INV-08`, `WORK-INV-09`
-- Establishes: `WORK-AC-01`, `WORK-AC-02`, `WORK-AC-03`
+- Preserves: `WORK-INV-01`, `WORK-INV-02`, `WORK-INV-03`, `WORK-INV-04`, `WORK-INV-07`, `WORK-INV-08`, `WORK-INV-09`, `WORK-INV-10`
+- Establishes: `WORK-AC-01`, `WORK-AC-02`, `WORK-AC-03`, `WORK-AC-04`, `WORK-AC-05`, `WORK-AC-06`, `WORK-AC-07`, `WORK-AC-08`
 - Interfaces: none
 
 ### Measure a person's outreach (`use-case:measure-outreach`)
@@ -349,6 +357,7 @@ A human initializes a workspace with its first own organization and user, then a
 - `rel:task-from-interaction`: `concept:task` -> `concept:interaction` (`created-from`) - A task may record the interaction it was created from. This is provenance, not grouping.
 - `rel:task-in-deal`: `concept:task` -> `concept:deal` (`belongs-to`) - A task may belong directly to a deal of its holder. Guarantees: `WORK-INV-01`.
 - `rel:task-in-project`: `concept:task` -> `concept:project` (`belongs-to`) - A task may belong to a project of its holder. Guarantees: `WORK-INV-01`.
+- `rel:task-in-series`: `concept:task` -> `concept:series` (`belongs-to`) - A recurring task belongs to a series, named by the ID of its first task. Guarantees: `WORK-INV-10`.
 - `rel:user-works-for-holder`: `concept:user` -> `concept:holder` (`belongs-to`) - Each user works for exactly one holder, and every write by that user takes this holder.
 
 ## Decisions

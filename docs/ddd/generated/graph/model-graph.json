@@ -276,6 +276,24 @@
       "ownerDomain": "domain:work"
     },
     {
+      "id": "concept:recurrence",
+      "kind": "Concept",
+      "name": "Recurrence",
+      "ownershipKind": null,
+      "purpose": "The rule that says when the next task of a series is due: a frequency, an interval, a day of the month, and an end by date or by count.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:work"
+    },
+    {
+      "id": "concept:series",
+      "kind": "Concept",
+      "name": "Series",
+      "ownershipKind": null,
+      "purpose": "The tasks that one recurrence produces, one after another, identified by the ID of the first.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:work"
+    },
+    {
       "id": "concept:source",
       "kind": "Concept",
       "name": "Source",
@@ -960,6 +978,15 @@
       "ownerDomain": "domain:work"
     },
     {
+      "id": "rel:task-in-series",
+      "kind": "Relationship",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "A recurring task belongs to a series, named by the ID of its first task.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:work"
+    },
+    {
       "id": "rel:user-works-for-holder",
       "kind": "Relationship",
       "name": null,
@@ -1018,7 +1045,7 @@
       "kind": "UseCase",
       "name": "Manage projects and tasks",
       "ownershipKind": null,
-      "purpose": "A user creates projects and tasks, assigns each task to a human and optionally to one of their agents, moves tasks through their statuses and closes finished projects.",
+      "purpose": "A user creates projects and tasks, assigns each task to a human and optionally to one of their agents, moves tasks through their statuses and closes finished projects. A task that repeats carries a recurrence, and closing it creates the next task of its series.",
       "model": "model:kravis",
       "ownerDomain": null
     },
@@ -1091,6 +1118,51 @@
       "name": null,
       "ownershipKind": null,
       "purpose": "A project list with --stale <days> shows only the live projects whose last activity is before now minus that many days, oldest activity first with its last_activity, combined with AND with the other filters; a task touched since keeps its project out.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:work"
+    },
+    {
+      "id": "WORK-AC-04",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "A series follows its RRULE as RFC 5545 defines it: monthly with BYMONTHDAY=-1 from January 31 is next due on the last day of February, 28 or 29, then on March 31; with BYMONTHDAY=31 it is next due on March 31; weekly with BYDAY=MO,TH alternates Monday and Thursday.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:work"
+    },
+    {
+      "id": "WORK-AC-05",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "Two closes of the same recurring task at the same time leave exactly one next task, on a local folder and in a bucket.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:work"
+    },
+    {
+      "id": "WORK-AC-06",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "A series whose rule has COUNT=3 ends at its third task, counted from the series' start even when the first task was deleted: closing the third creates nothing.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:work"
+    },
+    {
+      "id": "WORK-AC-07",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "A task closed after its due date gives a next due date counted from the due date, not from the day of the close.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:work"
+    },
+    {
+      "id": "WORK-AC-08",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "A close interrupted after the next task was created and before the close was written, when repeated, closes the task and leaves one next task.",
       "model": "model:kravis",
       "ownerDomain": "domain:work"
     },
@@ -1172,6 +1244,15 @@
       "name": null,
       "ownershipKind": null,
       "purpose": "A project is closed and reopened by changing whether it is live. A project with live tasks cannot be closed, and a closed project accepts no new tasks.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:work"
+    },
+    {
+      "id": "WORK-INV-10",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "Closing a live recurring task, to a done or canceled status, first creates the next task of its series, with the same title, assignee, agent, parent, tags, recurrence and series start and the next due date of its rule, unless the series ends with it; only then is the close written. A series has at most one task per due date, so a repeated or concurrent close finds that task instead of creating another.",
       "model": "model:kravis",
       "ownerDomain": "domain:work"
     },
@@ -1705,6 +1786,56 @@
       "mode": null
     },
     {
+      "id": "edge:establishes|use-case:manage-projects-and-tasks|WORK-AC-04",
+      "from": "use-case:manage-projects-and-tasks",
+      "to": "WORK-AC-04",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:manage-projects-and-tasks",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:establishes|use-case:manage-projects-and-tasks|WORK-AC-05",
+      "from": "use-case:manage-projects-and-tasks",
+      "to": "WORK-AC-05",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:manage-projects-and-tasks",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:establishes|use-case:manage-projects-and-tasks|WORK-AC-06",
+      "from": "use-case:manage-projects-and-tasks",
+      "to": "WORK-AC-06",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:manage-projects-and-tasks",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:establishes|use-case:manage-projects-and-tasks|WORK-AC-07",
+      "from": "use-case:manage-projects-and-tasks",
+      "to": "WORK-AC-07",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:manage-projects-and-tasks",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:establishes|use-case:manage-projects-and-tasks|WORK-AC-08",
+      "from": "use-case:manage-projects-and-tasks",
+      "to": "WORK-AC-08",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:manage-projects-and-tasks",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
       "id": "edge:establishes|use-case:measure-outreach|INTERACTIONS-AC-02",
       "from": "use-case:measure-outreach",
       "to": "INTERACTIONS-AC-02",
@@ -1991,6 +2122,16 @@
       "kind": "guarantees",
       "label": "guarantees",
       "source": "rel:task-in-project",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:guarantees|rel:task-in-series|WORK-INV-10",
+      "from": "rel:task-in-series",
+      "to": "WORK-INV-10",
+      "kind": "guarantees",
+      "label": "guarantees",
+      "source": "rel:task-in-series",
       "relationshipType": null,
       "mode": null
     },
@@ -2595,6 +2736,26 @@
       "mode": null
     },
     {
+      "id": "edge:owns|domain:work|concept:recurrence",
+      "from": "domain:work",
+      "to": "concept:recurrence",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:work",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:work|concept:series",
+      "from": "domain:work",
+      "to": "concept:series",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:work",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
       "id": "edge:owns|domain:work|concept:status",
       "from": "domain:work",
       "to": "concept:status",
@@ -2638,6 +2799,56 @@
       "id": "edge:owns|domain:work|WORK-AC-03",
       "from": "domain:work",
       "to": "WORK-AC-03",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:work",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:work|WORK-AC-04",
+      "from": "domain:work",
+      "to": "WORK-AC-04",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:work",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:work|WORK-AC-05",
+      "from": "domain:work",
+      "to": "WORK-AC-05",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:work",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:work|WORK-AC-06",
+      "from": "domain:work",
+      "to": "WORK-AC-06",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:work",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:work|WORK-AC-07",
+      "from": "domain:work",
+      "to": "WORK-AC-07",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:work",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:work|WORK-AC-08",
+      "from": "domain:work",
+      "to": "WORK-AC-08",
       "kind": "owns",
       "label": "owns",
       "source": "domain:work",
@@ -2728,6 +2939,16 @@
       "id": "edge:owns|domain:work|WORK-INV-09",
       "from": "domain:work",
       "to": "WORK-INV-09",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:work",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:work|WORK-INV-10",
+      "from": "domain:work",
+      "to": "WORK-INV-10",
       "kind": "owns",
       "label": "owns",
       "source": "domain:work",
@@ -3475,6 +3696,16 @@
       "mode": null
     },
     {
+      "id": "edge:preserves|use-case:manage-projects-and-tasks|WORK-INV-10",
+      "from": "use-case:manage-projects-and-tasks",
+      "to": "WORK-INV-10",
+      "kind": "preserves",
+      "label": "preserves",
+      "source": "use-case:manage-projects-and-tasks",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
       "id": "edge:preserves|use-case:measure-outreach|INTERACTIONS-INV-02",
       "from": "use-case:measure-outreach",
       "to": "INTERACTIONS-INV-02",
@@ -4211,6 +4442,16 @@
       "kind": "relationship",
       "label": "belongs-to",
       "source": "rel:task-in-project",
+      "relationshipType": "belongs-to",
+      "mode": "record-reference"
+    },
+    {
+      "id": "rel:task-in-series",
+      "from": "concept:task",
+      "to": "concept:series",
+      "kind": "relationship",
+      "label": "belongs-to",
+      "source": "rel:task-in-series",
       "relationshipType": "belongs-to",
       "mode": "record-reference"
     },
