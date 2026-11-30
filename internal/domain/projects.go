@@ -32,6 +32,7 @@ var projects = newKind(kind[Project, *Project]{
 	rules:       projectRules,
 	tags:        func(p *Project) []string { return p.Tags },
 	refs:        func(p *Project) []string { return append([]string{p.Holder, p.Deal}, p.Related...) },
+	passesTo:    func(p *Project) string { return p.Deal },
 })
 
 // relatedRules reports what is wrong with a list of related records.

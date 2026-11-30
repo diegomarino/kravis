@@ -86,6 +86,9 @@ type kind[T any, P interface {
 	// refs, when set, lists the IDs a record refers to: what referrers and
 	// lastActivity follow.
 	refs func(P) []string
+	// passesTo, when set, is the record whose activity a record's activity
+	// also is, with what refers to it: a project's deal.
+	passesTo func(P) string
 }
 
 // problems reports what is wrong with a record: its ID, then its fields.
@@ -448,7 +451,7 @@ func (k *kind[T, P]) removeIn(ws *Workspace, holder, id string, opt ViewOptions)
 // referring is a record type that refers to others.
 type referring interface {
 	referringTo(ws *Workspace, id string) ([]string, error)
-	touch(ws *Workspace, holder string, last map[string]time.Time) error
+	touch(ws *Workspace, holder string, last map[string]time.Time, passes map[string]string) error
 }
 
 // referenceScans are the types whose records refer to others. Each type
@@ -472,8 +475,9 @@ func (k *kind[T, P]) referringTo(ws *Workspace, id string) ([]string, error) {
 }
 
 // touch raises last, for each record of the type (of the holder, when one
-// is given) and each record it refers to, to the record's updated_at.
-func (k *kind[T, P]) touch(ws *Workspace, holder string, last map[string]time.Time) error {
+// is given) and each record it refers to, to the record's updated_at, and
+// notes in passes where the record's activity passes to.
+func (k *kind[T, P]) touch(ws *Workspace, holder string, last map[string]time.Time, passes map[string]string) error {
 	rows, err := k.scan(ws)
 	if err != nil {
 		return err
@@ -481,6 +485,9 @@ func (k *kind[T, P]) touch(ws *Workspace, holder string, last map[string]time.Ti
 	for _, r := range rows {
 		if holder != "" && k.holder != nil && k.holder(r.rec) != holder {
 			continue
+		}
+		if k.passesTo != nil && k.passesTo(r.rec) != "" {
+			passes[r.id] = k.passesTo(r.rec)
 		}
 		at := r.rec.Meta().UpdatedAt
 		for _, id := range append(k.refs(r.rec), r.id) {
@@ -496,10 +503,17 @@ func (k *kind[T, P]) touch(ws *Workspace, holder string, last map[string]time.Ti
 // updated_at of the record and the records that refer to it. With a holder,
 // only that holder's records count: the others cannot be seen.
 func (ws *Workspace) lastActivity(holder string) (map[string]time.Time, error) {
-	last := map[string]time.Time{}
+	last, passes := map[string]time.Time{}, map[string]string{}
 	for _, t := range referenceScans {
-		if err := t.touch(ws, holder, last); err != nil {
+		if err := t.touch(ws, holder, last, passes); err != nil {
 			return nil, err
+		}
+	}
+	// A project's tasks and interactions are activity of its deal too, as
+	// --deal on task list and interaction list counts them.
+	for from, to := range passes {
+		if last[from].After(last[to]) {
+			last[to] = last[from]
 		}
 	}
 	return last, nil

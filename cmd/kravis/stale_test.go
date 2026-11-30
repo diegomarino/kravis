@@ -73,3 +73,14 @@ func TestDEALS_AC_02_ADealListWithStaleShowsTheDealsWithNoRecentActivity(t *test
 		t.Errorf("with a recent interaction %v", got)
 	}
 }
+
+func TestDEALS_AC_02_ATaskOnAProjectOfTheDealIsActivityOfTheDeal(t *testing.T) {
+	e := projectWorld(t)
+	e.ok(mkProject("--deal", sierraDeal)...)
+	e.Now = worldTime.AddDate(0, 0, 9)
+	e.ok(mkTask("Upload the deck", "--project", "pr_data-room")...)
+	e.Now = worldTime.AddDate(0, 0, 10)
+	if got := ids(t, e.ok("deal", "list", "--stale", "7")); len(got) != 0 {
+		t.Errorf("with a recent task on its project %v", got)
+	}
+}
