@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.5.0](https://github.com/diegomarino/kravis/compare/v0.4.0...v0.5.0) (2026-11-30)
+
+
+### Features
+
+* a change log of immutable events, and kravis log ([#116](https://github.com/diegomarino/kravis/issues/116)) ([0c0ac9d](https://github.com/diegomarino/kravis/commit/0c0ac9d852ef11592bdec26a678a2fb27b4441b6))
+* a workspace in an S3-compatible bucket such as Tigris ([#106](https://github.com/diegomarino/kravis/issues/106)) ([683bca0](https://github.com/diegomarino/kravis/commit/683bca0dbd38266aa4c366fb2c5a8f34a49551a3))
+* **cli:** choose the workspace with --workspace and show it ([#109](https://github.com/diegomarino/kravis/issues/109)) ([f5f3053](https://github.com/diegomarino/kravis/commit/f5f30539096a9c97e1dd758bf9c61ec5a52f6d86))
+* filter lists by change time and author, and kravis changes ([#110](https://github.com/diegomarino/kravis/issues/110)) ([a54b860](https://github.com/diegomarino/kravis/commit/a54b8602a9a6ba3640abd250dfe2b8b8f3704ac6))
+* free tags on tasks, projects, deals, interactions and notes ([#112](https://github.com/diegomarino/kravis/issues/112)) ([ab92684](https://github.com/diegomarino/kravis/commit/ab92684fc01ab533b8fd3fcf972222d6ef8b25cf))
+* list projects and deals with no recent activity ([#113](https://github.com/diegomarino/kravis/issues/113)) ([0410f11](https://github.com/diegomarino/kravis/commit/0410f11a175de8102631d0afaefa8815ea533339))
+* **task:** recurring tasks as RRULEs: closing one creates the next ([#115](https://github.com/diegomarino/kravis/issues/115)) ([6ee9150](https://github.com/diegomarino/kravis/commit/6ee91501f5d5440c7d4d02d69d01f4851e21be94))
+
+
+### Fixes
+
+* **cli:** kravis log repair closes the gaps check reports ([#120](https://github.com/diegomarino/kravis/issues/120)) ([9633393](https://github.com/diegomarino/kravis/commit/9633393c4e0647e5459f4e39225ff02762ec0d3b))
+* publish the link preview image with the site ([#103](https://github.com/diegomarino/kravis/issues/103)) ([e403e76](https://github.com/diegomarino/kravis/commit/e403e762be4cb1aa310ada30689cd5dce4fc2a1b))
+* **storage:** a retried S3 PUT that failed against itself succeeds ([#119](https://github.com/diegomarino/kravis/issues/119)) ([108d6b8](https://github.com/diegomarino/kravis/commit/108d6b8b0938d1809974d446e99f7410481a98aa))
+* **storage:** lock the local folder while a write checks and renames ([#117](https://github.com/diegomarino/kravis/issues/117)) ([f5c491a](https://github.com/diegomarino/kravis/commit/f5c491a730c5e720bf2ab2cdf713fbfc4cddb81f))
+* **storage:** refuse writes only on mounted buckets, not all FUSE ([#121](https://github.com/diegomarino/kravis/issues/121)) ([9e1bf0a](https://github.com/diegomarino/kravis/commit/9e1bf0aba6d68bfff33b41d2486346ae08e922f7))
+
+
+### Documentation
+
+* a documentation site, a generated CLI reference and a new README ([#100](https://github.com/diegomarino/kravis/issues/100)) ([4fde9df](https://github.com/diegomarino/kravis/commit/4fde9dfe1fa0cf0b1303c2a3e8c685ac729f0c2d))
+* a link preview card of its own instead of the hero ([#105](https://github.com/diegomarino/kravis/issues/105)) ([40d0409](https://github.com/diegomarino/kravis/commit/40d04094c9bf8d84ae750ebee0455e955df5877a))
+* fix docs left wrong by the change log and S3 work ([#118](https://github.com/diegomarino/kravis/issues/118)) ([4beff2d](https://github.com/diegomarino/kravis/commit/4beff2d7be4ef767c248dd238f9aab3c0d11c7e7))
+* the README hero at the top of the site home ([#102](https://github.com/diegomarino/kravis/issues/102)) ([094e03f](https://github.com/diegomarino/kravis/commit/094e03f3e518d2ab7bbfb35cfbce3021e49b3edf))
+
 ## [0.4.0](https://github.com/diegomarino/kravis/compare/v0.3.1...v0.4.0) (2026-11-27)
 
 
