@@ -247,7 +247,7 @@ The five calls map to S3 requests, and nothing is locked:
 ### Using an S3 or Tigris bucket, step by step
 
 1. **Create the bucket.** On Tigris, make it Single-region (one region code, such as `fra`) or Multi-region (`eur`, `usa`), not Global, when writers can be in different regions (see Consistency). Kravis warns with `GLOBAL_BUCKET` on every write to a Global bucket.
-2. **Create a key** limited to the workspace's prefix. Kravis needs `GetObject` (it also covers `HeadObject`), `PutObject`, `DeleteObject`, `ListBucket` on the prefix and `GetBucketLocation`. In AWS's policy format, for the prefix `acme/` of `team-crm`:
+2. **Create a key** limited to the workspace's prefix. Kravis needs `GetObject` (it also covers `HeadObject`), `PutObject` and `DeleteObject` on the prefix, and `ListBucket` and `GetBucketLocation` on the bucket. For the prefix `acme/` of `team-crm`:
 
    ```json
    {
@@ -255,12 +255,13 @@ The five calls map to S3 requests, and nothing is locked:
      "Statement": [
        { "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
          "Resource": "arn:aws:s3:::team-crm/acme/*" },
-       { "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::team-crm",
-         "Condition": { "StringLike": { "s3:prefix": ["acme/*"] } } },
-       { "Effect": "Allow", "Action": "s3:GetBucketLocation", "Resource": "arn:aws:s3:::team-crm" }
+       { "Effect": "Allow", "Action": ["s3:ListBucket", "s3:GetBucketLocation"],
+         "Resource": "arn:aws:s3:::team-crm" }
      ]
    }
    ```
+
+   Tigris refuses a policy with a condition on `s3:prefix`, so the key can list the names of the whole bucket, though it reads and writes only under the prefix. To hide the other names too, give the workspace a bucket of its own.
 
    Without `GetBucketLocation`, Kravis works and only skips the `GLOBAL_BUCKET` check.
 3. **Set the environment.** Credentials come from the AWS SDK's standard chain and never touch the workspace, the output or the `--verbose` log:
