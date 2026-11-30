@@ -119,7 +119,7 @@ func toError(err error) *domain.Error {
 			url = me.URL
 		}
 		return &domain.Error{Code: domain.CodeStorageUnavailable, Message: err.Error(), Cause: err,
-			Hint: "this folder is a mounted bucket or has no hard links, so it serves only to read; to write, use --workspace " + url + " or KRAVIS_WORKSPACE=" + url}
+			Hint: "this folder is a mounted bucket (on macOS, any FUSE mount) or has no hard links, so it serves only to read; to write to a workspace in a bucket, use --workspace " + url + " or KRAVIS_WORKSPACE=" + url}
 	case errors.Is(err, storage.ErrDenied):
 		return &domain.Error{Code: domain.CodeStorageUnavailable, Message: err.Error(), Cause: err,
 			Hint: "the bucket refused the credentials: check AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY (or the profile), and that they may read and write the bucket and prefix of the workspace URL; retrying does not help"}

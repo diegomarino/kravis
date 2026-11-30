@@ -8,7 +8,8 @@ import (
 )
 
 // MountError is the error of a write to a local folder that is a mounted
-// bucket, such as a tigrisfs mount, or that has no hard links: the folder
+// bucket, such as a tigrisfs mount (on macOS, any FUSE mount, which cannot
+// be told from one), or that has no hard links: the folder
 // keeps none of the conditions a write needs, so Local refuses the write
 // before it touches anything. Reads work. It wraps ErrUnavailable and
 // ErrMount.
@@ -19,7 +20,7 @@ type MountError struct {
 }
 
 func (e *MountError) Error() string {
-	return "the folder is a mounted bucket or has no hard links, which cannot be written to safely"
+	return "the folder is a mounted bucket (on macOS, any FUSE mount) or has no hard links, which cannot be written to safely"
 }
 
 // Is makes a MountError match ErrMount and ErrUnavailable.
