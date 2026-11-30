@@ -3,9 +3,10 @@ hooks:
     git config core.hooksPath "{{justfile_directory()}}/.githooks"
 
 # Check the ddduck product model and its generated views, with the ddduck
-# pinned in tools/ddduck (installed on first use).
+# pinned in tools/ddduck. It installs it on first use, and again whenever
+# package-lock.json is newer than what npm ci last installed.
 check:
-    @test -x tools/ddduck/node_modules/.bin/ddduck || npm ci --prefix tools/ddduck --silent
+    @test tools/ddduck/node_modules/.package-lock.json -nt tools/ddduck/package-lock.json || npm ci --prefix tools/ddduck --silent
     tools/ddduck/node_modules/.bin/ddduck check --root docs/ddd
 
 # Format all Go code.
