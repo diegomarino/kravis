@@ -46,6 +46,18 @@ exit: 2
 --- stderr
 {"error":{"code":"INVALID_VALUE","message":"--limit 0 returns every record, so it takes no --cursor","details":{"field":"cursor"},"retryable":false,"hint":"drop --cursor, or give a --limit above 0"}}
 
+=== dunder: kravis user list --updated-since 2026-11-24 --updated-before 2026-11-24T10:00:00Z --created-since 1d --updated-by us_pam --updated-by us_michael --created-by us_pam
+exit: 0
+--- stdout
+{"data":[{"id":"us_pam","name":"Pam Beesly","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_pam-beesly"},{"id":"us_dwight","live":true,"kind":"human","holder":"org_schrute-farms"},{"id":"us_kevin","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton"},{"id":"us_michael","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_michael-scott"},{"id":"us_pam-agent","live":true,"kind":"agent","holder":"org_dunder-mifflin-scranton"}],"filters":{"created_by":["us_pam"],"created_since":"2026-11-23T09:30:00Z","live":true,"updated_before":"2026-11-24T10:00:00Z","updated_by":["us_pam","us_michael"],"updated_since":"2026-11-24T05:00:00Z"},"total":5,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis user list --updated-since yesterday
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"yesterday\" is not an instant","details":{"field":"updated-since","value":"yesterday"},"retryable":false,"hint":"use an RFC 3339 time such as 2026-11-30T08:30:00+01:00 (without the offset it is in the workspace timezone), a date such as 2026-11-30 (midnight in the workspace timezone), or a duration back from now such as 12h or 7d"}}
+
 === dunder: kravis user list --fields live
 exit: 0
 --- stdout

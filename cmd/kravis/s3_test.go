@@ -202,7 +202,8 @@ func TestS3FolderCopiedToBucket(t *testing.T) {
 			for i := range 3 {
 				e.ok("task", "create", "--assignee", userID, "--title", fmt.Sprintf("Call Elena %d", i))
 			}
-			reads := [][]string{{"task", "list", "--limit", "0"}, {"search", "elena", "--limit", "0"}, {"check"}}
+			reads := [][]string{{"task", "list", "--limit", "0"}, {"search", "elena", "--limit", "0"}, {"check"},
+				{"task", "list", "--updated-since", "1d", "--updated-by", userID, "--limit", "0"}, {"changes", "--since", "1d", "--limit", "0"}}
 			var want []string
 			for _, args := range reads {
 				want = append(want, e.run(args...).Stdout)

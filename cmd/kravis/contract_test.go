@@ -541,7 +541,7 @@ func checkContractSuccess(t *testing.T, tree map[string][]string, codes map[stri
 	if ws := strings.Fields(words); len(ws) > 0 {
 		verb = ws[len(ws)-1]
 	}
-	isList := verb == "list" || words == "search"
+	isList := verb == "list" || words == "search" || words == "changes"
 	isRead := isList || verb == "get"
 
 	// outcome

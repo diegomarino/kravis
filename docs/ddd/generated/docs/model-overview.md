@@ -180,6 +180,10 @@ Keep the workspace's records, catalogs and holder partition consistent, and expo
 - `WORKSPACE-AC-12` - init validates every input before writing. On an initialized workspace it returns existing when the organization and user match and fails with a hint otherwise. Rerunning an interrupted init completes what is missing, because kravis.json is written last.
 - `WORKSPACE-AC-13` - A value outside its catalog (status, party role, purpose, lost reason or channel) is refused with INVALID_VALUE and the list of values allowed for the record's holder.
 - `WORKSPACE-AC-14` - By default, searching a text returns the live records of the actor's holder, or of every holder when no actor is declared, and the shared directory (other holders with --all-holders, not-live records with --all) in which every word of the text appears, as a substring and ignoring case and accents, in the record's own text (names, emails, domains, subjects, summaries, titles, descriptions, note text), newest update first, each hit with the matching field and an excerpt.
+- `WORKSPACE-AC-15` - Every list keeps, with --updated-since, --updated-before and --created-since, only the records whose updated_at is at or after, or before, the instant, or whose created_at is at or after it, combined with AND with its other filters and echoed as instants in UTC; an instant is an RFC 3339 time, the same without its offset (in the workspace timezone), a date (its midnight in the workspace timezone) or a number of hours or days back from now (12h, 7d).
+- `WORKSPACE-AC-16` - Every list keeps, with --updated-by or --created-by, each repeatable with OR between its users, only the records whose last author, or whose creator, is one of those users; updated_by names only the last author, not every one.
+- `WORKSPACE-AC-17` - Listing the changes since an instant returns one row per record of any type, live or not, whose updated_at is at or after it, as the record is now (type, ID, version, updated_at, updated_by and title or name), oldest update first, limited to the actor's holder and the shared records unless --all-holders, and narrowed by --by and --type.
+- `WORKSPACE-AC-18` - An instant that is none of the accepted forms is refused with INVALID_VALUE, naming the flag, with a hint that shows the RFC 3339, date and relative forms.
 - `WORKSPACE-INV-01` - Every work record (deal, project, task, interaction, note) has exactly one holder, which is an own organization.
 - `WORKSPACE-INV-02` - A work record takes its holder from its actor when it is created, and that holder matches the holder of every record it is structurally linked to.
 - `WORKSPACE-INV-03` - A record's holder never changes.
@@ -212,6 +216,15 @@ An agent finds a record by a word of its own text, without knowing its type or I
 - Requires: none
 - Preserves: `WORKSPACE-INV-12`, `WORKSPACE-INV-13`
 - Establishes: `WORKSPACE-AC-14`
+- Interfaces: none
+
+### Follow what changed (`use-case:follow-what-changed`)
+
+A routine or a person sharing the workspace lists only what changed since an instant, and who changed it, without listing everything and comparing by hand.
+
+- Requires: none
+- Preserves: `WORKSPACE-INV-12`
+- Establishes: `WORKSPACE-AC-15`, `WORKSPACE-AC-16`, `WORKSPACE-AC-17`, `WORKSPACE-AC-18`
 - Interfaces: none
 
 ### Keep a note (`use-case:keep-a-note`)

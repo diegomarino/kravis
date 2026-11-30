@@ -1,0 +1,12 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-AC-17
+model: model:kravis
+ownerDomain: domain:workspace
+classification: acceptance-criterion
+statement: Listing the changes since an instant returns one row per record of
+  any type, live or not, whose updated_at is at or after it, as the record is
+  now (type, ID, version, updated_at, updated_by and title or name), oldest
+  update first, limited to the actor's holder and the shared records unless
+  --all-holders, and narrowed by --by and --type.
+status: active

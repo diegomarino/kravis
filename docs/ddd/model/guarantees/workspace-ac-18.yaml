@@ -1,0 +1,10 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-AC-18
+model: model:kravis
+ownerDomain: domain:workspace
+classification: acceptance-criterion
+statement: An instant that is none of the accepted forms is refused with
+  INVALID_VALUE, naming the flag, with a hint that shows the RFC 3339, date and
+  relative forms.
+status: active

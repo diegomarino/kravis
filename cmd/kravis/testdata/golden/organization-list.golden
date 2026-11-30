@@ -46,6 +46,18 @@ exit: 2
 --- stderr
 {"error":{"code":"INVALID_VALUE","message":"--limit 0 returns every record, so it takes no --cursor","details":{"field":"cursor"},"retryable":false,"hint":"drop --cursor, or give a --limit above 0"}}
 
+=== dunder: kravis organization list --updated-since 2026-11-24 --updated-before 2026-11-24T10:00:00Z --created-since 1d --updated-by us_pam --updated-by us_michael --created-by us_pam
+exit: 0
+--- stdout
+{"data":[{"id":"org_dunder-mifflin-corporate","name":"Dunder Mifflin Corporate","live":true,"domains":["corporate.dundermifflin.example"],"own":false},{"id":"org_dunder-mifflin-scranton","name":"Dunder Mifflin Scranton","live":true,"domains":[],"own":true},{"id":"org_michael-scott-paper-company","name":"Michael Scott Paper Company","live":true,"domains":["mspc.example"],"own":false},{"id":"org_prince-family-paper","name":"Prince Family Paper","live":true,"domains":[],"own":false},{"id":"org_sabre","name":"Sabre","live":true,"domains":["sabre.example"],"own":false},{"id":"org_schrute-farms","name":"Schrute Farms","live":true,"domains":["schrute-farms.example"],"own":true},{"id":"org_vance-refrigeration","name":"Vance Refrigeration","live":true,"domains":["vance.example"],"own":false}],"filters":{"created_by":["us_pam"],"created_since":"2026-11-23T09:30:00Z","live":true,"updated_before":"2026-11-24T10:00:00Z","updated_by":["us_pam","us_michael"],"updated_since":"2026-11-24T05:00:00Z"},"total":7,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis organization list --updated-since yesterday
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"yesterday\" is not an instant","details":{"field":"updated-since","value":"yesterday"},"retryable":false,"hint":"use an RFC 3339 time such as 2026-11-30T08:30:00+01:00 (without the offset it is in the workspace timezone), a date such as 2026-11-30 (midnight in the workspace timezone), or a duration back from now such as 12h or 7d"}}
+
 === dunder: kravis organization list --fields live
 exit: 0
 --- stdout

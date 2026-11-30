@@ -59,7 +59,8 @@ useCases:
     use-case:record-interaction-and-follow-up,
     use-case:run-a-deal,
     use-case:set-up-a-workspace,
-    use-case:find-a-record
+    use-case:find-a-record,
+    use-case:follow-what-changed
   ]
 decisions:
   - ADR-001

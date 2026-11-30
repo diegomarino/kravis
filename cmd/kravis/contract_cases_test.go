@@ -183,6 +183,17 @@ func contractCases() []contractCase {
 		read("search", "warehouse").warns("NOT_LIVE_HIDDEN"),
 		read("search", "zzzz-nothing-like-this"),
 		fail("INVALID_VALUE", "search", "   "),
+	)
+
+	// --- changes -------------------------------------------------------------
+	add(
+		read("changes", "--since", "1d"),
+		read("changes", "--since", "2026-11-24T09:00", "--by", "us_pam", "--type", "task", "--type", "note"),
+		read("changes", "--since", "2026-11-24", "--all-holders", "--limit", "2"),
+		read("changes", "--since", "2026-11-24", "--limit", "2", "--cursor", "{cursor}").after([]string{"changes", "--since", "2026-11-24", "--limit", "2"}),
+		fail("INVALID_VALUE", "changes"),
+		fail("INVALID_VALUE", "changes", "--since", "2026-13-40"),
+		fail("INVALID_VALUE", "changes", "--since", "1d", "--type", "thing"),
 		fail("INVALID_VALUE", "search", "vance", "--type", "user"),
 		fail("UNKNOWN_FIELD", "search", "vance", "--fields", "wizardry"),
 	)
@@ -457,6 +468,9 @@ func listCases() []contractCase {
 			fail("INVALID_VALUE", append(append([]string{}, list...), "list", "--cursor", "garbage")...),
 			fail("INVALID_VALUE", append(append([]string{}, list...), "list", "--limit", "-1")...),
 			fail("INVALID_VALUE", append(append([]string{}, list...), "list", "--limit", "0", "--cursor", "{cursor}")...).after(page),
+			read(append(append([]string{}, list...), "list", "--updated-since", "2026-11-24", "--updated-before", "2026-11-24T10:00:00Z",
+				"--created-since", "1d", "--updated-by", "us_pam", "--updated-by", "us_michael", "--created-by", "us_pam")...),
+			fail("INVALID_VALUE", append(append([]string{}, list...), "list", "--updated-since", "yesterday")...),
 		)
 	}
 	return cs

@@ -1,0 +1,14 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-AC-15
+model: model:kravis
+ownerDomain: domain:workspace
+classification: acceptance-criterion
+statement: Every list keeps, with --updated-since, --updated-before and
+  --created-since, only the records whose updated_at is at or after, or before,
+  the instant, or whose created_at is at or after it, combined with AND with its
+  other filters and echoed as instants in UTC; an instant is an RFC 3339 time,
+  the same without its offset (in the workspace timezone), a date (its midnight
+  in the workspace timezone) or a number of hours or days back from now (12h,
+  7d).
+status: active

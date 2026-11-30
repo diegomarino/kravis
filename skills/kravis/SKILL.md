@@ -73,6 +73,12 @@ For an organization use the same commands with its ID. For a deal or project, `-
 
 `kravis search <text>` finds a record without its type or ID: `kravis search "data room"` looks in names, emails, domains, subjects, summaries, titles, descriptions and note text, newest update first, and each hit says which fields matched, with an excerpt. Every word must appear in the same record: `"vogel norte"` finds nothing when the words are in a person and an organization, so search one name at a time. Narrow it with `--type <type>` (repeatable); `--all` adds records that are not live, and a warning says how many were left out. `--fields <a,b>` and `--full` widen each hit. It does not follow links: it never finds a record by its ID or by the people or deals it is linked to. For those, take the hit's ID to `--related-to`, `--participant`, `--party`, `--deal` or `--project` on the lists.
 
+## Follow what changed
+
+For a routine summary ("what changed since this morning", "what did each agent do today"): `kravis changes --since 12h --limit 0` lists every record updated since then, of any type and live or not, oldest update first, one row each with `type`, `id`, `version`, `updated_at`, `updated_by` and its title or name. Narrow it with `--by <user>` and `--type <type>`, both repeatable. It shows each record as it is now, not every edit: `updated_by` is only the last author, so a record two agents touched shows only the second.
+
+Every list takes the same filters for its own type: `--updated-since`, `--updated-before` and `--created-since`, and `--updated-by` and `--created-by` (repeatable), for example `kravis task list --updated-since 2026-11-30 --updated-by <agent>`. An instant is an RFC 3339 time (`2026-11-30T08:30:00+01:00`; without the offset it is in the workspace timezone), a date (its midnight in the workspace timezone) or hours or days back from now (`12h`, `7d`). Save the time of a run and pass it as `--since` next time.
+
 ## Measure outreach
 
 For "what outreach did Ana do in November": the outbound interactions she started, in the month.
