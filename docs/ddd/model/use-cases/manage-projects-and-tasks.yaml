@@ -5,7 +5,8 @@ model: model:kravis
 name: Manage projects and tasks
 goal: A user creates projects and tasks, assigns each task to a human and
   optionally to one of their agents, moves tasks through their statuses and
-  closes finished projects.
+  closes finished projects. A task that repeats carries a recurrence, and
+  closing it creates the next task of its series.
 preconditions:
   requires:
     - IDENTITY-INV-04
@@ -20,7 +21,13 @@ success:
     - WORK-INV-07
     - WORK-INV-08
     - WORK-INV-09
+    - WORK-INV-10
   establishes:
     - WORK-AC-01
     - WORK-AC-02
     - WORK-AC-03
+    - WORK-AC-04
+    - WORK-AC-05
+    - WORK-AC-06
+    - WORK-AC-07
+    - WORK-AC-08

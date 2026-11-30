@@ -1,0 +1,9 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORK-AC-07
+model: model:kravis
+ownerDomain: domain:work
+classification: acceptance-criterion
+statement: A task closed after its due date gives a next due date counted from
+  the due date, not from the day of the close.
+status: active

@@ -1,0 +1,12 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORK-INV-10
+model: model:kravis
+ownerDomain: domain:work
+classification: invariant
+statement: Closing a live recurring task, to a done or canceled status, first
+  creates the next task of its series, with the same title, assignee, agent,
+  parent, tags, recurrence and series start and the next due date of its rule, unless the series ends with it;
+  only then is the close written. A series has at most one task per due date, so
+  a repeated or concurrent close finds that task instead of creating another.
+status: active

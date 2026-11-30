@@ -16,6 +16,12 @@ exit: 2
 --- stderr
 {"error":{"code":"INVALID_VALUE","message":"the status \"pending\" is not in the task status catalog","details":{"allowed":["todo","in-progress","waiting","done","canceled"],"field":"status","value":"pending"},"retryable":false,"hint":"use one of the allowed statuses"}}
 
+=== dunder: kravis task status {task} done
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet account terms","live":false,"holder":"org_dunder-mifflin-scranton","status":"done","category":"done","assignee":"us_pam","agent":"us_pam-agent","due":"2026-12-05"},"outcome":"updated"}
+--- stderr
+
 === dunder: kravis task status {task} in-progress --fields live
 exit: 0
 --- stdout

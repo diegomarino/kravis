@@ -128,6 +128,14 @@ _Avoid_: Reason, intent, kind, type
 A task whose purpose is to act on what happened in an interaction.
 _Avoid_: Next step, reminder
 
+**Recurrence**:
+The rule that says when the tasks of a series are due: an RRULE of RFC 5545, counted from the due date of the series' first task.
+_Avoid_: Schedule, repeat rule
+
+**Series**:
+The tasks that one recurrence produces, one after another. It is named by the ID of its first task, and closing a task of it creates the next one.
+_Avoid_: Recurring task (for the group), chain, template
+
 **Status**:
 A named situation that a workspace defines for its tasks. A task has exactly one status at a time. Every status belongs to a category.
 _Avoid_: State, phase, stage

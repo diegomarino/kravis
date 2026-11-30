@@ -1,0 +1,8 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORK-AC-04
+model: model:kravis
+ownerDomain: domain:work
+classification: acceptance-criterion
+statement: "A series follows its RRULE as RFC 5545 defines it: monthly with BYMONTHDAY=-1 from January 31 is next due on the last day of February, 28 or 29, then on March 31; with BYMONTHDAY=31 it is next due on March 31; weekly with BYDAY=MO,TH alternates Monday and Thursday."
+status: active

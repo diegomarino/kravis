@@ -1,0 +1,8 @@
+schemaVersion: "1"
+kind: Concept
+id: concept:recurrence
+model: model:kravis
+ownerDomain: domain:work
+name: Recurrence
+purpose: "The rule that says when the next task of a series is due: a frequency,
+  an interval, a day of the month, and an end by date or by count."

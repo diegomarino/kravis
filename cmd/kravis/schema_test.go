@@ -176,6 +176,14 @@ var corpus = map[string][]inputCase{
 		{"a date that does not exist", `{"title":"Bad date","assignee":"us_ana-acme","due":"2026-02-30"}`, false},
 		{"a purpose outside the catalog", `{"title":"Bad purpose","assignee":"us_ana-acme","purpose":"nag"}`, false},
 		{"an unknown field", `{"title":"Owned","assignee":"us_ana-acme","owner":"us_ana-acme"}`, false},
+		{"a weekly series", `{"title":"Weekly report","assignee":"us_ana-acme","due":"2026-12-04","recurrence":"FREQ=WEEKLY"}`, true},
+		{"two weekdays", `{"title":"Standup","assignee":"us_ana-acme","due":"2026-11-30","recurrence":"FREQ=WEEKLY;BYDAY=MO,TH"}`, true},
+		{"the last day of the month, 12 times", `{"title":"Close the month","assignee":"us_ana-acme","due":"2026-11-30","recurrence":"FREQ=MONTHLY;BYMONTHDAY=-1;COUNT=12"}`, true},
+		{"yearly until a date", `{"title":"Renew","assignee":"us_ana-acme","due":"2027-01-15","recurrence":"RRULE:FREQ=YEARLY;UNTIL=20301231"}`, true},
+		{"a series without a due date", `{"title":"Someday","assignee":"us_ana-acme","recurrence":"FREQ=DAILY"}`, false},
+		{"a rule without FREQ", `{"title":"No freq","assignee":"us_ana-acme","due":"2026-12-04","recurrence":"COUNT=2"}`, false},
+		{"a frequency that does not exist", `{"title":"Fortnightly","assignee":"us_ana-acme","due":"2026-12-04","recurrence":"FREQ=FORTNIGHTLY"}`, false},
+		{"a rule that is not a string", `{"title":"Object","assignee":"us_ana-acme","due":"2026-12-04","recurrence":{"freq":"weekly"}}`, false},
 	},
 	"interaction": {
 		{"the required fields", `{"channel":"email","occurred_at":"2026-11-23T17:02:00Z","subject":"Data room","participants":["pe_elena-ruiz"]}`, true},
@@ -317,7 +325,11 @@ func cliArgs(t *testing.T, typ, doc string) (args []string, stdin string) {
 			args = append(args, flag)
 		case v == false:
 		default:
-			if list, ok := v.([]any); ok {
+			if m, ok := v.(map[string]any); ok {
+				raw, err := json.Marshal(m)
+				must(t, err)
+				args = append(args, flag, string(raw))
+			} else if list, ok := v.([]any); ok {
 				for _, x := range list {
 					args = append(args, flag, fmt.Sprint(x))
 				}
@@ -395,6 +407,9 @@ func validate(t *testing.T, schema map[string]any, doc any) string {
 			_, ok = doc.(string)
 		case "boolean":
 			_, ok = doc.(bool)
+		case "integer":
+			n, isNum := doc.(float64)
+			ok = isNum && n == float64(int64(n))
 		default:
 			t.Fatalf("unsupported type %q", ty)
 		}
@@ -418,6 +433,14 @@ func validate(t *testing.T, schema map[string]any, doc any) string {
 			if _, err := time.Parse(time.RFC3339, s); err != nil {
 				return fmt.Sprintf("%q is not a date-time", s)
 			}
+		}
+	}
+	if n, ok := doc.(float64); ok {
+		if lo, ok := schema["minimum"].(float64); ok && n < lo {
+			return fmt.Sprintf("%v is below %v", n, lo)
+		}
+		if hi, ok := schema["maximum"].(float64); ok && n > hi {
+			return fmt.Sprintf("%v is above %v", n, hi)
 		}
 	}
 	if c, ok := schema["const"]; ok && doc != c {

@@ -1,0 +1,8 @@
+schemaVersion: "1"
+kind: Concept
+id: concept:series
+model: model:kravis
+ownerDomain: domain:work
+name: Series
+purpose: The tasks that one recurrence produces, one after another, identified
+  by the ID of the first.

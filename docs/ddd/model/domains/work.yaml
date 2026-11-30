@@ -12,7 +12,9 @@ concepts:
     concept:purpose,
     concept:follow-up,
     concept:assignee,
-    concept:assigned-agent
+    concept:assigned-agent,
+    concept:recurrence,
+    concept:series
   ]
 interfaces: []
 guarantees:
@@ -28,5 +30,11 @@ guarantees:
     WORK-INV-09,
     WORK-AC-01,
     WORK-AC-02,
-    WORK-AC-03
+    WORK-AC-03,
+    WORK-INV-10,
+    WORK-AC-04,
+    WORK-AC-05,
+    WORK-AC-06,
+    WORK-AC-07,
+    WORK-AC-08
   ]

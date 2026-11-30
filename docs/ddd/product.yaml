@@ -41,6 +41,7 @@ relationships:
   - rel:participant-is-organization
   - rel:task-in-project
   - rel:task-in-deal
+  - rel:task-in-series
   - rel:interaction-concerns-deal
   - rel:interaction-concerns-project
   - rel:note-about-person

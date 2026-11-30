@@ -59,6 +59,30 @@ exit: 3
 --- stderr
 {"error":{"code":"NOT_FOUND","message":"project \"pr_nowhere\" does not exist","details":{"field":"project","id":"pr_nowhere"},"retryable":false,"hint":"kravis project list shows what exists"}}
 
+=== dunder: kravis task create --title Close the month --assignee us_pam --due 2026-11-30 --recurrence FREQ=MONTHLY;BYMONTHDAY=-1;COUNT=12
+exit: 0
+--- stdout
+{"data":{"id":"tk_<id>","title":"Close the month","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","due":"2026-11-30","recurrence":"FREQ=MONTHLY;BYMONTHDAY=-1;COUNT=12","series":"tk_<id>","series_start":"2026-11-30"},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis task create --title Water the plants --assignee us_pam --due 2026-11-30 --recurrence FREQ=WEEKLY;BYDAY=MO,TH;UNTIL=20270301
+exit: 0
+--- stdout
+{"data":{"id":"tk_<id>","title":"Water the plants","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","due":"2026-11-30","recurrence":"FREQ=WEEKLY;BYDAY=MO,TH;UNTIL=20270301","series":"tk_<id>","series_start":"2026-11-30"},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis task create --title Someday weekly --assignee us_pam --recurrence FREQ=WEEKLY
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"a recurring task needs a due date","details":{"field":"due"},"retryable":false,"hint":"give --due: the series starts at it"}}
+
+=== dunder: kravis task create --title Every fortnight --assignee us_pam --due 2026-12-01 --recurrence FREQ=FORTNIGHTLY
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"FREQ=FORTNIGHTLY\" is not a valid recurrence: undefined frequency: FORTNIGHTLY","details":{"field":"recurrence","value":"FREQ=FORTNIGHTLY"},"retryable":false,"hint":"give an RRULE (RFC 5545) such as FREQ=MONTHLY;BYMONTHDAY=-1 or FREQ=WEEKLY;BYDAY=MO,TH"}}
+
 === dunder: kravis task create --title Water the plant --assignee us_pam --tag recurring --tag office
 exit: 0
 --- stdout

@@ -45,6 +45,13 @@ type Task struct {
 	Purpose string `json:"purpose,omitempty" jsonschema:"description=why the task exists: a purpose of the catalog"`
 	// Due is a date in the workspace timezone.
 	Due string `json:"due,omitempty" jsonschema:"description=the due date in the workspace timezone"`
+	// Recurrence, if any, is an RRULE (RFC 5545) without DTSTART: closing
+	// the task creates the next one of its series. Series is the ID of the
+	// series' first task and SeriesStart its due date, the rule's DTSTART,
+	// kept on every task so it survives the first one's deletion.
+	Recurrence  string `json:"recurrence,omitempty" jsonschema:"description=an RRULE (RFC 5545) such as FREQ=MONTHLY;BYMONTHDAY=-1: closing the task creates the next one"`
+	Series      string `json:"series,omitempty" jsonschema:"description=the series the task belongs to: the ID of its first task"`
+	SeriesStart string `json:"series_start,omitempty" jsonschema:"description=the due date of the series' first task: the start the rule counts from"`
 	// Project or Deal is the task's work parent, never both. A task in a
 	// project stores no deal: it takes it from the project (WORK-INV-01).
 	Project string `json:"project,omitempty" jsonschema:"description=its parent project: a task in a project takes the project's deal"`
@@ -86,8 +93,8 @@ var tasks = newKind(kind[Task, *Task]{
 	holder:      func(t *Task) string { return t.Holder },
 	form:        typeIDForm,
 	live:        func(t *Task) bool { return t.Live },
-	keyKinds:    []string{KeyTaskOrigin},
-	extraFields: []string{"description"},
+	keyKinds:    []string{KeyTaskOrigin, KeyTaskSeries},
+	extraFields: []string{"description", "next_due"},
 	keys:        taskKeys,
 	rules:       taskRules,
 	tags:        func(t *Task) []string { return t.Tags },
@@ -96,12 +103,17 @@ var tasks = newKind(kind[Task, *Task]{
 	},
 })
 
-// taskKeys are the record's natural keys: its origin, when it has one.
+// taskKeys are the record's natural keys: its origin, when it has one, and
+// its place in its series, when it is in one.
 func taskKeys(t *Task) []storage.Key {
-	if t.From == "" {
-		return nil
+	var keys []storage.Key
+	if t.From != "" {
+		keys = append(keys, storage.Key{Kind: KeyTaskOrigin, Value: "task|" + t.From + "|" + t.Purpose})
 	}
-	return []storage.Key{{Kind: KeyTaskOrigin, Value: "task|" + t.From + "|" + t.Purpose}}
+	if t.Series != "" {
+		keys = append(keys, storage.Key{Kind: KeyTaskSeries, Value: t.Series + "|" + t.Due})
+	}
+	return keys
 }
 
 // isLive says whether a status category counts as live: open and waiting do,
@@ -150,6 +162,17 @@ func taskRules(t *Task) []string {
 	}
 	if t.Due != "" && !validDate(t.Due) {
 		out = append(out, "the due date "+quote(t.Due)+" is not a date such as 2026-11-28")
+	}
+	if t.Recurrence != "" {
+		if _, err := checkRecurrence(t.Recurrence, t.Due); err != nil {
+			out = append(out, "the recurrence is invalid: "+err.Error())
+		}
+		if t.Series == "" || !validDate(t.SeriesStart) {
+			out = append(out, "a recurring task needs its series and the series' start date")
+		}
+	}
+	if rest, ok := strings.CutPrefix(t.Series, "tk_"); t.Series != "" && (!ok || !typeIDForm.MatchString(rest)) {
+		out = append(out, "the series "+quote(t.Series)+" is not a task ID (tk_<typeid>)")
 	}
 	switch {
 	case t.Project != "" && t.Deal != "":
@@ -279,6 +302,8 @@ type TaskInput struct {
 	Related     []string `json:"related,omitempty" jsonschema:"description=people and organizations and deals and projects: deals and projects of your holder" jsonschema_extras:"x-cli=--related (repeatable)"`
 	Tags        []string `json:"tags,omitempty" jsonschema:"description=free tags: lowercase words joined by hyphens" jsonschema_extras:"x-cli=--tag (repeatable)"`
 	Description string   `json:"description,omitempty" jsonschema_extras:"x-cli=--description-file"`
+	// Recurrence makes the task the first of a series; it needs a due date.
+	Recurrence string `json:"recurrence,omitempty" jsonschema:"description=an RRULE (RFC 5545) without DTSTART such as FREQ=MONTHLY;BYMONTHDAY=-1: the task is the first of a series that starts at its due date" jsonschema_extras:"x-cli=--recurrence"`
 }
 
 // CreateTask creates a task of the actor's holder in todo, or returns the
@@ -307,6 +332,11 @@ func (ws *Workspace) CreateTask(actorID string, in TaskInput, opt ViewOptions) (
 	}
 	rec := &Task{Holder: holder, Title: title, Assignee: assignee, Agent: agent, Due: due,
 		Purpose: strings.TrimSpace(in.Purpose), Project: strings.TrimSpace(in.Project), Deal: strings.TrimSpace(in.Deal)}
+	if strings.TrimSpace(in.Recurrence) != "" {
+		if rec.Recurrence, err = checkRecurrence(in.Recurrence, rec.Due); err != nil {
+			return nil, err
+		}
+	}
 	givenProject, givenDeal := rec.Project, rec.Deal
 	var givenRelated []string
 	for _, ref := range in.Related {
@@ -378,6 +408,16 @@ func (ws *Workspace) CreateTask(actorID string, in TaskInput, opt ViewOptions) (
 		return nil, err
 	}
 	rec.ID = tid.String()
+	if rec.Recurrence != "" {
+		// A create interrupted after its origin key was written completes
+		// with the ID the key holds: the series is named after that ID.
+		for _, k := range taskKeys(rec) {
+			if owner, err := ws.Store.KeyOwner(k); err == nil {
+				rec.ID = owner
+			}
+		}
+		rec.Series, rec.SeriesStart = rec.ID, rec.Due
+	}
 	if problems := tasks.problems(rec); len(problems) > 0 {
 		return nil, newError(CodeInvalidValue, "", "the task would be invalid: %s", problems[0])
 	}
@@ -400,7 +440,8 @@ func (ws *Workspace) CreateTask(actorID string, in TaskInput, opt ViewOptions) (
 		return ws.existingTask(ex, opt)
 	}
 	touched := touchedIf("from", rec.From != "", "purpose", rec.Purpose != "", "description", in.Description != "",
-		"project", rec.Project != "", "deal", rec.Deal != "", "related", len(rec.Related) > 0, "tags", len(rec.Tags) > 0)
+		"project", rec.Project != "", "deal", rec.Deal != "", "related", len(rec.Related) > 0, "tags", len(rec.Tags) > 0,
+		"recurrence", rec.Recurrence != "", "series", rec.Series != "", "series_start", rec.SeriesStart != "")
 	return ws.finishTask(opt, in.Description != "")(tasks.result(OutcomeCreated, rec, touched, opt))
 }
 
@@ -511,7 +552,8 @@ func sameTask(ex, rec *Task, project, deal string, related []string) error {
 		clashing("title", ex.Title != rec.Title, rec.Title, "%s already exists with the title %q, not %q", ex.ID, ex.Title, rec.Title),
 		clashing("assignee", ex.Assignee != rec.Assignee, rec.Assignee, "%s is assigned to %s, not to %s", ex.ID, ex.Assignee, rec.Assignee),
 		clashing("agent", rec.Agent != "" && ex.Agent != rec.Agent, rec.Agent, "%s has the agent %q, not %q", ex.ID, ex.Agent, rec.Agent),
-		clashing("due", rec.Due != "" && ex.Due != rec.Due, rec.Due, "%s is due %q, not %q", ex.ID, ex.Due, rec.Due))...)
+		clashing("due", rec.Due != "" && ex.Due != rec.Due, rec.Due, "%s is due %q, not %q", ex.ID, ex.Due, rec.Due),
+		clashing("recurrence", rec.Recurrence != "" && ex.Recurrence != rec.Recurrence, rec.Recurrence, "%s has the recurrence %q, not %q", ex.ID, ex.Recurrence, rec.Recurrence))...)
 }
 
 // TaskChange is what task update takes; nil leaves a field as it is. The
@@ -522,6 +564,9 @@ type TaskChange struct {
 	Agent       *string // "" clears it
 	Due         *string // "" clears it
 	Description *string // "" clears it
+	// Recurrence replaces the task's RRULE; "" clears it, which ends the
+	// series with this task.
+	Recurrence *string
 	// Status exists only to be refused: a status changes with its transition.
 	Status        *string
 	Related       []string
@@ -567,7 +612,8 @@ func (ws *Workspace) UpdateTask(actorID, id string, ch TaskChange, opt ViewOptio
 		return nil, err
 	}
 	touched := touchedIf("title", ch.Title != nil, "assignee", ch.Assignee != nil, "agent", ch.Agent != nil,
-		"due", ch.Due != nil, "description", ch.Description != nil, "related", len(addRelated)+len(dropRelated) > 0, "tags", tags.given())
+		"due", ch.Due != nil, "description", ch.Description != nil, "related", len(addRelated)+len(dropRelated) > 0, "tags", tags.given(),
+		"recurrence", ch.Recurrence != nil, "series", ch.Recurrence != nil, "series_start", ch.Recurrence != nil)
 	rec, changed, err := tasks.updateIn(ws, actor.Holder, actorID, id, func(r *Task) error {
 		cat, err := ws.checkStatus(r.Holder, r.Status, true)
 		if err != nil {
@@ -589,6 +635,21 @@ func (ws *Workspace) UpdateTask(actorID, id string, ch TaskChange, opt ViewOptio
 		}
 		if ch.Due != nil {
 			r.Due = due
+		}
+		if ch.Recurrence != nil {
+			r.Recurrence = ""
+			if strings.TrimSpace(*ch.Recurrence) != "" {
+				if r.Recurrence, err = checkRecurrence(*ch.Recurrence, r.Due); err != nil {
+					return err
+				}
+				if r.Series == "" {
+					r.Series, r.SeriesStart = r.ID, r.Due
+				}
+			}
+		}
+		if r.Recurrence != "" && r.Due == "" {
+			return invalidValue("due", "a recurring task keeps a due date: give --recurrence \"\" first to end its series",
+				"a recurring task needs a due date")
 		}
 		r.Related = slices.DeleteFunc(sortedIDs(slices.Concat(r.Related, addRelated)), func(x string) bool { return slices.Contains(dropRelated, x) })
 		r.Tags = tags.apply(r.Tags)
@@ -616,6 +677,10 @@ func (ws *Workspace) UpdateTask(actorID, id string, ch TaskChange, opt ViewOptio
 		}
 		return nil
 	})
+	if errors.Is(err, storage.ErrKeyConflict) {
+		return nil, invalidValue("due", "a series has one task per due date: choose another date",
+			"another task of the series is already due %s", due).with("value", due)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -624,8 +689,15 @@ func (ws *Workspace) UpdateTask(actorID, id string, ch TaskChange, opt ViewOptio
 
 // SetTaskStatus moves a task of the actor's holder to a status of the
 // catalog, with its category and live flag (WORK-INV-07, WORKSPACE-INV-06).
-// Moving it to the status it has changes nothing.
+// Moving it to the status it has changes nothing. Closing a live recurring
+// task creates the next task of its series first (WORK-INV-10).
 func (ws *Workspace) SetTaskStatus(actorID, id, status string, opt ViewOptions) (*Result, error) {
+	return ws.setTaskStatus(actorID, id, status, true, opt)
+}
+
+// setTaskStatus is SetTaskStatus; next false closes a recurring task without
+// its successor, as closing its project does.
+func (ws *Workspace) setTaskStatus(actorID, id, status string, next bool, opt ViewOptions) (*Result, error) {
 	if err := tasks.checkFields(opt); err != nil {
 		return nil, err
 	}
@@ -633,13 +705,19 @@ func (ws *Workspace) SetTaskStatus(actorID, id, status string, opt ViewOptions) 
 	if err != nil {
 		return nil, err
 	}
-	if _, _, err := tasks.loadIn(ws, actor.Holder, id); err != nil {
+	cur, _, err := tasks.loadIn(ws, actor.Holder, id)
+	if err != nil {
 		return nil, err
 	}
 	status = strings.TrimSpace(status)
 	cat, err := ws.checkStatus(actor.Holder, status, false)
 	if err != nil {
 		return nil, err
+	}
+	if next && cur.Live && !isLive(cat) && cur.Recurrence != "" {
+		if err := ws.createSuccessor(actorID, cur); err != nil {
+			return nil, err
+		}
 	}
 	rec, changed, err := tasks.updateIn(ws, actor.Holder, actorID, id, func(r *Task) error {
 		// A task that becomes live again needs a live assignee and agent, as
@@ -657,6 +735,9 @@ func (ws *Workspace) SetTaskStatus(actorID, id, status string, opt ViewOptions) 
 			if err := ws.checkAssignment(r.Holder, r.Assignee, r.Agent, true, r.Agent != ""); err != nil {
 				return err
 			}
+		}
+		if !next && !isLive(cat) {
+			r.Recurrence = "" // closed without its successor: the series ends here
 		}
 		r.Status, r.Category, r.Live = status, cat, isLive(cat)
 		return nil
@@ -704,6 +785,7 @@ type TaskFilter struct {
 	Project   string // only tasks in this project
 	Deal      string // only tasks of this deal, or in its projects
 	RelatedTo string // a person, organization, deal or project: related to it, its parent, or a participant of the source interaction
+	Series    string // only tasks of this series
 }
 
 // ListTasks returns a page of tasks by due date. Live tasks only, unless
@@ -768,11 +850,12 @@ func (ws *Workspace) ListTasks(f TaskFilter, opt ListOptions) (*ListResult, erro
 			(f.Assignee == "" || t.Assignee == f.Assignee) &&
 			(f.Agent == "" || t.Agent == f.Agent) &&
 			(f.Category == "" || t.Category == f.Category) &&
+			(f.Series == "" || t.Series == f.Series) &&
 			(!f.Overdue || (t.Live && t.Due != "" && t.Due < today)) &&
 			(before == "" || (t.Due != "" && t.Due < before))
 	}
 	res, err := tasks.list(ws, f.Holder, opt, keep, applied("assignee", f.Assignee, "agent", f.Agent, "category", f.Category,
-		"overdue", f.Overdue, "due_before", before, "project", f.Project, "deal", f.Deal, "related_to", relatedTo))
+		"overdue", f.Overdue, "due_before", before, "project", f.Project, "deal", f.Deal, "related_to", relatedTo, "series", f.Series))
 	if err != nil {
 		return nil, err
 	}
@@ -789,6 +872,11 @@ func (ws *Workspace) ListTasks(f TaskFilter, opt ListOptions) (*ListResult, erro
 			}
 		}
 	}
+	for n, v := range res.Data {
+		if res.Data[n], err = ws.withNextDue(v, opt.View); err != nil {
+			return nil, err
+		}
+	}
 	return res, nil
 }
 
@@ -801,6 +889,9 @@ func (ws *Workspace) GetTask(holder, id string, opt ViewOptions) (*GetResult, er
 	}
 	if err == nil && wantsText(opt, "description") {
 		v, err = ws.addText(v, "description")
+	}
+	if err == nil {
+		v, err = ws.withNextDue(v, opt)
 	}
 	if err != nil {
 		return nil, err
@@ -854,12 +945,51 @@ func (ws *Workspace) finishTask(opt ViewOptions, touched bool) func(*Result, err
 		if err != nil {
 			return res, err
 		}
-		if res.Data, err = ws.withTaskDeal(res.Data, map[string]string{}); err != nil || (!touched && !wantsText(opt, "description")) {
+		if res.Data, err = ws.withTaskDeal(res.Data, map[string]string{}); err != nil {
+			return res, err
+		}
+		if res.Data, err = ws.withNextDue(res.Data, opt); err != nil || (!touched && !wantsText(opt, "description")) {
 			return res, err
 		}
 		res.Data, err = ws.addText(res.Data, "description")
 		return res, err
 	}
+}
+
+// withNextDue adds next_due to the view of a recurring task when the options
+// ask for it: the due date of the task that follows it in its series,
+// absent when the rule has no more occurrences.
+func (ws *Workspace) withNextDue(v View, opt ViewOptions) (View, error) {
+	if !wantsText(opt, "next_due") {
+		return v, nil
+	}
+	var id string
+	recurring := false
+	for _, f := range v {
+		switch f.Name {
+		case "id":
+			_ = json.Unmarshal(f.Value, &id)
+		case "recurrence":
+			recurring = true
+		}
+	}
+	// A full view shows the recurrence: without it, the task has none.
+	if !tasks.validID(id) || (opt.Full && !recurring) {
+		return v, nil
+	}
+	t, _, err := tasks.load(ws, id)
+	var e *Error
+	if errors.As(err, &e) && e.Code == CodeNotFound {
+		return v, nil // deleted: the view is of what it was
+	}
+	if err != nil || t.Recurrence == "" {
+		return v, err
+	}
+	loc, err := ws.location()
+	if err != nil {
+		return nil, err
+	}
+	return withField(v, "next_due", nextDue(t, loc)), nil
 }
 
 // withTaskDeal shows the deal of a task in a project, which it takes from
