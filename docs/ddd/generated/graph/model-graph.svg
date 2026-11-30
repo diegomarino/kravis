@@ -3234,7 +3234,7 @@
 <!-- WORKSPACE&#45;INV&#45;09 -->
 <g id="node152" class="node">
 <title>WORKSPACE&#45;INV&#45;09</title>
-<g id="a_node152"><a xlink:title="An update applies only to the version it read and is replaced only if that version is still current. With a storage that writes conditionally (an object store with If&#45;Match) it never overwrites a concurrent change. The local filesystem leaves a window of under a millisecond between the last check and the replace, which is accepted; on a mounted bucket such as tigrisfs only one writer is supported.">
+<g id="a_node152"><a xlink:title="An update applies only to the version it read and is replaced only if that version is still current. With a storage that writes conditionally (an object store with If&#45;Match) it never overwrites a concurrent change. On the local filesystem the check and the replace happen under an exclusive lock on the record&#39;s folder, so it never overwrites a concurrent change either; on a mounted bucket such as tigrisfs only one writer is supported.">
 <polygon fill="#f2cdc4" stroke="black" points="17208.16,-10712.63 17163.37,-10730.63 17073.78,-10730.63 17028.99,-10712.63 17073.78,-10694.63 17163.37,-10694.63 17208.16,-10712.63"/>
 <text xml:space="preserve" text-anchor="middle" x="17118.57" y="-10709.33" font-family="Helvetica,sans&#45;Serif" font-size="11.00">WORKSPACE&#45;INV&#45;09</text>
 </a>
