@@ -166,7 +166,16 @@ func s3Err(op, p string, err error) error {
 	if status(err) == http.StatusNotFound {
 		return fail(op, p, ErrNotFound)
 	}
-	return fail(op, p, errors.Join(ErrUnavailable, err))
+	return fail(op, p, unavailable(err))
+}
+
+// unavailable wraps a failed request in ErrUnavailable and ErrBucket, and
+// in ErrDenied when the bucket refused the credentials.
+func unavailable(err error) error {
+	if s := status(err); s == http.StatusUnauthorized || s == http.StatusForbidden {
+		return errors.Join(ErrUnavailable, ErrBucket, ErrDenied, err)
+	}
+	return errors.Join(ErrUnavailable, ErrBucket, err)
 }
 
 // The token is <etag>|<Last-Modified in Unix seconds>.
@@ -201,7 +210,7 @@ func (s *S3) Get(p string) ([]byte, Token, error) {
 	defer func() { _ = out.Body.Close() }()
 	data, err := io.ReadAll(out.Body)
 	if err != nil {
-		return nil, "", fail("get", p, errors.Join(ErrUnavailable, err))
+		return nil, "", fail("get", p, unavailable(err))
 	}
 	return data, makeToken(aws.ToString(out.ETag), aws.ToTime(out.LastModified)), nil
 }
@@ -323,7 +332,7 @@ func (s *S3) List(prefix string) ([]string, error) {
 	for pages.HasMorePages() {
 		page, err := pages.NextPage(context.Background())
 		if err != nil {
-			return nil, fail("list", prefix, errors.Join(ErrUnavailable, err))
+			return nil, fail("list", prefix, unavailable(err))
 		}
 		for _, o := range page.Contents {
 			p := strings.TrimPrefix(aws.ToString(o.Key), s.prefix)
@@ -343,7 +352,7 @@ func (s *S3) List(prefix string) ([]string, error) {
 func (s *S3) Location() (string, error) {
 	out, err := s.client.GetBucketLocation(context.Background(), &s3.GetBucketLocationInput{Bucket: &s.bucket})
 	if err != nil {
-		return "", fail("location", s.bucket, errors.Join(ErrUnavailable, err))
+		return "", fail("location", s.bucket, unavailable(err))
 	}
 	return string(out.LocationConstraint), nil
 }

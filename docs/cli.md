@@ -101,7 +101,7 @@ Error (stderr):
 `message` and `hint` are in English. `hint` is present only when `details` does not make the next step obvious.
 
 - A call reports one error. An error never carries `warnings`.
-- `retryable` is `true` only for `VERSION_CONFLICT` and `STORAGE_UNAVAILABLE`, except that `STORAGE_UNAVAILABLE` is `false` when no workspace is found: waiting never fixes that.
+- `retryable` is `true` only for `VERSION_CONFLICT` and `STORAGE_UNAVAILABLE`, except that `STORAGE_UNAVAILABLE` is `false` when no workspace is found, and when a bucket refuses the credentials (401 or 403): waiting never fixes either.
 
 ### Exit codes
 

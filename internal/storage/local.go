@@ -29,10 +29,24 @@ type Local struct {
 	// Link makes the hard link of a create; nil is os.Link. Tests set it to
 	// act as a folder without hard links.
 	Link func(oldname, newname string) error
+	// Mount is set when root is on a FUSE mount: every write fails with it
+	// before touching anything, and reads work.
+	Mount *MountError
 }
 
 // NewLocal returns the connector for the workspace folder root.
-func NewLocal(root string) *Local { return &Local{root: root} }
+func NewLocal(root string) *Local { return &Local{root: root, Mount: detectMount(root)} }
+
+// writable refuses a write on a FUSE mount.
+func (l *Local) writable(op, p string) error {
+	if err := validPath(op, p); err != nil {
+		return err
+	}
+	if l.Mount != nil {
+		return fail(op, p, l.Mount)
+	}
+	return nil
+}
 
 // tempMark is in every temporary file's name, after a leading dot, so List
 // can skip them. No object's name starts with a dot.
@@ -86,7 +100,7 @@ func (l *Local) Get(p string) ([]byte, Token, error) {
 // Create implements Connector: the temporary file is linked into place,
 // which fails if the target exists, so a reader never sees half a file.
 func (l *Local) Create(p string, data []byte) (Token, error) {
-	if err := validPath("create", p); err != nil {
+	if err := l.writable("create", p); err != nil {
 		return "", err
 	}
 	tmp, written, err := l.writeTemp(p, data)
@@ -103,9 +117,9 @@ func (l *Local) Create(p string, data []byte) (Token, error) {
 		case errors.Is(err, fs.ErrExist):
 			return "", fail("create", p, ErrExists)
 		case errors.Is(err, syscall.EPERM) || errors.Is(err, syscall.ENOTSUP) || errors.Is(err, syscall.ENOSYS):
-			// A FUSE mount of a bucket, such as tigrisfs, has no hard
-			// links. Nothing was written: the temporary file goes.
-			return "", fail("create", p, errors.Join(ErrUnavailable, ErrNoHardLinks, err))
+			// A FUSE mount that detectMount missed has no hard links
+			// either. Nothing was written: the temporary file goes.
+			return "", fail("create", p, errors.Join(&MountError{}, err))
 		}
 		return "", ioErr("create", p, err)
 	}
@@ -114,7 +128,7 @@ func (l *Local) Create(p string, data []byte) (Token, error) {
 
 // Replace implements Connector.
 func (l *Local) Replace(p string, data []byte, token Token) (Token, error) {
-	if err := validPath("replace", p); err != nil {
+	if err := l.writable("replace", p); err != nil {
 		return "", err
 	}
 	tmp, written, err := l.writeTemp(p, data)
@@ -133,7 +147,7 @@ func (l *Local) Replace(p string, data []byte, token Token) (Token, error) {
 
 // Delete implements Connector.
 func (l *Local) Delete(p string, token Token) error {
-	if err := validPath("delete", p); err != nil {
+	if err := l.writable("delete", p); err != nil {
 		return err
 	}
 	if err := l.check("delete", p, token); err != nil {

@@ -163,7 +163,7 @@ Required fields are marked; every other field is omitted when empty.
 - **Create** uses `create`, which writes only if the path does not exist.
 - **Update** reads the record, applies the change, and writes with `replace`, conditional on the version token it read. If the record changed in between, Kravis rereads and reapplies the change, up to 3 attempts. If it still conflicts, it fails with `VERSION_CONFLICT` (exit code 4).
 - The local filesystem connector writes to a temporary file, checks that the version is unchanged right before renaming it into place, and takes no locks. The residual window between the check and the rename lasts under a millisecond and is accepted: a change lost in it cannot be detected afterwards. Hardening it with a lock per record is a connector change that leaves the contract as it is. The S3 connector has no such window on writes: the server checks their conditions (see A workspace in a bucket).
-- A local create links the temporary file into place, so a folder without hard links cannot be written. A FUSE mount of a bucket, such as tigrisfs, is one: every write there fails with `STORAGE_UNAVAILABLE` and a hint to use `KRAVIS_WORKSPACE=s3://…`, and nothing is written.
+- A local folder that is a FUSE mount, such as a tigrisfs mount of a bucket, serves only to read. Kravis finds out when it opens the folder: on Linux from the file system type, on macOS from the macFUSE or FUSE-T mount. Every write there then fails with `STORAGE_UNAVAILABLE` before it touches anything: creates, updates and deletes alike. For a tigrisfs mount on Linux the hint names the `s3://` URL the folder shows; elsewhere it names the form `s3://<bucket>/<prefix>`. As a last resort, a create that finds no hard links (`EPERM`, `ENOTSUP`) fails the same way.
 - **Delete** checks that no record refers to the target, reads the tokens of its sidecar and of the keys that point to it, then removes the JSON file with `delete`, conditional on the version token it read, and then the sidecar and those keys, each conditional on the token read before. A target that changed in between fails with `VERSION_CONFLICT`. If something refers to the target, it fails and lists the referring records.
 - Once the JSON file is gone, a create may reuse its path before the cleanup ends. What that create writes has new tokens, so the cleanup leaves it: a sidecar or key whose token changed is not the deleted record's.
 
@@ -235,14 +235,64 @@ The five calls map to S3 requests, and nothing is locked:
 - Every object is written with one `PutObject`, never multipart, so its ETag is the MD5 of its content.
 - The version token is the ETag and the `Last-Modified` time. The ETag alone would not name a write: the same bytes written again have the same ETag. A write reads its own `Last-Modified` with a `HEAD`, so the token it returns is the one a later `get` returns. `Last-Modified` has a resolution of one second: an object deleted and created again with the same bytes within the same second keeps its old token, and the cleanup of that delete could remove it. `kravis check` reports what that leaves behind. See `docs/ddd/decisions/ADR-002-s3-version-token.md`.
 - Tigris checks `If-Match` on a `DELETE` but ignores `If-Unmodified-Since`, so a delete compares the whole token with a `HEAD` first. That leaves a window of milliseconds between the `HEAD` and the `DELETE`, as on a local folder: an object written again with the same bytes in that window can still be deleted.
-- A failed condition (412) or a conflicting write (409) is never retried by the connector: the update loop rereads and reapplies, as on a folder. Server errors and throttling are retried by the AWS SDK; anything else that fails, such as the network, a 403 or a timeout, is `STORAGE_UNAVAILABLE`.
+- A failed condition (412) or a conflicting write (409) is never retried by the connector: the update loop rereads and reapplies, as on a folder. Server errors and throttling (429, 503 `SlowDown`) are retried by the AWS SDK with backoff. Anything else that fails, such as the network or a timeout, is `STORAGE_UNAVAILABLE`, retryable. Credentials the bucket refuses (401 or 403) are `STORAGE_UNAVAILABLE` with `retryable: false` and a hint about the credentials: waiting never fixes them.
 - `list` leaves out keys that end in `/`, the folder markers tigrisfs creates, and the temporary files of the local connector.
 - A read that scans records fetches them in parallel, up to `KRAVIS_S3_CONCURRENCY` at a time.
 
 ### Consistency
 
 - Tigris checks a condition against the latest version of the object as its bucket's location type allows. A Single-region or Multi-region bucket is strongly consistent everywhere. A Global or Dual-region bucket is strongly consistent only within one region, so writers in several regions need a Single-region or Multi-region bucket. This is a requirement: on a Global bucket, two writers served from different regions can both pass a condition and lose a change. Tigris reports the type: `GetBucketLocation` returns `global` for a Global bucket, and every write to one returns the `GLOBAL_BUCKET` warning. Reads do not check, since they cannot lose a change. A Dual-region bucket is not detected.
-- A tigrisfs mount of the bucket can be used to read the workspace (`grep`, `jq`, `diff`), never to write it: tigrisfs does not keep the conditions, and its cache may show what the API wrote up to a minute late. That delay loses no data.
+- A tigrisfs mount of the bucket can be used to read the workspace (`grep`, `jq`, `diff`), never to write it: tigrisfs does not keep the conditions, and Kravis refuses to write there. Reading through it while others write is safe: Kravis uploads each object whole with one `PutObject`, so a file reads as its old or its new content, never half of each. Its cache may show what the API wrote up to a minute late, and a read across many files is not a snapshot: a record and its sidecar or its key can come from different moments, as in a local folder. That loses no data. For a consistent view, run `kravis` on the `s3://` URL.
+
+### Using an S3 or Tigris bucket, step by step
+
+1. **Create the bucket.** On Tigris, make it Single-region (one region code, such as `fra`) or Multi-region (`eur`, `usa`), not Global, when writers can be in different regions (see Consistency). Kravis warns with `GLOBAL_BUCKET` on every write to a Global bucket.
+2. **Create a key** limited to the workspace's prefix. Kravis needs `GetObject` (it also covers `HeadObject`), `PutObject`, `DeleteObject`, `ListBucket` on the prefix and `GetBucketLocation`. In AWS's policy format, for the prefix `acme/` of `team-crm`:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       { "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+         "Resource": "arn:aws:s3:::team-crm/acme/*" },
+       { "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::team-crm",
+         "Condition": { "StringLike": { "s3:prefix": ["acme/*"] } } },
+       { "Effect": "Allow", "Action": "s3:GetBucketLocation", "Resource": "arn:aws:s3:::team-crm" }
+     ]
+   }
+   ```
+
+   Without `GetBucketLocation`, Kravis works and only skips the `GLOBAL_BUCKET` check.
+3. **Set the environment.** Credentials come from the AWS SDK's standard chain and never touch the workspace, the output or the `--verbose` log:
+
+   ```sh
+   export KRAVIS_WORKSPACE=s3://team-crm/acme
+   export AWS_ENDPOINT_URL_S3=https://t3.storage.dev   # or KRAVIS_S3_ENDPOINT
+   export AWS_REGION=auto
+   export AWS_ACCESS_KEY_ID=…  AWS_SECRET_ACCESS_KEY=…
+   ```
+
+   To keep the keys off the disk, either run Kravis under a secrets manager that injects them into that process only (`op run -- kravis …`, `doppler run -- kravis …`, `infisical run -- kravis …`), or give a profile a `credential_process`, a command that prints them, and set `AWS_PROFILE`:
+
+   ```ini
+   # ~/.aws/config, or the file in AWS_CONFIG_FILE
+   [profile kravis]
+   credential_process = /usr/local/bin/my-secrets aws-creds kravis
+   ```
+
+4. **Create the workspace** once: `kravis init --timezone Europe/Madrid --organization "Acme" --user ana`. Every machine then sets the same `KRAVIS_WORKSPACE` and stores its own actor with `kravis whoami --set <user>`. To move an existing folder instead, copy its files as they are under the prefix: the format is the same.
+5. **Check** with `kravis check` and `kravis task list --verbose`: the log's first line names the workspace, `root=s3://team-crm/acme`.
+6. **Read through a mount**, if you want one: mount the bucket with tigrisfs, read it with `grep` or `jq`, and keep every write on the `s3://` URL. A write through the mount fails with a hint that names the URL.
+
+When something fails:
+
+| What you see | What it means | What to do |
+|---|---|---|
+| `VERSION_CONFLICT`, exit 4, retryable | Other writers kept changing the record during 3 attempts | Run the same command again |
+| `STORAGE_UNAVAILABLE`, exit 5, retryable | The network, a timeout or the server failed | Check the endpoint and the network, then retry |
+| `STORAGE_UNAVAILABLE`, exit 5, not retryable, hint about credentials | The bucket refused the key (401 or 403) | Fix the credentials or the key's permissions |
+| `STORAGE_UNAVAILABLE`, exit 5, hint about a FUSE mount | A write to a mounted folder | Use the `s3://` URL from the hint |
+| `GLOBAL_BUCKET` warning | The write went to a Global bucket | Move the workspace to a Single-region or Multi-region bucket |
 
 ## Recovery
 

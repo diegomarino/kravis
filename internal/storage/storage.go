@@ -60,9 +60,15 @@ var (
 	ErrTokenMismatch = errors.New("version token does not match")
 	ErrNotFound      = errors.New("not found")
 	ErrUnavailable   = errors.New("storage unavailable")
-	// ErrNoHardLinks wraps ErrUnavailable when a folder refuses the hard
-	// link a local create needs, as a FUSE mount of a bucket does.
-	ErrNoHardLinks = errors.New("the folder does not support hard links")
+	// ErrMount: a write to a local folder that is a FUSE mount, such as
+	// tigrisfs, which keeps no condition. See MountError.
+	ErrMount = errors.New("the folder is a FUSE mount")
+	// ErrBucket marks every failure of the S3 connector, so the CLI can
+	// name the bucket, the endpoint and the credentials in its hint.
+	ErrBucket = errors.New("bucket request failed")
+	// ErrDenied: the bucket refused the credentials (401 or 403). Waiting
+	// never fixes it.
+	ErrDenied = errors.New("access denied")
 )
 
 // Store errors, on top of the connector's.

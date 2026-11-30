@@ -113,9 +113,19 @@ func toError(err error) *domain.Error {
 		return de
 	case errors.Is(err, storage.ErrNotFound):
 		return &domain.Error{Code: domain.CodeNotFound, Message: err.Error(), Cause: err}
-	case errors.Is(err, storage.ErrNoHardLinks):
+	case errors.Is(err, storage.ErrMount):
+		url := "s3://<bucket>/<prefix>"
+		if me := (*storage.MountError)(nil); errors.As(err, &me) && me.URL != "" {
+			url = me.URL
+		}
 		return &domain.Error{Code: domain.CodeStorageUnavailable, Message: err.Error(), Cause: err,
-			Hint: "this folder looks like a FUSE mount; use KRAVIS_WORKSPACE=s3://<bucket>/<prefix> to write"}
+			Hint: "this folder is a FUSE mount, which serves only to read; to write, use KRAVIS_WORKSPACE=" + url}
+	case errors.Is(err, storage.ErrDenied):
+		return &domain.Error{Code: domain.CodeStorageUnavailable, Message: err.Error(), Cause: err,
+			Hint: "the bucket refused the credentials: check AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY (or the profile), and that they may read and write the bucket and prefix of KRAVIS_WORKSPACE; retrying does not help"}
+	case errors.Is(err, storage.ErrUnavailable) && errors.Is(err, storage.ErrBucket):
+		return &domain.Error{Code: domain.CodeStorageUnavailable, Message: err.Error(), Cause: err,
+			Hint: "check the bucket in KRAVIS_WORKSPACE, the endpoint (KRAVIS_S3_ENDPOINT or AWS_ENDPOINT_URL_S3) and the network, then retry"}
 	case errors.Is(err, storage.ErrUnavailable):
 		return &domain.Error{Code: domain.CodeStorageUnavailable, Message: err.Error(), Cause: err,
 			Hint: "check that the workspace folder and the local configuration are readable and writable"}
@@ -136,7 +146,7 @@ func writeError(w io.Writer, err error) int {
 	}
 	body := errorBody{
 		Code: de.Code, Message: de.Message, Details: de.Details,
-		Retryable: slices.Contains(retryable, de.Code) && !errors.Is(de, domain.ErrNoWorkspace),
+		Retryable: slices.Contains(retryable, de.Code) && !errors.Is(de, domain.ErrNoWorkspace) && !errors.Is(de, storage.ErrDenied),
 		Hint:      de.Hint,
 	}
 	if body.Details == nil {

@@ -3,11 +3,14 @@ package main
 import (
 	"fmt"
 	"io/fs"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -372,5 +375,69 @@ func TestS3GlobalBucketWarns(t *testing.T) {
 				t.Errorf("task list warnings %v: a read does not check", got)
 			}
 		})
+	}
+}
+
+// An update of a workspace on a FUSE mount fails before it writes, and the
+// hint names the s3:// URL the mount shows.
+func TestWriteOnAFUSEMountProposesTheBucket(t *testing.T) {
+	e := newEnv(t)
+	e.mustInit()
+	id := data(t, e.ok("task", "create", "--assignee", userID, "--title", "Call Elena"))["id"].(string)
+	l := storage.NewLocal(e.Workspace)
+	l.Mount = &storage.MountError{URL: "s3://team-crm/acme"}
+	e.Connector = l
+	if got := data(t, e.ok("task", "get", id))["title"]; got != "Call Elena" {
+		t.Fatalf("a read on the mount: %v", got)
+	}
+	for _, args := range [][]string{
+		{"task", "update", id, "--title", "Call Elena today"},
+		{"task", "create", "--assignee", userID, "--title", "Another"},
+		{"task", "delete", id},
+	} {
+		eo := e.refused("STORAGE_UNAVAILABLE", 5, args...)
+		if hint, _ := eo["hint"].(string); !strings.Contains(hint, "KRAVIS_WORKSPACE=s3://team-crm/acme") {
+			t.Errorf("%v: hint %q", args, hint)
+		}
+	}
+}
+
+// Credentials the bucket refuses: the error says so, is not retryable, and
+// leaks neither key; a server error stays retryable.
+func TestS3RefusedCredentials(t *testing.T) {
+	e := newEnv(t)
+	var status atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/xml")
+		w.WriteHeader(int(status.Load()))
+		_, _ = w.Write([]byte("<Error><Code>InvalidAccessKeyId</Code><Message>The access key ID you provided does not exist in our records.</Message></Error>"))
+	}))
+	defer srv.Close()
+	const id, secret = "AKIAVERYPRIVATEID", "very-private-secret"
+	t.Setenv("AWS_ACCESS_KEY_ID", id)
+	t.Setenv("AWS_SECRET_ACCESS_KEY", secret)
+	t.Setenv("AWS_REGION", "auto")
+	t.Setenv("KRAVIS_WORKSPACE", "s3://bucket/ws")
+	t.Setenv("KRAVIS_S3_ENDPOINT", srv.URL)
+	t.Setenv("KRAVIS_S3_PATH_STYLE", "true")
+	for _, tc := range []struct {
+		status    int32
+		retryable bool
+		hint      string
+	}{{403, false, "AWS_ACCESS_KEY_ID"}, {401, false, "AWS_ACCESS_KEY_ID"}, {400, true, "KRAVIS_S3_ENDPOINT"}} {
+		status.Store(tc.status)
+		r := e.run("task", "list", "--verbose")
+		if strings.Contains(r.Stdout+r.Stderr, id) || strings.Contains(r.Stdout+r.Stderr, secret) {
+			t.Fatalf("%d: a credential leaked: %s", tc.status, r.Stderr)
+		}
+		var eo map[string]any
+		for line := range strings.Lines(r.Stderr) {
+			if strings.HasPrefix(line, `{"error"`) {
+				eo = decodeObject(t, line)["error"].(map[string]any)
+			}
+		}
+		if eo == nil || r.Code != 5 || eo["code"] != "STORAGE_UNAVAILABLE" || eo["retryable"] != tc.retryable || !strings.Contains(eo["hint"].(string), tc.hint) {
+			t.Errorf("%d: exit %d, %v", tc.status, r.Code, eo)
+		}
 	}
 }
