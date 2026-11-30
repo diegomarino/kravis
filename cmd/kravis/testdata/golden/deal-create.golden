@@ -29,6 +29,12 @@ exit: 2
 --- stderr
 {"error":{"code":"INVALID_VALUE","message":"a deal needs its holder's party role","details":{"allowed":["client","counterparty","advisor","lender","investor","buyer","seller"],"field":"holder_role"},"retryable":false,"hint":"give --holder-role <party role>: the part your holder plays in the deal"}}
 
+=== dunder: kravis deal create --party org_vance-refrigeration --holder-role advisor --tag recurring
+exit: 0
+--- stdout
+{"data":{"id":"dl_vance-refrigeration","live":true,"holder":"org_dunder-mifflin-scranton","stage":"prospect","category":"ongoing","holder_role":"advisor","parties":[{"party":"org_vance-refrigeration"}],"tags":["recurring"]},"outcome":"created"}
+--- stderr
+
 === dunder: kravis deal create --party pe_jim-halpert --role client --role buyer --holder-role advisor --name Jim's cold calls --stage engaged --description-file - --fields live
 stdin: "Jim wants a bigger book of business.\n"
 exit: 0

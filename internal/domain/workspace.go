@@ -49,6 +49,9 @@ type Catalogs struct {
 	Channels     []string            `json:"channels"`
 	PartyRoles   []string            `json:"party_roles"`
 	LostReasons  []string            `json:"lost_reasons"`
+	// Tags, when present, are the only tags work records may have; absent
+	// or null allows any tag.
+	Tags []string `json:"tags,omitempty"`
 }
 
 // Config is config.json: the timezone and the catalogs.
@@ -133,6 +136,11 @@ func (c Config) Validate() error {
 		seen[s.Name] = true
 		if !slices.Contains(statusCategories, s.Category) {
 			return fmt.Errorf("task status %q has category %q, not one of %v", s.Name, s.Category, statusCategories)
+		}
+	}
+	for i, t := range c.Catalogs.Tags {
+		if !slugID.MatchString(t) || slices.Contains(c.Catalogs.Tags[:i], t) {
+			return fmt.Errorf("tag %q is repeated or not lowercase words joined by hyphens", t)
 		}
 	}
 	if len(c.Catalogs.Pipelines[DefaultPipeline].Stages) == 0 {

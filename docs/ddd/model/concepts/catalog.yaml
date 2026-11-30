@@ -6,3 +6,4 @@ ownerDomain: domain:workspace
 name: Catalog
 purpose: A list of names that a workspace configures for itself, such as task
   statuses, party roles, purposes, lost reasons or channels.
+  The tag catalog is optional, and without it any tag is allowed.

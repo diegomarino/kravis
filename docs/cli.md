@@ -234,6 +234,14 @@ Behavior to note:
 - `delete` is `REFERENCED`, with the referrers, while any record refers to the target. A deal is referred to by its projects, tasks, interactions, notes and the related lists of tasks and projects; a project, by its tasks, interactions, notes and related lists; a person or an organization, also by deals (as a party), notes (as a subject) and related lists. A note is referred to by nothing.
 - The skill lists the outreach recipe (the interaction filters above) and the briefing recipe (a person's or organization's interactions, notes with `--related-to`, deals with `--party`, and what is due today); their text is in the skill, not here.
 
+### Tags
+
+- Tasks, projects, deals, interactions and notes have `tags`: free labels such as `recurring`, `one-off` or a topic. People, organizations and users have none, since every holder shares them.
+- A tag is lowercase letters and digits, words joined by hyphens. Kravis does not rewrite a tag: one in any other form, such as `Recurring`, ` one-off ` or `one_off`, is `INVALID_VALUE`, with the canonical form in the hint when there is an obvious one (`use recurring`). A record keeps its tags sorted without repeats.
+- `create` takes `--tag` (repeatable). A create that finds an existing record (a task by interaction and purpose, an interaction by reference) is `DEDUP_CONFLICT` when that record lacks a tag it was given. `update` takes `--add-tag` and `--remove-tag` (repeatable), applied to the version just read on every attempt, so two agents adding different tags at once keep both; or `--tags <a,b>` to replace the list, where `--tags ""` clears it. `--tags` with `--add-tag` or `--remove-tag` is `INVALID_VALUE`.
+- `list` takes `--tag` (repeatable: records with every one) and `--any-tag` (repeatable: records with at least one). They combine with the other filters and appear in `filters` as `tag` and `any_tag`.
+- `catalogs.tags` in `config.json` is optional. Absent or null, any tag is allowed. When present, a tag outside it is `INVALID_VALUE` on `create`, on `update` (`--add-tag`, `--tags`) and in a list filter; `--remove-tag` takes any value as given, so it still removes a tag the catalog dropped or a malformed one written by hand, and `check` reports a dropped tag as `VALUE_NOT_IN_CATALOG`. A repeated `task create` that finds its task returns it as `existing` even when the catalog has since dropped one of its tags, as with the other catalogs. `kravis schema` lists the catalog as the enumeration of `tags`.
+
 ## Search
 
 `kravis search <text>` is the one global text search. Lists have no `--match`; type-specific filters stay on each `list`.

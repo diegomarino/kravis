@@ -85,9 +85,11 @@ func (a *app) interactionCommand() *cobra.Command {
 	f.StringVar(&summaryFile, "summary-file", "", "a file with the summary, or - for stdin")
 	f.StringArrayVar(&in.Deals, "deal", nil, "a deal of your holder it belongs to (repeatable)")
 	f.StringArrayVar(&in.Projects, "project", nil, "a project of your holder it belongs to (repeatable)")
+	tagFlag(f, &in.Tags)
 	viewFlags(f, &cv)
 
 	var ch domain.InteractionChange
+	var tags []string
 	var channel, subject, direction, initiatedBy, updSummary string
 	var live, allHolders bool
 	var uv domain.ViewOptions
@@ -96,7 +98,7 @@ func (a *app) interactionCommand() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ch.Channel, ch.Subject = changed(cmd, "channel", channel), changed(cmd, "subject", subject)
 			ch.Direction, ch.InitiatedBy = changed(cmd, "direction", direction), changed(cmd, "initiated-by", initiatedBy)
-			ch.Live = changed(cmd, "live", live)
+			ch.Live, ch.Tags.Set = changed(cmd, "live", live), changed(cmd, "tags", tags)
 			return a.write(cmd, func(ws *domain.Workspace, actor string) (*domain.Result, error) {
 				if cmd.Flags().Changed("summary-file") {
 					text, err := summaryText(cmd, updSummary)
@@ -124,6 +126,7 @@ func (a *app) interactionCommand() *cobra.Command {
 	f.StringArrayVar(&ch.RemoveDeals, "remove-deal", nil, "unlink a deal (repeatable)")
 	f.StringArrayVar(&ch.Projects, "project", nil, "link a project of your holder (repeatable)")
 	f.StringArrayVar(&ch.RemoveProjects, "remove-project", nil, "unlink a project (repeatable)")
+	tagChangeFlags(f, &ch.Tags, &tags)
 	f.BoolVar(&allHolders, "all-holders", false, "accepted, and ignored: only your own holder's interactions can be changed")
 	viewFlags(f, &uv)
 
@@ -149,6 +152,7 @@ func (a *app) interactionCommand() *cobra.Command {
 	f.StringVar(&lf.Project, "project", "", "only those linked to this project")
 	f.StringVar(&lf.From, "from", "", "only from this date (in the workspace timezone) or instant")
 	f.StringVar(&lf.To, "to", "", "only up to this date (included, in the workspace timezone) or instant")
+	tagFilterFlags(f, &lo.Tags)
 	f.BoolVar(&listAll, "all-holders", false, "do not limit the list to the actor's holder")
 	listFlags(f, &lo)
 

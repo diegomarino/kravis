@@ -23,6 +23,7 @@ type Note struct {
 	Holder string `json:"holder" jsonschema:"description=the own organization the note is kept for"`
 	// Subjects are people, organizations, deals and projects, at least one.
 	Subjects storage.IDs `json:"subjects" jsonschema:"description=what the note is about: people and organizations and deals and projects; at least one"`
+	Tags     []string    `json:"tags,omitempty" jsonschema:"description=free tags: sorted and lowercase words joined by hyphens"`
 	Live     bool        `json:"live" jsonschema:"description=always true: a note that is no longer useful is deleted"`
 }
 
@@ -40,6 +41,7 @@ var notes = newKind(kind[Note, *Note]{
 	live:        func(n *Note) bool { return n.Live },
 	extraFields: []string{"text", "excerpt"},
 	rules:       noteRules,
+	tags:        func(n *Note) []string { return n.Tags },
 })
 
 // noteRules reports what is wrong inside a note record (INTERACTIONS-INV-10).
@@ -110,6 +112,7 @@ func (ws *Workspace) finishNote(opt ViewOptions, touched bool) func(*Result, err
 type NoteInput struct {
 	Subjects []string `json:"subjects" jsonschema:"minItems=1,description=people and organizations and deals and projects: deals and projects of your holder" jsonschema_extras:"x-cli=--subject (repeatable)"`
 	Text     string   `json:"text" jsonschema:"pattern=\\S" jsonschema_extras:"x-cli=--text-file"`
+	Tags     []string `json:"tags,omitempty" jsonschema:"description=free tags: lowercase words joined by hyphens" jsonschema_extras:"x-cli=--tag (repeatable)"`
 }
 
 // CreateNote creates a note of the actor's holder about one or more
@@ -134,11 +137,15 @@ func (ws *Workspace) CreateNote(actorID string, in NoteInput, opt ViewOptions) (
 	if err != nil {
 		return nil, err
 	}
+	tags, err := ws.checkTags(actor.Holder, "tag", in.Tags)
+	if err != nil {
+		return nil, err
+	}
 	tid, err := typeid.WithPrefix(strings.TrimSuffix(notes.Prefix, "_"))
 	if err != nil {
 		return nil, err
 	}
-	rec := &Note{Holder: actor.Holder, Subjects: subjects, Live: true}
+	rec := &Note{Holder: actor.Holder, Subjects: subjects, Tags: tags, Live: true}
 	rec.ID, rec.Text = tid.String(), &in.Text
 	if problems := notes.problems(rec); len(problems) > 0 {
 		return nil, newError(CodeInvalidValue, "", "the note would be invalid: %s", problems[0])
@@ -146,7 +153,7 @@ func (ws *Workspace) CreateNote(actorID string, in NoteInput, opt ViewOptions) (
 	if _, _, err := storage.Create(ws.Store, rec, actorID, notes.Path, notes.keys); err != nil {
 		return nil, err
 	}
-	return ws.finishNote(opt, true)(notes.result(OutcomeCreated, rec, []string{"text"}, opt))
+	return ws.finishNote(opt, true)(notes.result(OutcomeCreated, rec, touchedIf("text", true, "tags", len(tags) > 0), opt))
 }
 
 // NoteChange is what note update takes; nil leaves the text as it is.
@@ -154,6 +161,7 @@ type NoteChange struct {
 	Text           *string
 	Subjects       []string
 	RemoveSubjects []string
+	Tags           TagChange
 }
 
 // UpdateNote changes the text and the subjects of a note of the actor's
@@ -181,7 +189,12 @@ func (ws *Workspace) UpdateNote(actorID, id string, ch NoteChange, opt ViewOptio
 	if err != nil {
 		return nil, err
 	}
+	tags, err := ws.checkTagChange(actor.Holder, ch.Tags)
+	if err != nil {
+		return nil, err
+	}
 	rec, changed, err := notes.updateIn(ws, actor.Holder, actorID, id, func(n *Note) error {
+		n.Tags = tags.apply(n.Tags)
 		n.Subjects = slices.DeleteFunc(sortedIDs(slices.Concat(n.Subjects, add)), func(s string) bool { return slices.Contains(drop, s) })
 		if len(n.Subjects) == 0 {
 			return invalidValue("remove-subject", "a note keeps at least one subject: add another with --subject, or delete the note",
@@ -201,7 +214,7 @@ func (ws *Workspace) UpdateNote(actorID, id string, ch NoteChange, opt ViewOptio
 	if err != nil {
 		return nil, err
 	}
-	touched := touchedIf("subjects", len(add)+len(drop) > 0, "text", ch.Text != nil)
+	touched := touchedIf("subjects", len(add)+len(drop) > 0, "text", ch.Text != nil, "tags", tags.given())
 	return ws.finishNote(opt, changed && ch.Text != nil)(notes.result(outcome(changed), rec, touched, opt))
 }
 

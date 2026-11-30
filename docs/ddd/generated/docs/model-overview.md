@@ -158,6 +158,7 @@ Keep the workspace's records, catalogs and holder partition consistent, and expo
 - `concept:category` - Category
 - `concept:holder` - Holder
 - `concept:live` - Live
+- `concept:tag` - Tag
 - `concept:workspace` - Workspace
 
 #### Interfaces
@@ -184,6 +185,9 @@ Keep the workspace's records, catalogs and holder partition consistent, and expo
 - `WORKSPACE-AC-16` - Every list keeps, with --updated-by or --created-by, each repeatable with OR between its users, only the records whose last author, or whose creator, is one of those users; updated_by names only the last author, not every one.
 - `WORKSPACE-AC-17` - Listing the changes since an instant returns one row per record of any type, live or not, whose updated_at is at or after it, as the record is now (type, ID, version, updated_at, updated_by and title or name), oldest update first, limited to the actor's holder and the shared records unless --all-holders, and narrowed by --by and --type.
 - `WORKSPACE-AC-18` - An instant that is none of the accepted forms is refused with INVALID_VALUE, naming the flag, with a hint that shows the RFC 3339, date and relative forms.
+- `WORKSPACE-AC-23` - Two agents that add different tags to the same record at the same time both keep their tag: tags are added and removed on the version just read.
+- `WORKSPACE-AC-24` - A list filtered by several tags shows only the records that have all of them; a filter by any of several tags shows those with at least one.
+- `WORKSPACE-AC-25` - With a tag catalog, a tag outside it is refused with INVALID_VALUE on a create, an update and a list filter.
 - `WORKSPACE-INV-01` - Every work record (deal, project, task, interaction, note) has exactly one holder, which is an own organization.
 - `WORKSPACE-INV-02` - A work record takes its holder from its actor when it is created, and that holder matches the holder of every record it is structurally linked to.
 - `WORKSPACE-INV-03` - A record's holder never changes.
@@ -197,6 +201,7 @@ Keep the workspace's records, catalogs and holder partition consistent, and expo
 - `WORKSPACE-INV-11` - A record can be deleted only when no other record refers to it.
 - `WORKSPACE-INV-12` - Reads made with a declared actor are limited to the actor's holder, and the response states that limit.
 - `WORKSPACE-INV-13` - Every record has a live flag. Lists show only live records by default, and the others are included on request.
+- `WORKSPACE-INV-15` - A tag is lowercase letters and digits, words joined by hyphens; a record keeps its tags sorted without repeats. A tag given in any other form is refused, not rewritten, with a hint that shows the canonical form when there is an obvious one. When the workspace has a tag catalog, every new tag and every tag filter is in it. A repeated create that finds its record is a DEDUP_CONFLICT when the record lacks a tag it was given.
 
 ## Use Cases
 

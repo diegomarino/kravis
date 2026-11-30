@@ -32,9 +32,10 @@ type Deal struct {
 	Category   string `json:"category" jsonschema:"description=the stage's category: ongoing or won or lost"`
 	HolderRole string `json:"holder_role" jsonschema:"description=the party role your holder plays in the deal"`
 	// LostReason is set only in the lost category.
-	LostReason string  `json:"lost_reason,omitempty" jsonschema:"description=why the deal was lost: only in the lost category"`
-	Parties    []Party `json:"parties,omitempty" jsonschema:"description=the people and organizations that take part: each once with its party roles"`
-	Live       bool    `json:"live" jsonschema:"description=true while the stage's category is ongoing"`
+	LostReason string   `json:"lost_reason,omitempty" jsonschema:"description=why the deal was lost: only in the lost category"`
+	Parties    []Party  `json:"parties,omitempty" jsonschema:"description=the people and organizations that take part: each once with its party roles"`
+	Tags       []string `json:"tags,omitempty" jsonschema:"description=free tags: sorted and lowercase words joined by hyphens"`
+	Live       bool     `json:"live" jsonschema:"description=true while the stage's category is ongoing"`
 }
 
 // Party is a person or organization of a deal, with its party roles.
@@ -53,6 +54,7 @@ var deals = newKind(kind[Deal, *Deal]{
 	live:        func(d *Deal) bool { return d.Live },
 	extraFields: []string{"description"},
 	rules:       dealRules,
+	tags:        func(d *Deal) []string { return d.Tags },
 })
 
 // dealRules reports what is wrong inside a deal record, whatever else
@@ -197,6 +199,7 @@ type DealInput struct {
 	HolderRole  string   `json:"holder_role" jsonschema:"description=the holder's own party role: no default" jsonschema_extras:"x-cli=--holder-role"`
 	Name        string   `json:"name,omitempty" jsonschema_extras:"x-cli=--name"`
 	Stage       string   `json:"stage,omitempty" jsonschema:"description=a stage of the pipeline that is not lost: the first one when omitted" jsonschema_extras:"x-cli=--stage"` // "" is the first stage of the pipeline
+	Tags        []string `json:"tags,omitempty" jsonschema:"description=free tags: lowercase words joined by hyphens" jsonschema_extras:"x-cli=--tag (repeatable)"`
 	Description string   `json:"description,omitempty" jsonschema_extras:"x-cli=--description-file"`
 }
 
@@ -245,13 +248,16 @@ func (ws *Workspace) CreateDeal(actorID string, in DealInput, opt ViewOptions) (
 			"a deal cannot be created in the lost stage %q: losing it takes a lost reason", rec.Stage).with("value", rec.Stage)
 	}
 	rec.Live = rec.Category == stageOngoing
+	if rec.Tags, err = ws.checkTags(holder, "tag", in.Tags); err != nil {
+		return nil, err
+	}
 	if in.Description != "" {
 		rec.Text = &in.Description
 	}
 	if _, _, err := deals.create(ws, actorID, rec, strings.TrimPrefix(strings.TrimPrefix(party, "pe_"), "org_")); err != nil {
 		return nil, err
 	}
-	touched := touchedIf("parties", true, "description", in.Description != "")
+	touched := touchedIf("parties", true, "tags", len(rec.Tags) > 0, "description", in.Description != "")
 	return ws.finishTask(opt, in.Description != "")(deals.result(OutcomeCreated, rec, touched, opt))
 }
 
@@ -261,6 +267,7 @@ type DealChange struct {
 	Name        *string // "" clears it
 	HolderRole  *string
 	Description *string // "" clears it
+	Tags        TagChange
 }
 
 // freshDeal refuses a deal that holds a value its catalogs no longer have
@@ -318,11 +325,16 @@ func (ws *Workspace) UpdateDeal(actorID, id string, ch DealChange, opt ViewOptio
 			return nil, err
 		}
 	}
-	touched := touchedIf("name", ch.Name != nil, "holder_role", ch.HolderRole != nil, "description", ch.Description != nil)
+	tags, err := ws.checkTagChange(actor.Holder, ch.Tags)
+	if err != nil {
+		return nil, err
+	}
+	touched := touchedIf("name", ch.Name != nil, "holder_role", ch.HolderRole != nil, "description", ch.Description != nil, "tags", tags.given())
 	rec, changed, err := deals.updateIn(ws, actor.Holder, actorID, id, func(d *Deal) error {
 		if err := ws.freshDeal(d, ch.HolderRole != nil); err != nil {
 			return err
 		}
+		d.Tags = tags.apply(d.Tags)
 		if ch.Name != nil {
 			d.Name = strings.TrimSpace(*ch.Name)
 		}

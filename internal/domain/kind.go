@@ -78,6 +78,9 @@ type kind[T any, P interface {
 	rules func(P) []string
 	// extraFields are names --fields accepts besides the record's own.
 	extraFields []string
+	// tags, when set, gives a work record's tags: lists filter by them and
+	// check judges them against the tag catalog.
+	tags func(P) []string
 }
 
 // problems reports what is wrong with a record: its ID, then its fields.
@@ -85,6 +88,9 @@ func (k *kind[T, P]) problems(rec P) []string {
 	var out []string
 	if id := rec.Meta().ID; !k.validID(id) {
 		out = append(out, fmt.Sprintf("%q is not a %s ID (%s<slug>)", id, k.Name, k.Prefix))
+	}
+	if k.tags != nil {
+		out = append(out, tagRules(k.tags(rec))...)
 	}
 	return append(out, k.rules(rec)...)
 }
@@ -173,6 +179,10 @@ func applied(pairs ...any) map[string]any {
 			}
 		case bool:
 			if !v {
+				continue
+			}
+		case []string:
+			if len(v) == 0 {
 				continue
 			}
 		}
@@ -475,6 +485,8 @@ type ListOptions struct {
 	View ViewOptions
 	// Changed limits the list by when and by whom records changed.
 	Changed ChangeFilter
+	// Tags narrows a list of work records by their tags.
+	Tags TagFilter
 }
 
 // DefaultLimit is how many records a list returns when no limit is given.
@@ -578,7 +590,11 @@ func (k *kind[T, P]) list(ws *Workspace, holder string, opt ListOptions, keep fu
 	if err != nil {
 		return nil, err
 	}
-	shown := applied("holder", holder, "live", !opt.All)
+	tags, err := ws.checkTagFilter(holder, opt.Tags)
+	if err != nil {
+		return nil, err
+	}
+	shown := applied("holder", holder, "live", !opt.All, "tag", tags.All, "any_tag", tags.Any)
 	maps.Copy(shown, filters)
 	maps.Copy(shown, given)
 	raw, _ := json.Marshal(shown) // map keys are sorted
@@ -593,7 +609,8 @@ func (k *kind[T, P]) list(ws *Workspace, holder string, opt ListOptions, keep fu
 		return nil, err
 	}
 	rows = slices.DeleteFunc(rows, func(r row[P]) bool {
-		return (!opt.All && !k.live(r.rec)) || (holder != "" && k.holder != nil && k.holder(r.rec) != holder) || (keep != nil && !keep(r.rec)) || !changed(r.rec.Meta())
+		return (!opt.All && !k.live(r.rec)) || (holder != "" && k.holder != nil && k.holder(r.rec) != holder) || (keep != nil && !keep(r.rec)) || !changed(r.rec.Meta()) ||
+			(k.tags != nil && !tags.match(k.tags(r.rec)))
 	})
 	slices.SortFunc(rows, k.cmp)
 	res := &ListResult{Data: []View{}, Total: len(rows), Filters: shown}
@@ -674,6 +691,10 @@ func (k *kind[T, P]) audit(st *storage.Store, add addFinding) error {
 		return err
 	}
 	byID := map[string]P{}
+	var cfg *Config
+	if k.tags != nil {
+		cfg = configForCheck(st)
+	}
 	for _, o := range objs {
 		p, data, err := o.Path, o.Data, o.Err
 		rec := P(new(T))
@@ -694,6 +715,17 @@ func (k *kind[T, P]) audit(st *storage.Store, add addFinding) error {
 		id := rec.Meta().ID
 		for _, problem := range slices.Concat(metaProblems(rec.Meta()), k.problems(rec)) {
 			add(FindingInvalidRecord, p, "%s", problem)
+		}
+		if cfg != nil && k.holder != nil {
+			holder := k.holder(rec)
+			if allowed := cfg.forHolder(holder).Catalogs.Tags; allowed != nil {
+				for _, t := range k.tags(rec) {
+					if !slices.Contains(allowed, t) {
+						add(FindingValueNotInCatalog, p, "the tag %q is not in the tag catalog for holder %s; remove it with --remove-tag or add it to catalogs.tags",
+							t, holder)
+					}
+				}
+			}
 		}
 		if id != "" && k.Path(id) != p {
 			add(FindingInvalidRecord, p, "the ID %q does not match the file name", id)

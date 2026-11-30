@@ -42,6 +42,12 @@ exit: 2
 --- stderr
 {"error":{"code":"HOLDER_MISMATCH","message":"dl_dwight-schrute belongs to org_schrute-farms, not to org_dunder-mifflin-scranton","details":{"field":"deal"},"retryable":false,"hint":"link only records of your own holder"}}
 
+=== dunder: kravis interaction create --channel call --occurred-at 2026-11-23T09:00:00Z --subject Tagged call --participant pe_jim-halpert --tag one-off
+exit: 0
+--- stdout
+{"data":{"id":"it_2026-11-23-tagged-call","subject":"Tagged call","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-23T09:00:00Z","channel":"call","direction":"outbound","participants":["org_michael-scott-paper-company","pe_jim-halpert"],"tags":["one-off"]},"outcome":"created"}
+--- stderr
+
 === dunder: kravis interaction create --channel call --occurred-at 2026-11-23T16:00:00Z --subject Call with Bob Vance --participant pe_bob-vance --direction outbound --initiated-by us_pam --fields live
 stdin: "Bob wants a quote.\n"
 exit: 0

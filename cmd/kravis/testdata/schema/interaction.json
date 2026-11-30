@@ -79,6 +79,15 @@
         "type": "array",
         "description": "projects of your holder it belongs to",
         "x-cli": "--project (repeatable)"
+      },
+      "tags": {
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "type": "array",
+        "description": "free tags: lowercase words joined by hyphens",
+        "x-cli": "--tag (repeatable)"
       }
     },
     "additionalProperties": false,

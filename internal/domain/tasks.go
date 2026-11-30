@@ -51,6 +51,7 @@ type Task struct {
 	Deal    string `json:"deal,omitempty" jsonschema:"description=its parent deal when the task is not in a project"`
 	// Related are people, organizations, deals and projects (WORK-INV-08).
 	Related storage.IDs `json:"related,omitempty" jsonschema:"description=related people and organizations and deals and projects"`
+	Tags    []string    `json:"tags,omitempty" jsonschema:"description=free tags: sorted and lowercase words joined by hyphens"`
 }
 
 const dateLayout = "2006-01-02"
@@ -89,6 +90,7 @@ var tasks = newKind(kind[Task, *Task]{
 	extraFields: []string{"description"},
 	keys:        taskKeys,
 	rules:       taskRules,
+	tags:        func(t *Task) []string { return t.Tags },
 })
 
 // taskKeys are the record's natural keys: its origin, when it has one.
@@ -272,6 +274,7 @@ type TaskInput struct {
 	Project     string   `json:"project,omitempty" jsonschema:"pattern=^pr_.+,description=the parent project of your holder: not with deal" jsonschema_extras:"x-cli=--project"`
 	Deal        string   `json:"deal,omitempty" jsonschema:"pattern=^dl_.+,description=the parent deal of your holder: not with project" jsonschema_extras:"x-cli=--deal"`
 	Related     []string `json:"related,omitempty" jsonschema:"description=people and organizations and deals and projects: deals and projects of your holder" jsonschema_extras:"x-cli=--related (repeatable)"`
+	Tags        []string `json:"tags,omitempty" jsonschema:"description=free tags: lowercase words joined by hyphens" jsonschema_extras:"x-cli=--tag (repeatable)"`
 	Description string   `json:"description,omitempty" jsonschema_extras:"x-cli=--description-file"`
 }
 
@@ -310,6 +313,11 @@ func (ws *Workspace) CreateTask(actorID string, in TaskInput, opt ViewOptions) (
 		}
 		givenRelated = append(givenRelated, id)
 	}
+	// The tag catalog is judged after the repeat check below, as the other
+	// catalogs are; only the form is judged now.
+	if rec.Tags, err = tagForms("tag", in.Tags); err != nil {
+		return nil, err
+	}
 	if rec.Project != "" && rec.Deal != "" {
 		return nil, invalidValue("project", "a task has one parent: give --project or --deal, not both",
 			"a task has at most one parent, a project or a deal")
@@ -342,6 +350,9 @@ func (ws *Workspace) CreateTask(actorID string, in TaskInput, opt ViewOptions) (
 		return nil, err
 	}
 	if rec.Related, err = ws.checkRelated(holder, "related", in.Related); err != nil {
+		return nil, err
+	}
+	if err := ws.inTagCatalog(holder, "tag", rec.Tags); err != nil {
 		return nil, err
 	}
 	if rec.Category, err = ws.checkStatus(holder, initialStatus, false); err != nil {
@@ -386,7 +397,7 @@ func (ws *Workspace) CreateTask(actorID string, in TaskInput, opt ViewOptions) (
 		return ws.existingTask(ex, opt)
 	}
 	touched := touchedIf("from", rec.From != "", "purpose", rec.Purpose != "", "description", in.Description != "",
-		"project", rec.Project != "", "deal", rec.Deal != "", "related", len(rec.Related) > 0)
+		"project", rec.Project != "", "deal", rec.Deal != "", "related", len(rec.Related) > 0, "tags", len(rec.Tags) > 0)
 	return ws.finishTask(opt, in.Description != "")(tasks.result(OutcomeCreated, rec, touched, opt))
 }
 
@@ -488,6 +499,9 @@ func sameTask(ex, rec *Task, project, deal string, related []string) error {
 	for _, r := range related {
 		clashes = append(clashes, clashing("related", !slices.Contains(ex.Related, r), r, "%s is not related to %s", ex.ID, r))
 	}
+	for _, tag := range rec.Tags {
+		clashes = append(clashes, clashing("tag", !slices.Contains(ex.Tags, tag), tag, "%s does not have the tag %s", ex.ID, tag))
+	}
 	return sameData("task", ex.ID, append(clashes,
 		clashing("project", project != "" && ex.Project != project, project, "%s is in the project %q, not %q", ex.ID, ex.Project, project),
 		clashing("deal", deal != "" && ex.Deal != deal, deal, "%s is in the deal %q, not %q", ex.ID, ex.Deal, deal),
@@ -509,6 +523,7 @@ type TaskChange struct {
 	Status        *string
 	Related       []string
 	RemoveRelated []string
+	Tags          TagChange
 }
 
 // UpdateTask changes a task of the actor's holder; another holder's is
@@ -544,8 +559,12 @@ func (ws *Workspace) UpdateTask(actorID, id string, ch TaskChange, opt ViewOptio
 	if err != nil {
 		return nil, err
 	}
+	tags, err := ws.checkTagChange(actor.Holder, ch.Tags)
+	if err != nil {
+		return nil, err
+	}
 	touched := touchedIf("title", ch.Title != nil, "assignee", ch.Assignee != nil, "agent", ch.Agent != nil,
-		"due", ch.Due != nil, "description", ch.Description != nil, "related", len(addRelated)+len(dropRelated) > 0)
+		"due", ch.Due != nil, "description", ch.Description != nil, "related", len(addRelated)+len(dropRelated) > 0, "tags", tags.given())
 	rec, changed, err := tasks.updateIn(ws, actor.Holder, actorID, id, func(r *Task) error {
 		cat, err := ws.checkStatus(r.Holder, r.Status, true)
 		if err != nil {
@@ -569,6 +588,7 @@ func (ws *Workspace) UpdateTask(actorID, id string, ch TaskChange, opt ViewOptio
 			r.Due = due
 		}
 		r.Related = slices.DeleteFunc(sortedIDs(slices.Concat(r.Related, addRelated)), func(x string) bool { return slices.Contains(dropRelated, x) })
+		r.Tags = tags.apply(r.Tags)
 		reopened := r.Live && !wasLive
 		if reopened && r.Project != "" {
 			p, err := loadLinked(ws, "project", projects, r.Project)

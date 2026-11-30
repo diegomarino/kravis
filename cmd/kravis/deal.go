@@ -51,9 +51,11 @@ func (a *app) dealCommand() *cobra.Command {
 	f.StringVar(&in.Name, "name", "", "a name for the deal")
 	f.StringVar(&in.Stage, "stage", "", "the first stage (default: the pipeline's first); not a lost one")
 	f.StringVar(&descriptionFile, "description-file", "", "a file with the description, or - for stdin")
+	tagFlag(f, &in.Tags)
 	viewFlags(f, &cv)
 
 	var ch domain.DealChange
+	var tags []string
 	var name, holderRole, stage, updDescription string
 	var allHolders bool
 	var uv domain.ViewOptions
@@ -67,6 +69,7 @@ func (a *app) dealCommand() *cobra.Command {
 					Details: map[string]any{"field": "stage"}}
 			}
 			ch.Name, ch.HolderRole = changed(cmd, "name", name), changed(cmd, "holder-role", holderRole)
+			ch.Tags.Set = changed(cmd, "tags", tags)
 			return a.write(cmd, func(ws *domain.Workspace, actor string) (*domain.Result, error) {
 				if cmd.Flags().Changed("description-file") {
 					text, err := fileText(cmd, "description-file", updDescription)
@@ -85,6 +88,7 @@ func (a *app) dealCommand() *cobra.Command {
 	f.StringVar(&updDescription, "description-file", "", `a file with the new description, - for stdin, or "" to clear it`)
 	f.StringVar(&stage, "stage", "", "refused: the stage changes only with kravis deal stage")
 	_ = f.MarkHidden("stage")
+	tagChangeFlags(f, &ch.Tags, &tags)
 	f.BoolVar(&allHolders, "all-holders", false, "accepted, and ignored: only your own holder's deals can be changed")
 	viewFlags(f, &uv)
 
@@ -120,6 +124,7 @@ func (a *app) dealCommand() *cobra.Command {
 	f.StringVar(&lf.Party, "party", "", "only deals with this party")
 	f.StringVar(&lf.Stage, "stage", "", "only deals in this stage")
 	f.StringVar(&lf.Category, "category", "", "only deals in this stage category: ongoing, won or lost")
+	tagFilterFlags(f, &lo.Tags)
 	f.BoolVar(&listAll, "all-holders", false, "do not limit the list to the actor's holder")
 	listFlags(f, &lo)
 

@@ -90,6 +90,17 @@ func For(name string, cfg domain.Config) (*jsonschema.Schema, error) {
 		items(s, "roles", &jsonschema.Schema{Type: "string", Enum: anys(cat.PartyRoles)})
 	}
 
+	// Work records take tags: any slug, or only those of the tag catalog when it is set.
+	if p, ok := s.Properties.Get("tags"); ok {
+		p.Items = &jsonschema.Schema{Type: "string", Pattern: domain.TagPattern}
+		if cat.Tags != nil {
+			p.Items.Enum = anys(cat.Tags)
+			if len(cat.Tags) == 0 {
+				p.Items.Not = &jsonschema.Schema{} // an empty catalog allows no tag
+			}
+		}
+	}
+
 	ext := map[string]any{
 		"type":     name,
 		"list":     map[string]any{"order": typ.Order, "compact": typ.Compact, "default_limit": domain.DefaultLimit},

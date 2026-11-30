@@ -163,6 +163,12 @@ var corpus = map[string][]inputCase{
 		{"with a purpose of the catalog", `{"title":"Ping Elena","assignee":"us_ana-acme","purpose":"ping"}`, true},
 		{"with the assignee's agent", `{"title":"Draft the reply","assignee":"us_ana-acme","agent":"us_mail-acme"}`, true},
 		{"with a description", `{"title":"Read the contract","assignee":"us_ana-acme","description":"Pages 3 to 9."}`, true},
+		{"with tags", `{"title":"Tagged","assignee":"us_ana-acme","tags":["one-off","recurring"]}`, true},
+		{"a tag in capitals", `{"title":"Bad tag","assignee":"us_ana-acme","tags":["Recurring"]}`, false},
+		{"a tag with spaces around it", `{"title":"Bad tag","assignee":"us_ana-acme","tags":[" recurring "]}`, false},
+		{"a tag with a space", `{"title":"Bad tag","assignee":"us_ana-acme","tags":["one off"]}`, false},
+		{"a tag with an underscore", `{"title":"Bad tag","assignee":"us_ana-acme","tags":["one_off"]}`, false},
+		{"a tag with an accent", `{"title":"Bad tag","assignee":"us_ana-acme","tags":["café"]}`, false},
 		{"no title", `{"assignee":"us_ana-acme"}`, false},
 		{"no assignee", `{"title":"Orphan"}`, false},
 		{"a blank title", `{"title":"   ","assignee":"us_ana-acme"}`, false},
@@ -281,6 +287,7 @@ var corpus = map[string][]inputCase{
 var flagOf = map[string]string{
 	"participants": "participant", "deals": "deal", "projects": "project", "refs": "ref", "emails": "email", "domains": "domain",
 	"summary": "summary-file", "description": "description-file", "roles": "role", "subjects": "subject", "text": "text-file",
+	"tags": "tag",
 }
 
 // cliArgs turns an input document into the arguments of its create command

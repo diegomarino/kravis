@@ -19,6 +19,13 @@ exit: 2
 --- stderr
 {"error":{"code":"HOLDER_MISMATCH","message":"dl_dwight-schrute belongs to org_schrute-farms, not to org_dunder-mifflin-scranton","details":{"field":"subject"},"retryable":false,"hint":"link only records of your own holder"}}
 
+=== dunder: kravis note create --subject pe_jim-halpert --tag recurring --text-file -
+stdin: "Jim waters the plant.\n"
+exit: 0
+--- stdout
+{"data":{"id":"nt_<id>","live":true,"holder":"org_dunder-mifflin-scranton","subjects":["pe_jim-halpert"],"excerpt":"Jim waters the plant.","created_at":"2026-11-24T09:30:00Z","tags":["recurring"],"text":"Jim waters the plant."},"outcome":"created"}
+--- stderr
+
 === dunder: kravis note create --subject pe_jim-halpert --subject org_vance-refrigeration --text-file - --fields live
 stdin: "Jim and Bob should meet.\n"
 exit: 0

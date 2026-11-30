@@ -1,0 +1,9 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-AC-24
+model: model:kravis
+ownerDomain: domain:workspace
+classification: acceptance-criterion
+statement: A list filtered by several tags shows only the records that have all
+  of them; a filter by any of several tags shows those with at least one.
+status: active

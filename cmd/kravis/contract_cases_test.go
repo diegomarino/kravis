@@ -206,6 +206,7 @@ func contractCases() []contractCase {
 	add(dealCases()...)
 	add(projectCases()...)
 	add(noteCases()...)
+	add(tagCases()...)
 	add(listCases()...)
 	add(widenedCases(cs)...)
 	return cs
@@ -504,4 +505,35 @@ func widenedCases(cs []contractCase) []contractCase {
 		}
 	}
 	return out
+}
+
+// tagCases are the tag flags of the work records.
+func tagCases() []contractCase {
+	return []contractCase{
+		write("created", "task", "create", "--title", "Water the plant", "--assignee", "us_pam", "--tag", "recurring", "--tag", "office"),
+		fail("INVALID_VALUE", "task", "create", "--title", "Capital tag", "--assignee", "us_pam", "--tag", "Recurring"),
+		fail("INVALID_VALUE", "task", "create", "--title", "Bad tag", "--assignee", "us_pam", "--tag", "one off"),
+		write("updated", "task", "update", "{task}", "--add-tag", "recurring", "--add-tag", "office", "--remove-tag", "office"),
+		write("updated", "task", "update", "{task}", "--tags", "one-off,office"),
+		write("unchanged", "task", "update", "{task}", "--tags", ""),
+		fail("INVALID_VALUE", "task", "update", "{task}", "--tags", "one-off", "--add-tag", "office"),
+		read("task", "list", "--tag", "recurring", "--any-tag", "office", "--any-tag", "one-off"),
+		write("created", "interaction", "create", "--channel", "call", "--occurred-at", "2026-11-23T09:00:00Z",
+			"--subject", "Tagged call", "--participant", "pe_jim-halpert", "--tag", "one-off"),
+		write("updated", "interaction", "update", pitch, "--add-tag", "recurring", "--remove-tag", "one-off"),
+		write("updated", "interaction", "update", pitch, "--tags", "recurring"),
+		read("interaction", "list", "--tag", "recurring", "--any-tag", "one-off"),
+		write("created", "deal", "create", "--party", "org_vance-refrigeration", "--holder-role", "advisor", "--tag", "recurring"),
+		write("updated", "deal", "update", msDeal, "--add-tag", "recurring", "--remove-tag", "one-off"),
+		write("updated", "deal", "update", msDeal, "--tags", "one-off"),
+		read("deal", "list", "--tag", "recurring", "--any-tag", "one-off"),
+		write("created", "project", "create", "--name", "Plant care", "--tag", "recurring"),
+		write("updated", "project", "update", "pr_paper-stock-audit", "--add-tag", "recurring", "--remove-tag", "one-off"),
+		write("updated", "project", "update", "pr_paper-stock-audit", "--tags", "one-off"),
+		read("project", "list", "--tag", "recurring", "--any-tag", "one-off"),
+		write("created", "note", "create", "--subject", "pe_jim-halpert", "--tag", "recurring", "--text-file", "-").in("Jim waters the plant.\n"),
+		write("updated", "note", "update", "{note}", "--add-tag", "recurring", "--remove-tag", "one-off"),
+		write("updated", "note", "update", "{note}", "--tags", "one-off"),
+		read("note", "list", "--tag", "recurring", "--any-tag", "one-off"),
+	}
 }

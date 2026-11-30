@@ -17,6 +17,12 @@ exit: 2
 --- stderr
 {"error":{"code":"HOLDER_MISMATCH","message":"dl_dwight-schrute belongs to org_schrute-farms, not to org_dunder-mifflin-scranton","details":{"field":"related"},"retryable":false,"hint":"link only records of your own holder"}}
 
+=== dunder: kravis project create --name Plant care --tag recurring
+exit: 0
+--- stdout
+{"data":{"id":"pr_plant-care","name":"Plant care","live":true,"holder":"org_dunder-mifflin-scranton","tags":["recurring"]},"outcome":"created"}
+--- stderr
+
 === dunder: kravis project create --name Fire drill --deal dl_michael-scott-paper-company --related pe_dwight-schrute --description-file - --fields live
 stdin: "Dwight runs it.\n"
 exit: 0
