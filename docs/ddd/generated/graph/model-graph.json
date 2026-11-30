@@ -100,7 +100,7 @@
       "kind": "Concept",
       "name": "Event",
       "ownershipKind": null,
-      "purpose": "An immutable entry of the change log: who wrote which record, when, with which operation, from which version to which, and the names of the fields that changed, never their values.",
+      "purpose": "An immutable entry of the change log: who wrote which record, when, with which operation, from which version to which, and the names of the fields that changed, never their values. A repair event records no write: it closes a gap in a record's chain that check reports.",
       "model": "model:kravis",
       "ownerDomain": "domain:workspace"
     },
@@ -1482,6 +1482,15 @@
       "ownerDomain": "domain:workspace"
     },
     {
+      "id": "WORKSPACE-AC-26",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "kravis log repair closes the gaps check reports in one record's chain, also once the record is deleted: after an event is lost, it writes one repair event per gap, and check then returns no finding.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
       "id": "WORKSPACE-INV-01",
       "kind": "Guarantee",
       "name": null,
@@ -1679,6 +1688,16 @@
       "id": "edge:establishes|use-case:audit-changes|WORKSPACE-AC-22",
       "from": "use-case:audit-changes",
       "to": "WORKSPACE-AC-22",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:audit-changes",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:establishes|use-case:audit-changes|WORKSPACE-AC-26",
+      "from": "use-case:audit-changes",
+      "to": "WORKSPACE-AC-26",
       "kind": "establishes",
       "label": "establishes",
       "source": "use-case:audit-changes",
@@ -3279,6 +3298,16 @@
       "id": "edge:owns|domain:workspace|WORKSPACE-AC-25",
       "from": "domain:workspace",
       "to": "WORKSPACE-AC-25",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:workspace|WORKSPACE-AC-26",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-AC-26",
       "kind": "owns",
       "label": "owns",
       "source": "domain:workspace",

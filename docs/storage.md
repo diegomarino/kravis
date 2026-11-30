@@ -195,6 +195,7 @@ Every successful write of a record, a create, an update or a delete, leaves one 
 - Events are never rewritten. Nothing reads them to write a record: the record files stay the only source of truth for the current state.
 - `check` walks each record's chain: from its first event, each event starts at the version the previous one left, and the last leaves the record's current version (0 once deleted); a gap is `EVENT_MISSING`. It does not trust the order of the files, which concurrent writers and writes within one millisecond can mix, only that the versions link. A record created before the change log began (before its oldest event) has no events, or a first event above version 0, and that is no gap; one created since must have its create event. Writers may write while `check` reads, so a gap is read again, the record and the log, before it is reported. An event file that does not decode is reported, and the check goes on.
 - A record changed or removed by hand, without Kravis, leaves a gap that `check` reports.
+- `kravis log repair <id>` closes a record's gaps with events whose `op` is `repair`: one per gap, from the version the log leaves to the one it lacks, with no `fields`. They are new events, like the others; none is rewritten. See Recovery.
 
 ### Deduplication keys
 
@@ -329,7 +330,7 @@ When something fails:
 
 ## Recovery
 
-Stop other agents from writing to the workspace first. Both procedures were run in a scratch workspace.
+Stop other agents from writing to the workspace first. Each procedure was run in a scratch workspace.
 
 ### A stale deduplication key (`KEY_WITHOUT_VALUE`)
 
@@ -348,6 +349,15 @@ An interrupted update can leave a key file that points to a record that no longe
 2. `kravis check` returns `[]` with exit code 0, and ordinary reads work again.
 
 Without a copy, write `config.json` by hand in the format of Configuration above, with the original timezone: civil dates in IDs depend on it.
+
+### A gap in a record's change log (`EVENT_MISSING`)
+
+An event is lost (a write that warned `EVENT_NOT_WRITTEN`, an older binary, a record changed, removed or restored by hand or from a backup), and `check` reports `EVENT_MISSING` from then on: later writes, a delete among them, do not close the gap. The log cannot say what the missing writes changed; the repair only records that they happened.
+
+1. `kravis check` names the record's file in `record` and its ID in `message`, for example `the change log of tk_… has a gap … to the current version 3`. The file may no longer exist, when the record was deleted since.
+2. If the record itself is wrong (restored from an old copy, edited by hand), fix it first with Kravis: the repair leads the chain to the version the record has now.
+3. `kravis log repair <id>` writes one `repair` event per gap and lists them; `kravis log --id <id>` shows them in the record's history.
+4. `kravis check` returns `[]` with exit code 0.
 
 ## Ready for later
 

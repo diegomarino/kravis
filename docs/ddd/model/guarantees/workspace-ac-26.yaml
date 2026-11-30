@@ -1,0 +1,10 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-AC-26
+model: model:kravis
+ownerDomain: domain:workspace
+classification: acceptance-criterion
+statement: "kravis log repair closes the gaps check reports in one record's
+  chain, also once the record is deleted: after an event is lost, it writes
+  one repair event per gap, and check then returns no finding."
+status: active

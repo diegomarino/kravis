@@ -204,6 +204,7 @@ Keep the workspace's records, catalogs and holder partition consistent, and expo
 - `WORKSPACE-AC-23` - Two agents that add different tags to the same record at the same time both keep their tag: tags are added and removed on the version just read.
 - `WORKSPACE-AC-24` - A list filtered by several tags shows only the records that have all of them; a filter by any of several tags shows those with at least one.
 - `WORKSPACE-AC-25` - With a tag catalog, a tag outside it is refused with INVALID_VALUE on a create, an update and a list filter.
+- `WORKSPACE-AC-26` - kravis log repair closes the gaps check reports in one record's chain, also once the record is deleted: after an event is lost, it writes one repair event per gap, and check then returns no finding.
 - `WORKSPACE-INV-01` - Every work record (deal, project, task, interaction, note) has exactly one holder, which is an own organization.
 - `WORKSPACE-INV-02` - A work record takes its holder from its actor when it is created, and that holder matches the holder of every record it is structurally linked to.
 - `WORKSPACE-INV-03` - A record's holder never changes.
@@ -230,7 +231,7 @@ A person sees what each agent changed in the workspace, and when, from the chang
 
 - Requires: `IDENTITY-INV-05`
 - Preserves: `WORKSPACE-INV-16`, `WORKSPACE-INV-17`, `WORKSPACE-INV-18`
-- Establishes: `WORKSPACE-AC-19`, `WORKSPACE-AC-20`, `WORKSPACE-AC-21`, `WORKSPACE-AC-22`
+- Establishes: `WORKSPACE-AC-19`, `WORKSPACE-AC-20`, `WORKSPACE-AC-21`, `WORKSPACE-AC-22`, `WORKSPACE-AC-26`
 - Interfaces: none
 
 ### Correct a mistake (`use-case:correct-a-mistake`)

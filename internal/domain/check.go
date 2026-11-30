@@ -238,3 +238,65 @@ func chainGaps(events []storage.Event, paths []string, recs map[string]storage.B
 	}
 	return gaps
 }
+
+// chainRepairs returns the steps, from one version to another, that close
+// the gaps of one record's chain (see chainGaps), oldest first; none for a
+// whole chain. With the current version want counted as left once more, as
+// chainGaps counts it, the chain falls into pieces: each ends at a version
+// entered more often than left, and the next starts at one left more often
+// than entered, the current version last. Each end, in the order of time,
+// leads to the next start but the first, which is where the chain begins:
+// version 0 when the record was created, or since the log began (since).
+func chainRepairs(chain []storage.Event, want int, since bool) [][2]int {
+	type mark struct {
+		v  int
+		at time.Time
+	}
+	balance := map[int]int{want: 1}
+	left, entered := map[int]time.Time{}, map[int]time.Time{} // first left, last entered
+	var last time.Time
+	created := false
+	for _, ev := range chain {
+		balance[ev.VersionBefore]++
+		balance[ev.VersionAfter]--
+		if t, ok := left[ev.VersionBefore]; !ok || ev.At.Before(t) {
+			left[ev.VersionBefore] = ev.At
+		}
+		if !ev.At.Before(entered[ev.VersionAfter]) {
+			entered[ev.VersionAfter] = ev.At
+		}
+		if ev.At.After(last) {
+			last = ev.At
+		}
+		created = created || ev.VersionBefore == 0
+	}
+	var starts, ends []mark
+	if since && !created {
+		ends = append(ends, mark{0, time.Time{}}) // the lost create
+	}
+	for _, v := range slices.Sorted(maps.Keys(balance)) {
+		for b := balance[v]; b > 0; b-- {
+			at := left[v]
+			if v == want && b == 1 {
+				at = last.Add(time.Nanosecond) // the current version: after every event
+			}
+			starts = append(starts, mark{v, at})
+		}
+		for b := balance[v]; b < 0; b++ {
+			ends = append(ends, mark{v, entered[v]})
+		}
+	}
+	byTime := func(a, b mark) int { return a.at.Compare(b.at) }
+	slices.SortStableFunc(starts, byTime)
+	slices.SortStableFunc(ends, byTime)
+	if len(starts) > len(ends) {
+		// The beginning: the create, else the oldest start.
+		i := slices.IndexFunc(starts, func(m mark) bool { return m.v == 0 && created })
+		starts = slices.Delete(starts, max(i, 0), max(i, 0)+1)
+	}
+	var out [][2]int
+	for i := range min(len(starts), len(ends)) {
+		out = append(out, [2]int{ends[i].v, starts[i].v})
+	}
+	return out
+}

@@ -99,7 +99,7 @@ A wrong initiator, subject, deal or project of an interaction is an `update`: `k
 
 ## Who changed what
 
-Every write leaves one event in the change log: who wrote which record, when, from which version to which, and the names of the fields that changed (never their values). For "what did the mail agent change today": `kravis log --by <user> --since 1d --limit 0`. Narrow it with `--type <type>`, `--id <id>` (one record's history) and `--until`; `--since` and `--until` take a date, an RFC 3339 time or `12h`/`7d`. `updated_by` on a record is only its last author: use the log for the rest. A write that warns `EVENT_NOT_WRITTEN` did happen; `kravis check` then reports the gap as `EVENT_MISSING`.
+Every write leaves one event in the change log: who wrote which record, when, from which version to which, and the names of the fields that changed (never their values). For "what did the mail agent change today": `kravis log --by <user> --since 1d --limit 0`. Narrow it with `--type <type>`, `--id <id>` (one record's history) and `--until`; `--since` and `--until` take a date, an RFC 3339 time or `12h`/`7d`. `updated_by` on a record is only its last author: use the log for the rest. A write that warns `EVENT_NOT_WRITTEN` did happen; `kravis check` then reports the gap as `EVENT_MISSING`; `kravis log repair <id>` closes it, also for a deleted record.
 
 ## Catalogs
 

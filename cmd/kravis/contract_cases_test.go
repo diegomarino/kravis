@@ -210,6 +210,8 @@ func contractCases() []contractCase {
 		fail("INVALID_VALUE", "log", "--type", "wizard"),
 		fail("INVALID_VALUE", "log", "--since", "yesterday"),
 		fail("INVALID_VALUE", "log", "--cursor", "garbage"),
+		read("log", "repair", "dl_michael-scott-paper-company"),
+		fail("NOT_FOUND", "log", "repair", "tk_none"),
 	)
 
 	add(userCases()...)

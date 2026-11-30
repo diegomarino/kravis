@@ -36,5 +36,32 @@ func (a *app) logCommand() *cobra.Command {
 	f.BoolVar(&allHolders, "all-holders", false, "do not limit the log to the actor's holder")
 	f.IntVar(&o.Page.Limit, "limit", domain.DefaultLimit, "the most events to return; 0 returns them all")
 	f.StringVar(&o.Page.Cursor, "cursor", "", "continue from the next_cursor of the previous page")
+	cmd.AddCommand(a.logRepairCommand())
 	return cmd
+}
+
+func (a *app) logRepairCommand() *cobra.Command {
+	return &cobra.Command{
+		Use:   "repair <id>",
+		Short: "Close the gaps that kravis check reports as EVENT_MISSING in one record's change log",
+		Long: "Writes one event with op repair per gap of the record's chain, from the version the log knows to the one it lacks, " +
+			"the last to the record's current version (0 once it is gone), and lists them; none when the chain has no gap. " +
+			"A repair records that writes went unlogged; it does not say what they changed.",
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ws, err := a.open()
+			if err != nil {
+				return err
+			}
+			act, err := a.actor(ws, true)
+			if err != nil {
+				return err
+			}
+			evs, err := ws.RepairLog(act.User.ID, args[0])
+			if err != nil {
+				return err
+			}
+			return a.emit(cmd, reply{Data: evs, Warnings: a.globalBucket()})
+		},
+	}
 }
