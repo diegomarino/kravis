@@ -3755,7 +3755,7 @@
 <!-- WORKSPACE&#45;INV&#45;09 -->
 <g id="node175" class="node">
 <title>WORKSPACE&#45;INV&#45;09</title>
-<g id="a_node175"><a xlink:title="An update applies only to the version it read and is replaced only if that version is still current. With a storage that writes conditionally (an object store with If&#45;Match) it never overwrites a concurrent change. On the local filesystem the check and the replace happen under an exclusive lock on the record&#39;s folder, so it never overwrites a concurrent change either; on a mounted bucket such as tigrisfs only one writer is supported.">
+<g id="a_node175"><a xlink:title="An update applies only to the version it read and is replaced only if that version is still current. With a storage that writes conditionally (an object store with If&#45;Match) it never overwrites a concurrent change. On the local filesystem the check and the replace happen under an exclusive lock on the record&#39;s folder, so it never overwrites a concurrent change either. A mounted bucket such as tigrisfs keeps no condition, so it is read&#45;only: writes go to the s3:// workspace, and Kravis refuses them on the mount. On macOS, where a bucket mount cannot be told from another FUSE mount, it refuses them on every FUSE mount.">
 <polygon fill="#f2cdc4" stroke="black" points="8526.59,-12751.43 8481.79,-12769.43 8392.21,-12769.43 8347.41,-12751.43 8392.21,-12733.43 8481.79,-12733.43 8526.59,-12751.43"/>
 <text xml:space="preserve" text-anchor="middle" x="8437" y="-12748.13" font-family="Helvetica,sans&#45;Serif" font-size="11.00">WORKSPACE&#45;INV&#45;09</text>
 </a>

@@ -60,9 +60,9 @@ var (
 	ErrTokenMismatch = errors.New("version token does not match")
 	ErrNotFound      = errors.New("not found")
 	ErrUnavailable   = errors.New("storage unavailable")
-	// ErrMount: a write to a local folder that is a FUSE mount, such as
+	// ErrMount: a write to a local folder that is a mounted bucket, such as
 	// tigrisfs, which keeps no condition. See MountError.
-	ErrMount = errors.New("the folder is a FUSE mount")
+	ErrMount = errors.New("the folder is a mounted bucket")
 	// ErrBucket marks every failure of the S3 connector, so the CLI can
 	// name the bucket, the endpoint and the credentials in its hint.
 	ErrBucket = errors.New("bucket request failed")

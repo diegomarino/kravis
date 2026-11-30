@@ -1567,7 +1567,7 @@
       "kind": "Guarantee",
       "name": null,
       "ownershipKind": null,
-      "purpose": "An update applies only to the version it read and is replaced only if that version is still current. With a storage that writes conditionally (an object store with If-Match) it never overwrites a concurrent change. On the local filesystem the check and the replace happen under an exclusive lock on the record's folder, so it never overwrites a concurrent change either; on a mounted bucket such as tigrisfs only one writer is supported.",
+      "purpose": "An update applies only to the version it read and is replaced only if that version is still current. With a storage that writes conditionally (an object store with If-Match) it never overwrites a concurrent change. On the local filesystem the check and the replace happen under an exclusive lock on the record's folder, so it never overwrites a concurrent change either. A mounted bucket such as tigrisfs keeps no condition, so it is read-only: writes go to the s3:// workspace, and Kravis refuses them on the mount. On macOS, where a bucket mount cannot be told from another FUSE mount, it refuses them on every FUSE mount.",
       "model": "model:kravis",
       "ownerDomain": "domain:workspace"
     },

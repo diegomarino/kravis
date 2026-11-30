@@ -2,14 +2,17 @@ package storage
 
 import (
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
 
-// MountError is the error of a write to a local folder that is a FUSE
-// mount, such as a tigrisfs mount of a bucket: the mount keeps none of the
-// conditions a write needs, so Local refuses every write there before it
-// touches anything. Reads work. It wraps ErrUnavailable and ErrMount.
+// MountError is the error of a write to a local folder that is a mounted
+// bucket, such as a tigrisfs mount (on macOS, any FUSE mount, which cannot
+// be told from one), or that has no hard links: the folder
+// keeps none of the conditions a write needs, so Local refuses the write
+// before it touches anything. Reads work. It wraps ErrUnavailable and
+// ErrMount.
 type MountError struct {
 	// URL is the s3:// workspace that the folder shows, when the mount says
 	// which bucket it is; "" otherwise.
@@ -17,7 +20,7 @@ type MountError struct {
 }
 
 func (e *MountError) Error() string {
-	return "the folder is a FUSE mount, which cannot be written to safely"
+	return "the folder is a mounted bucket (on macOS, any FUSE mount) or has no hard links, which cannot be written to safely"
 }
 
 // Is makes a MountError match ErrMount and ErrUnavailable.
@@ -25,13 +28,14 @@ func (e *MountError) Is(target error) bool { return target == ErrMount || target
 
 // bucketFS are the FUSE file systems whose mount source is a bucket, as
 // <bucket> or <bucket>:<prefix>.
-var bucketFS = []string{"fuse.tigrisfs", "fuse.geesefs"}
+var bucketFS = []string{"fuse.tigrisfs", "fuse.geesefs", "fuse.goofys"}
 
-// mountURL finds the mount of root in the text of /proc/self/mountinfo
-// and, when it is a bucket file system, the s3:// URL of root in it.
-// root must be absolute and free of symbolic links.
-func mountURL(mountinfo, root string) string {
-	best, url := "", ""
+// bucketMount finds the mount of root in the text of /proc/self/mountinfo
+// and, when it is a bucket file system, returns its MountError, with the
+// s3:// URL of root in it when the mount source names the bucket; nil for
+// any other mount. root must be absolute and free of symbolic links.
+func bucketMount(mountinfo, root string) *MountError {
+	best, found, url := "", false, ""
 	for line := range strings.Lines(mountinfo) {
 		pre, post, ok := strings.Cut(strings.TrimSpace(line), " - ")
 		f, g := strings.Fields(pre), strings.Fields(post)
@@ -44,20 +48,26 @@ func mountURL(mountinfo, root string) string {
 			continue
 		}
 		best, url = point, ""
-		for _, fs := range bucketFS {
-			if g[0] == fs {
-				bucket, prefix, _ := strings.Cut(unescapeMount(g[1]), ":")
-				parts := []string{bucket}
-				for _, p := range []string{strings.Trim(prefix, "/"), filepath.ToSlash(rel)} {
-					if p != "" && p != "." {
-						parts = append(parts, p)
-					}
+		// s3fs and mountpoint-s3 (no subtype, source mountpoint-s3) are
+		// buckets whose source names none. rclone is not: fuse.rclone does
+		// not say whether its remote is a bucket.
+		found = g[0] == "fuse.s3fs" || g[0] == "fuse" && g[1] == "mountpoint-s3"
+		if slices.Contains(bucketFS, g[0]) {
+			found = true
+			bucket, prefix, _ := strings.Cut(unescapeMount(g[1]), ":")
+			parts := []string{bucket}
+			for _, p := range []string{strings.Trim(prefix, "/"), filepath.ToSlash(rel)} {
+				if p != "" && p != "." {
+					parts = append(parts, p)
 				}
-				url = S3Scheme + strings.Join(parts, "/")
 			}
+			url = S3Scheme + strings.Join(parts, "/")
 		}
 	}
-	return url
+	if !found {
+		return nil
+	}
+	return &MountError{URL: url}
 }
 
 // unescapeMount undoes the octal escapes of mountinfo, such as \040 for a

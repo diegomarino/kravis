@@ -234,7 +234,7 @@ func TestS3FolderCopiedToBucket(t *testing.T) {
 	}
 }
 
-// init in a folder that refuses hard links, as a FUSE mount does, fails
+// init in a folder that refuses hard links, as a bucket mount does, fails
 // with a hint and leaves nothing behind.
 func TestInitOnAFolderWithoutHardLinks(t *testing.T) {
 	e := newEnv(t)
@@ -245,7 +245,7 @@ func TestInitOnAFolderWithoutHardLinks(t *testing.T) {
 	e.Connector = l
 	before := e.Files()
 	eo := wantError(t, e.init(), "STORAGE_UNAVAILABLE", 5)
-	if hint, _ := eo["hint"].(string); !strings.Contains(hint, "FUSE mount") || !strings.Contains(hint, "KRAVIS_WORKSPACE=s3://") {
+	if hint, _ := eo["hint"].(string); !strings.Contains(hint, "no hard links") || !strings.Contains(hint, "KRAVIS_WORKSPACE=s3://") {
 		t.Errorf("hint %q", hint)
 	}
 	after := e.Files()
@@ -379,9 +379,9 @@ func TestS3GlobalBucketWarns(t *testing.T) {
 	}
 }
 
-// An update of a workspace on a FUSE mount fails before it writes, and the
-// hint names the s3:// URL the mount shows.
-func TestWriteOnAFUSEMountProposesTheBucket(t *testing.T) {
+// An update of a workspace on a mounted bucket fails before it writes, and
+// the hint names the s3:// URL the mount shows.
+func TestWriteOnABucketMountProposesTheBucket(t *testing.T) {
 	e := newEnv(t)
 	e.mustInit()
 	id := data(t, e.ok("task", "create", "--assignee", userID, "--title", "Call Elena"))["id"].(string)
