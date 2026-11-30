@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "The pinned ddduck that CI and just check run. The lockfile pins its graph renderer too, so a new release of a dependency cannot change the generated views.",
+  "dependencies": {
+    "ddduck": "0.6.0"
+  }
+}

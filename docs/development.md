@@ -6,10 +6,11 @@ Stack, repository layout, tooling and the definition of done for the MVP.
 
 1. **Checkout:** `git clone https://github.com/diegomarino/kravis && cd kravis`.
 2. **Platforms:** macOS and Linux (the two CI runs and the release builds). Windows is not supported.
-3. **Tools:** Go, Node.js, `just`, `golangci-lint` and `ddduck`. Their pins are the source of truth, so read them there and install those versions with your usual package manager (`brew`, `apt`, `mise`, ...):
+3. **Tools:** Go, Node.js, `just` and `golangci-lint`. Their pins are the source of truth, so read them there and install those versions with your usual package manager (`brew`, `apt`, `mise`, ...):
    - Go: the `go` line of [`go.mod`](../go.mod).
-   - Node.js, `just`, `golangci-lint` and `ddduck`: [`ci.yml`](../.github/workflows/ci.yml) (`node-version`, `just-version`, `GOLANGCI_LINT_VERSION`, `DDDUCK_VERSION`). `ddduck` is an npm package: `npm install --global ddduck@<version>`.
-4. **Verify:** `go version`, `node --version`, `just --version`, `golangci-lint --version` and `ddduck --version` each print the pinned version.
+   - Node.js, `just` and `golangci-lint`: [`ci.yml`](../.github/workflows/ci.yml) (`node-version`, `just-version`, `GOLANGCI_LINT_VERSION`).
+   - `ddduck`: [`tools/ddduck/package-lock.json`](../tools/ddduck/package-lock.json), which pins it and its graph renderer, so a new release of a dependency cannot change the generated views. `just check` installs it there on first use (`npm ci --prefix tools/ddduck`); regenerate the views with `tools/ddduck/node_modules/.bin/ddduck generate --root docs/ddd`. The spec gate runs `ddduck diff` from your `PATH`: add `tools/ddduck/node_modules/.bin` to it.
+4. **Verify:** `go version`, `node --version`, `just --version` and `golangci-lint --version` each print the pinned version.
 5. **First run:** `just hooks`, then `just build`, `just test`, `just lint` and `just check`. All four must pass before a change is ready.
 
 ## Stack
@@ -58,7 +59,7 @@ The Go module path is `github.com/diegomarino/kravis`.
 | Lint | `golangci-lint` (default linters, plus `gofmt` and `misspell`) | `just lint` |
 | Test | `go test ./...` | `just test` |
 | Build | `go build ./cmd/kravis` | `just build` |
-| Model | `ddduck check --root docs/ddd` | `just check` |
+| Model | `tools/ddduck/node_modules/.bin/ddduck check --root docs/ddd` | `just check` |
 | Git hooks | `.githooks/` via `core.hooksPath` | `just hooks` |
 
 ### Commits

@@ -2,9 +2,11 @@
 hooks:
     git config core.hooksPath "{{justfile_directory()}}/.githooks"
 
-# Check the ddduck product model and its generated views.
+# Check the ddduck product model and its generated views, with the ddduck
+# pinned in tools/ddduck (installed on first use).
 check:
-    ddduck check --root docs/ddd
+    @test -x tools/ddduck/node_modules/.bin/ddduck || npm ci --prefix tools/ddduck --silent
+    tools/ddduck/node_modules/.bin/ddduck check --root docs/ddd
 
 # Format all Go code.
 fmt:
