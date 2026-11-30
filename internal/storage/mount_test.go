@@ -45,7 +45,7 @@ func TestMountURL(t *testing.T) {
 		"/mnt/my drive/acme":     "s3://team-crm/shared/ws/acme",
 		"/mnt/sshfs/ws":          "",
 		"/mnt/teamwork":          "",
-		"/home/ana/ws":           "",
+		"/srv/ws":                "",
 	} {
 		if got := mountURL(mountinfo, root); got != want {
 			t.Errorf("%s: %q, want %q", root, got, want)
