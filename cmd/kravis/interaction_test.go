@@ -221,7 +221,7 @@ func TestWORKSPACE_AC_09_TheHolderFilterIsStatedAndAllHoldersRemovesIt(t *testin
 		t.Errorf("get --all-holders: %v", g)
 	}
 	// The default actor from the local configuration is a declared actor too.
-	e.ok("whoami", "--set", otherHuman)
+	e.ok("workspace", "--set-actor", otherHuman)
 	if l := e.ok("interaction", "list"); l["total"] != float64(1) || obj(t, l, "filters")["holder"] != otherOrg {
 		t.Errorf("configured actor: %v", l)
 	}

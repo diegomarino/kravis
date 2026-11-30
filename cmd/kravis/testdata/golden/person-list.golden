@@ -2,7 +2,7 @@
 exit: 5
 --- stdout
 --- stderr
-{"error":{"code":"STORAGE_UNAVAILABLE","message":"no workspace found: there is no kravis.json in this folder or any folder above it","details":{},"retryable":false,"hint":"run kravis init in a new folder, or set KRAVIS_WORKSPACE to an existing workspace"}}
+{"error":{"code":"STORAGE_UNAVAILABLE","message":"no workspace found: there is no kravis.json in this folder or any folder above it","details":{},"retryable":false,"hint":"run kravis init in a new folder, or pass --workspace or set KRAVIS_WORKSPACE to an existing workspace"}}
 
 === dunder, storage unavailable: kravis person list
 exit: 5

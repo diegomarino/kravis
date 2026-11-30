@@ -1,0 +1,104 @@
+=== dunder: kravis workspace --output yaml
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"yaml\" is not an output format","details":{"allowed":["json"],"field":"output"},"retryable":false}}
+
+=== dunder: kravis workspace --output json
+exit: 0
+--- stdout
+{"data":{"workspace":"ws_<id>","connector":"local","location":"<workspace>","source":"search","actor":{"id":"us_pam","source":"configuration","holder":"org_dunder-mifflin-scranton"}}}
+--- stderr
+
+=== dunder: kravis workspace --verbose
+exit: 0
+--- stdout
+{"data":{"workspace":"ws_<id>","connector":"local","location":"<workspace>","source":"search","actor":{"id":"us_pam","source":"configuration","holder":"org_dunder-mifflin-scranton"}}}
+--- stderr
+time=<time> level=DEBUG msg="workspace folder" root=<workspace> source=search
+time=<time> level=DEBUG msg="workspace opened" workspace=ws_<id> timezone=America/New_York
+time=<time> level=DEBUG msg=actor user=us_pam from=configuration holder=org_dunder-mifflin-scranton
+
+=== dunder: kravis workspace
+exit: 0
+--- stdout
+{"data":{"workspace":"ws_<id>","connector":"local","location":"<workspace>","source":"search","actor":{"id":"us_pam","source":"configuration","holder":"org_dunder-mifflin-scranton"}}}
+--- stderr
+
+=== dunder: kravis workspace --workspace {ws}
+exit: 0
+--- stdout
+{"data":{"workspace":"ws_<id>","connector":"local","location":"<workspace>","source":"flag","actor":{"id":"us_pam","source":"configuration","holder":"org_dunder-mifflin-scranton"}}}
+--- stderr
+
+=== dunder: kravis workspace
+exit: 0
+--- stdout
+{"data":{"workspace":"ws_<id>","connector":"local","location":"<workspace>","source":"environment","actor":{"id":"us_pam","source":"configuration","holder":"org_dunder-mifflin-scranton"}}}
+--- stderr
+
+=== dunder, in a Global bucket: kravis workspace
+exit: 0
+--- stdout
+{"data":{"workspace":"ws_<id>","connector":"s3","location":"s3://bucket/ws","source":"environment","actor":{"id":"us_pam","source":"configuration","holder":"org_dunder-mifflin-scranton"}}}
+--- stderr
+
+=== none: kravis workspace
+exit: 5
+--- stdout
+--- stderr
+{"error":{"code":"STORAGE_UNAVAILABLE","message":"no workspace found: there is no kravis.json in this folder or any folder above it","details":{},"retryable":false,"hint":"run kravis init in a new folder, or pass --workspace or set KRAVIS_WORKSPACE to an existing workspace"}}
+
+=== dunder: kravis workspace --workspace 
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"--workspace is empty","details":{"field":"workspace"},"retryable":false,"hint":"pass a folder or s3://<bucket>/<prefix>"}}
+
+=== dunder: kravis workspace --workspace s3://
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"s3://\" is not a bucket URL","details":{"field":"workspace"},"retryable":false,"hint":"use s3://<bucket>/<prefix>"}}
+
+=== dunder: kravis workspace --actor us_michael
+exit: 0
+--- stdout
+{"data":{"workspace":"ws_<id>","connector":"local","location":"<workspace>","source":"search","actor":{"id":"us_michael","source":"flag","holder":"org_dunder-mifflin-scranton"}}}
+--- stderr
+
+=== dunder: kravis workspace
+exit: 0
+--- stdout
+{"data":{"workspace":"ws_<id>","connector":"local","location":"<workspace>","source":"search","actor":{"id":"us_michael","source":"environment","holder":"org_dunder-mifflin-scranton"}}}
+--- stderr
+
+=== dunder, no default actor: kravis workspace
+exit: 0
+--- stdout
+{"data":{"workspace":"ws_<id>","connector":"local","location":"<workspace>","source":"search","actor":null}}
+--- stderr
+
+=== dunder: kravis workspace --set-actor us_michael
+exit: 0
+--- stdout
+{"data":{"workspace":"ws_<id>","connector":"local","location":"<workspace>","source":"search","actor":{"id":"us_michael","source":"configuration","holder":"org_dunder-mifflin-scranton"}},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis workspace --set-actor us_pam
+exit: 0
+--- stdout
+{"data":{"workspace":"ws_<id>","connector":"local","location":"<workspace>","source":"search","actor":{"id":"us_pam","source":"configuration","holder":"org_dunder-mifflin-scranton"}},"outcome":"unchanged"}
+--- stderr
+
+=== dunder: kravis workspace --actor us_nobody
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"ACTOR_NOT_LIVE","message":"the actor \"us_nobody\" does not exist","details":{"actor":"us_nobody"},"retryable":false,"hint":"use a live user's ID, with --actor or KRAVIS_ACTOR, or store one with kravis workspace --set-actor <user>"}}
+
+=== dunder: kravis workspace --set-actor us_nobody
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"ACTOR_NOT_LIVE","message":"the actor \"us_nobody\" does not exist","details":{"actor":"us_nobody"},"retryable":false,"hint":"use a live user's ID, with --actor or KRAVIS_ACTOR, or store one with kravis workspace --set-actor <user>"}}

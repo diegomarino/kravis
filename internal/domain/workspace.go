@@ -235,7 +235,7 @@ var ErrNoWorkspace = errors.New("no workspace found")
 // NoWorkspace is the error of a command run outside any workspace.
 func NoWorkspace() *Error {
 	e := newError(CodeStorageUnavailable,
-		"run kravis init in a new folder, or set KRAVIS_WORKSPACE to an existing workspace",
+		"run kravis init in a new folder, or pass --workspace or set KRAVIS_WORKSPACE to an existing workspace",
 		"no workspace found: there is no kravis.json in this folder or any folder above it")
 	e.Cause = ErrNoWorkspace
 	return e

@@ -6,7 +6,7 @@ The contract of the `kravis` command for agents, scripts and people. This docume
 
 ```text
 kravis <type> <verb> [arguments] [flags]
-kravis init | whoami | schema [type] | check
+kravis init | workspace | schema [type] | check
 kravis search <text>
 ```
 
@@ -16,9 +16,10 @@ kravis search <text>
 
 ## Workspace
 
-- Kravis works on the workspace given by `KRAVIS_WORKSPACE`, or else on the nearest folder holding `kravis.json`, from the current folder upwards. Outside any workspace, every command except `init` fails with `STORAGE_UNAVAILABLE` and a hint.
-- `init` creates the workspace in the current folder, or in `KRAVIS_WORKSPACE` when it is set.
-- `KRAVIS_WORKSPACE=s3://<bucket>/<prefix>` puts the workspace in an S3-compatible bucket, such as Tigris: `kravis.json` is `<prefix>/kravis.json`, and no folder is searched. `init` with such a URL writes the workspace there and fails with `WORKSPACE_EXISTS` when a different one is already there. Several machines can write to the same bucket at once (`docs/storage.md`, A workspace in a bucket). The local configuration maps the workspace ID, not its location, so `whoami` works the same.
+- Kravis works on the workspace given by `--workspace <folder | s3://…>`, then by `KRAVIS_WORKSPACE`, or else on the nearest folder holding `kravis.json`, from the current folder upwards. The flag and the variable take the same values; a relative folder is taken from the current one. An empty `--workspace`, or an `s3://` URL without a bucket, fails with `INVALID_VALUE` (exit code 2). Outside any workspace, every command except `init` fails with `STORAGE_UNAVAILABLE` and a hint. There is no default workspace in the local configuration: to keep one, export `KRAVIS_WORKSPACE` in the shell profile.
+- `init` creates the workspace in `--workspace`, then in `KRAVIS_WORKSPACE`, or else in the current folder. It never searches the folders above.
+- `kravis workspace` prints the workspace in use: its ID (`workspace`), its `connector` (`local` or `s3`), its `location` (the folder or the `s3://` URL) and its `source` (`flag`, `environment` or `search`), and the resolved `actor` (see Identity and holder), or `null` when there is none. It needs no actor and never prints credentials.
+- `KRAVIS_WORKSPACE=s3://<bucket>/<prefix>` puts the workspace in an S3-compatible bucket, such as Tigris: `kravis.json` is `<prefix>/kravis.json`, and no folder is searched. `init` with such a URL writes the workspace there and fails with `WORKSPACE_EXISTS` when a different one is already there. Several machines can write to the same bucket at once (`docs/storage.md`, A workspace in a bucket). The local configuration maps the workspace ID, not its location, so `workspace` shows the same actor.
 
   | Variable | Default | Meaning |
   |---|---|---|
@@ -32,12 +33,12 @@ kravis search <text>
 
 ## Identity and holder
 
-- Every write needs an actor. Kravis takes it from `--actor <user>`, then `KRAVIS_ACTOR`, then the local configuration: `$XDG_CONFIG_HOME/kravis/config.json`, by default `~/.config/kravis/config.json` on macOS and Linux (not Go's `os.UserConfigDir`, which points to `~/Library/Application Support` on macOS). It maps each workspace ID to its default actor, `{"workspaces": {"ws_…": {"actor": "us_…"}}}`. It belongs to a person on a machine, never to the workspace. A write without an actor fails with `MISSING_ACTOR` (exit code 2) and a hint naming both options, and so does `whoami` without `--set`, which has nothing to print. Other reads need no actor.
+- Every write needs an actor. Kravis takes it from `--actor <user>`, then `KRAVIS_ACTOR`, then the local configuration: `$XDG_CONFIG_HOME/kravis/config.json`, by default `~/.config/kravis/config.json` on macOS and Linux (not Go's `os.UserConfigDir`, which points to `~/Library/Application Support` on macOS). It maps each workspace ID to its default actor, `{"workspaces": {"ws_…": {"actor": "us_…"}}}`. It belongs to a person on a machine, never to the workspace. A write without an actor fails with `MISSING_ACTOR` (exit code 2) and a hint naming both options. Reads need no actor.
 - The actor must exist and be live. In the MVP the actor is declared rather than authenticated: it serves attribution and auditing, and it is not a security control.
 - A work record (deal, project, task, interaction and note) takes its holder from the actor, so there is no `--holder` flag on writes.
 - An actor can only write the work records of its own holder: an update, transition or delete of another holder's record returns `NOT_FOUND`, also with `--all-holders`, which only widens reads.
 - A read made with a declared actor is limited to the actor's holder, and the response states that filter: a `list` returns only that holder's work records, and a `get` of another holder's record returns `NOT_FOUND`. `--all-holders` removes the limit. A read without an actor is not limited. People, organizations and users are shared and never filtered.
-- `kravis whoami` prints the resolved actor, where it came from (flag, environment or configuration) and its holder. `kravis whoami --set <user>` stores a live user as this workspace's default actor in the local configuration.
+- `kravis workspace` prints the resolved actor as `actor`: its `id`, where it came from (`source`: flag, environment or configuration) and its `holder`, or `null` when there is none. `kravis workspace --set-actor <user>` stores a live user as this workspace's default actor in the local configuration.
 
 ## Output
 
@@ -206,7 +207,7 @@ Every command, with its flags, the values they accept and examples of its output
 | Command | Notes |
 |---|---|
 | `kravis init --timezone <zone> --organization <name> --user <key> [--user-name <name>] [--user-email <email>]` | Creates `kravis.json`, `config.json` with the default catalogs, the first own organization and the first human, who is `created_by` of everything it creates and becomes the default actor in the local configuration. With `--user-email`, the first user is linked to the person with that email: if no person has it, `init` creates one, named `--user-name` or, without it, only with the email; if one exists, it is linked unchanged, even with another name. It validates everything before writing. On an initialized workspace it returns `existing` when the data matches, and otherwise fails with `WORKSPACE_EXISTS`, a hint, and `details.field`, `details.value` (what `init` was given) and `details.workspace` (what the workspace has) for the field that conflicts, `user-email` among them (another `--user-email` is data that does not match, like any other). `kravis.json` is written last, so rerunning an interrupted `init` with the same data completes it; with data that conflicts with the files it left (another organization, user or timezone) it fails with `WORKSPACE_EXISTS` |
-| `kravis whoami [--set <user>]` | The resolved actor, its source and its holder; without `--set` and without an actor it fails with `MISSING_ACTOR`. `--set` stores the default actor and needs no actor |
+| `kravis workspace [--set-actor <user>]` | The workspace in use (ID, connector, location, source) and the resolved actor with its source and holder, or `null` without one. `--set-actor` stores the default actor and needs no actor |
 | `kravis schema [type]` | See Discovery |
 | `kravis search <text> [--type <type>]… [--all] [--fields <a,b>] [--full] [--limit <n>] [--cursor <c>]` | Finds records by their own text, without knowing their type or ID. See [Search](#search) |
 | `kravis check` | Prints its findings (`code`, record, `message`) on stdout as `data` and exits 6 if there are any. They are data, not a failure of the command. It never writes |

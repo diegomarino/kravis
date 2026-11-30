@@ -41,9 +41,9 @@ func TestScenarioDunderMifflinScranton(t *testing.T) {
 	d := s.ok("created", "init", "--timezone", "America/New_York", "--organization", "Dunder Mifflin Scranton",
 		"--user", "pam", "--user-name", "Pam Beesly", "--user-email", "pam.beesly@dundermifflin.example")
 	s.eq(at(d, "data", "user", "person"), "pe_pam-beesly", "init links Pam to her person")
-	d = s.ok("", "whoami")
-	s.eq(at(d, "data", "actor"), "us_pam", "whoami: the default actor is Pam")
-	s.eq(at(d, "data", "holder"), holder, "whoami: her holder")
+	d = s.ok("", "workspace")
+	s.eq(at(d, "data", "actor", "id"), "us_pam", "workspace: the default actor is Pam")
+	s.eq(at(d, "data", "actor", "holder"), holder, "workspace: her holder")
 
 	s.ok("created", "user", "create", "michael", "--human", "--holder", holder)
 	s.ok("created", "user", "create", "pam-agent", "--agent", "--holder", holder, "--handler", "us_pam")

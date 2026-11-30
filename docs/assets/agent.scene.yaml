@@ -18,9 +18,9 @@ steps:
   - output: " "
     instant: true
   - comment: "# 1. The agent checks who it writes as: its own user, not Pam"
-  - command: "kravis whoami"
+  - command: "kravis workspace | jq -c .data.actor"
   - output: |-
-      {"data":{"actor":"[accent]us_pam-agent-task-worker[/]","source":"environment","holder":"org_dunder-mifflin"}}
+      {"id":"[accent]us_pam-agent-task-worker[/]","source":"environment","holder":"org_dunder-mifflin"}
     hold: 1.2s
   - output: " "
     instant: true

@@ -15,6 +15,7 @@ import (
 
 	"github.com/diegomarino/kravis/internal/domain"
 	"github.com/diegomarino/kravis/internal/storage"
+	"github.com/diegomarino/kravis/internal/storage/s3test"
 )
 
 // Fixtures: invented names, example.com only.
@@ -73,6 +74,12 @@ func errorOf(t *testing.T, r result) map[string]any {
 
 func dataOf(t *testing.T, r result) map[string]any { return obj(t, r.JSON(t), "data") }
 
+// actorOf is the actor that workspace resolved: its id, source and holder.
+func actorOf(t *testing.T, r result) map[string]any {
+	t.Helper()
+	return obj(t, dataOf(t, r), "actor")
+}
+
 // wantError checks one error: stdout empty, the code and the exit code.
 func wantError(t *testing.T, r result, code string, exit int) map[string]any {
 	t.Helper()
@@ -94,7 +101,7 @@ func TestWORKSPACE_AC_01_OneJSONObjectOutsideATTY(t *testing.T) {
 	e.mustInit()
 
 	t.Run("success: data on stdout, nothing on stderr", func(t *testing.T) {
-		for _, args := range [][]string{{"--version"}, {"whoami"}, {"check"}} {
+		for _, args := range [][]string{{"--version"}, {"workspace"}, {"check"}} {
 			r := e.run(args...)
 			if r.Code != 0 || r.Stderr != "" {
 				t.Fatalf("%v: code %d, stderr %q", args, r.Code, r.Stderr)
@@ -158,7 +165,7 @@ func TestWORKSPACE_AC_01_OneJSONObjectOutsideATTY(t *testing.T) {
 	})
 
 	t.Run("only --help prints text", func(t *testing.T) {
-		for _, args := range [][]string{{"--help"}, {"init", "--help"}, {"whoami", "-h"}} {
+		for _, args := range [][]string{{"--help"}, {"init", "--help"}, {"workspace", "-h"}} {
 			r := e.run(args...)
 			if r.Code != 0 || !strings.Contains(r.Stdout, "Usage:") || r.Stderr != "" {
 				t.Errorf("%v: code %d, stdout %q, stderr %q", args, r.Code, r.Stdout, r.Stderr)
@@ -167,7 +174,7 @@ func TestWORKSPACE_AC_01_OneJSONObjectOutsideATTY(t *testing.T) {
 	})
 
 	t.Run("no HTML escaping", func(t *testing.T) {
-		r := e.run("--actor", "us_nobody", "whoami")
+		r := e.run("--actor", "us_nobody", "workspace")
 		wantError(t, r, "ACTOR_NOT_LIVE", 2)
 		if !strings.Contains(r.Stderr, "<user>") || strings.Contains(r.Stderr, `\u003c`) {
 			t.Errorf("stderr = %q", r.Stderr)
@@ -196,17 +203,17 @@ func TestWORKSPACE_AC_01_OneJSONObjectOutsideATTY(t *testing.T) {
 	t.Run("on a TTY a table, unless JSON is forced", func(t *testing.T) {
 		e.TTY = true
 		defer func() { e.TTY = false }()
-		r := e.run("whoami")
+		r := e.run("workspace")
 		if r.Code != 0 || strings.HasPrefix(r.Stdout, "{") || !strings.Contains(r.Stdout, "actor") {
 			t.Errorf("table: code %d, %q", r.Code, r.Stdout)
 		}
 		for _, force := range [][]string{{"--output", "json"}} {
-			if got := e.run(append([]string{"whoami"}, force...)...); !strings.HasPrefix(got.Stdout, "{") {
+			if got := e.run(append([]string{"workspace"}, force...)...); !strings.HasPrefix(got.Stdout, "{") {
 				t.Errorf("--output json: %q", got.Stdout)
 			}
 		}
 		t.Setenv("KRAVIS_OUTPUT", "json")
-		if got := e.run("whoami"); !strings.HasPrefix(got.Stdout, "{") {
+		if got := e.run("workspace"); !strings.HasPrefix(got.Stdout, "{") {
 			t.Errorf("KRAVIS_OUTPUT=json: %q", got.Stdout)
 		}
 		t.Setenv("KRAVIS_OUTPUT", "")
@@ -233,7 +240,7 @@ func TestWORKSPACE_AC_02_EveryErrorIsComplete(t *testing.T) {
 	for name, r := range map[string]result{
 		"invalid value":    e.run("init", "--timezone", "Mars/Base", "--organization", "X", "--user", "x"),
 		"workspace exists": e.run("init", "--timezone", tz, "--organization", "Other", "--user", userKey),
-		"actor not live":   e.run("--actor", "us_nobody", "whoami"),
+		"actor not live":   e.run("--actor", "us_nobody", "workspace"),
 		"unknown flag":     e.run("check", "--nope"),
 	} {
 		eo := errorOf(t, r)
@@ -282,7 +289,7 @@ func TestWORKSPACE_AC_03_ExitCodes(t *testing.T) {
 		t.Errorf("existing is a success: %d", r.Code)
 	}
 	wantError(t, e.run("nope"), "INVALID_VALUE", 2)
-	wantError(t, e.run("--actor", "us_nobody", "whoami"), "ACTOR_NOT_LIVE", 2)
+	wantError(t, e.run("--actor", "us_nobody", "workspace"), "ACTOR_NOT_LIVE", 2)
 	wantError(t, e.init("--organization", "Other"), "WORKSPACE_EXISTS", 2)
 
 	// What the library returns maps to the exit codes 1, 3, 4 and 5.
@@ -312,7 +319,7 @@ func TestWORKSPACE_AC_03_ExitCodes(t *testing.T) {
 
 	// An unexpected failure of the storage is INTERNAL, exit 1.
 	e.Connector = errConnector{storage.NewMemory(), errors.New("disk on fire")}
-	wantError(t, e.run("whoami"), "INTERNAL", 1)
+	wantError(t, e.run("workspace"), "INTERNAL", 1)
 
 	// A panic is INTERNAL too, with nothing on stdout.
 	a := newApp(e.deps())
@@ -448,8 +455,8 @@ func TestInitRerunKeepsOrFillsTheLocalActor(t *testing.T) {
 	if r := e.init(); r.JSON(t)["outcome"] != "existing" {
 		t.Fatalf("%q", r.Stdout)
 	}
-	if got := dataOf(t, e.run("whoami")); got["actor"] != userID || got["source"] != "configuration" {
-		t.Errorf("whoami = %v", got)
+	if got := actorOf(t, e.run("workspace")); got["id"] != userID || got["source"] != "configuration" {
+		t.Errorf("actor = %v", got)
 	}
 }
 
@@ -616,7 +623,7 @@ func TestWorkspaceDiscovery(t *testing.T) {
 	// KRAVIS_WORKSPACE wins over the folder, and a folder that is no workspace fails.
 	other := t.TempDir()
 	t.Setenv("KRAVIS_WORKSPACE", other)
-	wantError(t, e.run("whoami"), "STORAGE_UNAVAILABLE", 5)
+	wantError(t, e.run("workspace"), "STORAGE_UNAVAILABLE", 5)
 	if r := e.run("check"); r.Code != 6 { // check says what is missing
 		t.Errorf("check on a folder that is no workspace: %d", r.Code)
 	}
@@ -627,9 +634,87 @@ func TestWorkspaceDiscovery(t *testing.T) {
 	}
 	// An invalid kravis.json stops every command but check.
 	must(t, os.WriteFile(filepath.Join(e.Workspace, "kravis.json"), []byte(`{"workspace":"x"}`), 0o600))
-	wantError(t, e.run("whoami"), "STORAGE_UNAVAILABLE", 5)
+	wantError(t, e.run("workspace"), "STORAGE_UNAVAILABLE", 5)
 	if r := e.run("check"); r.Code != 6 {
 		t.Errorf("check: %d", r.Code)
+	}
+}
+
+// The workspace comes from --workspace, then KRAVIS_WORKSPACE, then the
+// nearest folder with kravis.json; init takes the same first two, then the
+// current folder.
+func TestWorkspaceSourcesAndPrecedence(t *testing.T) {
+	e := newEnv(t)
+	e.mustInit()
+	other := filepath.Join(t.TempDir(), "other")
+	where := func(args ...string) map[string]any {
+		t.Helper()
+		return dataOf(t, e.run(append([]string{"workspace"}, args...)...))
+	}
+	same := func(a any, b string) bool {
+		s, _ := a.(string)
+		ra, _ := filepath.EvalSymlinks(s)
+		rb, _ := filepath.EvalSymlinks(b)
+		return ra != "" && ra == rb
+	}
+
+	// init: the flag beats the variable, which beats the current folder.
+	t.Setenv("KRAVIS_WORKSPACE", filepath.Join(t.TempDir(), "unused"))
+	if r := e.init("--workspace", other); r.Code != 0 {
+		t.Fatalf("init --workspace: %s", r.Stderr)
+	}
+	if _, err := os.Stat(filepath.Join(other, "kravis.json")); err != nil {
+		t.Errorf("init --workspace wrote elsewhere: %v", err)
+	}
+	if _, err := os.Stat(os.Getenv("KRAVIS_WORKSPACE")); err == nil {
+		t.Error("init wrote in KRAVIS_WORKSPACE despite --workspace")
+	}
+	t.Setenv("KRAVIS_WORKSPACE", "")
+
+	// The search, from a subfolder.
+	t.Chdir(filepath.Join(e.Workspace, "records"))
+	if d := where(); d["source"] != "search" || d["connector"] != "local" || !same(d["location"], e.Workspace) {
+		t.Errorf("search: %v", d)
+	}
+	// The variable beats the search.
+	t.Setenv("KRAVIS_WORKSPACE", other)
+	if d := where(); d["source"] != "environment" || !same(d["location"], other) {
+		t.Errorf("environment: %v", d)
+	}
+	// The flag beats both, and a relative folder is taken from the current one.
+	if d := where("--workspace", ".."); d["source"] != "flag" || !same(d["location"], e.Workspace) {
+		t.Errorf("flag: %v", d)
+	}
+	// Each workspace is its own: the IDs differ.
+	if where()["workspace"] == where("--workspace", e.Workspace)["workspace"] {
+		t.Error("both workspaces have the same ID")
+	}
+	// A flag naming no workspace fails, even when the variable names one.
+	wantError(t, e.run("workspace", "--workspace", t.TempDir()), "STORAGE_UNAVAILABLE", 5)
+}
+
+func TestWorkspaceFlagNamesABucket(t *testing.T) {
+	e := newEnv(t)
+	srv := s3test.New(t)
+	s3test.Credentials(t)
+	t.Setenv("KRAVIS_S3_ENDPOINT", srv.URL)
+	t.Setenv("KRAVIS_S3_PATH_STYLE", "true")
+	t.Setenv("KRAVIS_WORKSPACE", e.Workspace) // the flag wins over it
+	if r := e.init("--workspace", "s3://bucket/team"); r.Code != 0 {
+		t.Fatalf("init: %s", r.Stderr)
+	}
+	if got := e.Files(); got["ws:kravis.json"] != "" {
+		t.Error("init wrote in the folder of KRAVIS_WORKSPACE")
+	}
+	r := e.run("workspace", "--workspace", "s3://bucket/team")
+	d := dataOf(t, r)
+	if d["connector"] != "s3" || d["location"] != "s3://bucket/team" || d["source"] != "flag" {
+		t.Errorf("workspace: %v", d)
+	}
+	for _, secret := range []string{os.Getenv("AWS_ACCESS_KEY_ID"), os.Getenv("AWS_SECRET_ACCESS_KEY")} {
+		if secret != "" && strings.Contains(r.Stdout+r.Stderr, secret) {
+			t.Error("the output shows a credential")
+		}
 	}
 }
 
@@ -639,19 +724,19 @@ func TestIDENTITY_INV_04_ActorPrecedenceAndMissingActor(t *testing.T) {
 	addUser(t, e, "bo-acme", true)
 	addUser(t, e, "cy-acme", true)
 
-	who := func(args ...string) map[string]any { return dataOf(t, e.run(append(args, "whoami")...)) }
+	who := func(args ...string) map[string]any { return actorOf(t, e.run(append(args, "workspace")...)) }
 
 	// The configuration alone.
-	if got := who(); got["actor"] != userID || got["source"] != "configuration" || got["holder"] != orgID {
+	if got := who(); got["id"] != userID || got["source"] != "configuration" || got["holder"] != orgID {
 		t.Errorf("configuration: %v", got)
 	}
 	// The environment beats the configuration.
 	t.Setenv("KRAVIS_ACTOR", "us_bo-acme")
-	if got := who(); got["actor"] != "us_bo-acme" || got["source"] != "environment" {
+	if got := who(); got["id"] != "us_bo-acme" || got["source"] != "environment" {
 		t.Errorf("environment: %v", got)
 	}
 	// The flag beats both.
-	if got := who("--actor", "us_cy-acme"); got["actor"] != "us_cy-acme" || got["source"] != "flag" {
+	if got := who("--actor", "us_cy-acme"); got["id"] != "us_cy-acme" || got["source"] != "flag" {
 		t.Errorf("flag: %v", got)
 	}
 	// An empty flag falls through.
@@ -686,31 +771,34 @@ func TestIDENTITY_INV_04_ActorPrecedenceAndMissingActor(t *testing.T) {
 	if r := e.run("check"); r.Code != 0 {
 		t.Errorf("a read needs no actor: %q", r.Stderr)
 	}
-	wantError(t, e.run("whoami"), "MISSING_ACTOR", 2)
+	// workspace says there is no actor instead of failing.
+	if got := dataOf(t, e.run("workspace")); got["actor"] != nil {
+		t.Errorf("no actor: %v", got)
+	}
 }
 
-func TestWhoamiSet(t *testing.T) {
+func TestWorkspaceSetActor(t *testing.T) {
 	e := newEnv(t)
 	e.mustInit()
 	addUser(t, e, "bo-acme", true)
-	r := e.run("whoami", "--set", "us_bo-acme")
+	r := e.run("workspace", "--set-actor", "us_bo-acme")
 	if r.Code != 0 || r.JSON(t)["outcome"] != "updated" {
 		t.Fatalf("%q %q", r.Stdout, r.Stderr)
 	}
-	if got := dataOf(t, e.run("whoami")); got["actor"] != "us_bo-acme" || got["source"] != "configuration" {
-		t.Errorf("whoami = %v", got)
+	if got := actorOf(t, e.run("workspace")); got["id"] != "us_bo-acme" || got["source"] != "configuration" {
+		t.Errorf("actor = %v", got)
 	}
-	if r := e.run("whoami", "--set", "us_bo-acme"); r.JSON(t)["outcome"] != "unchanged" {
+	if r := e.run("workspace", "--set-actor", "us_bo-acme"); r.JSON(t)["outcome"] != "unchanged" {
 		t.Errorf("same value: %q", r.Stdout)
 	}
 	before := e.Files()
-	wantError(t, e.run("whoami", "--set", "us_nobody"), "ACTOR_NOT_LIVE", 2)
+	wantError(t, e.run("workspace", "--set-actor", "us_nobody"), "ACTOR_NOT_LIVE", 2)
 	if !maps.Equal(before, e.Files()) {
 		t.Error("a refused --set changed the configuration")
 	}
 	// The other workspaces' entries stay.
 	must(t, os.WriteFile(e.localConfig(), []byte(`{"workspaces":{"ws_other":{"actor":"us_z"}}}`), 0o600))
-	if r := e.run("whoami", "--set", userID); r.Code != 0 {
+	if r := e.run("workspace", "--set-actor", userID); r.Code != 0 {
 		t.Fatal(r.Stderr)
 	}
 	if raw, _ := os.ReadFile(e.localConfig()); !strings.Contains(string(raw), "ws_other") {
@@ -722,9 +810,9 @@ func TestLocalConfigurationProblems(t *testing.T) {
 	e := newEnv(t)
 	e.mustInit()
 	must(t, os.WriteFile(e.localConfig(), []byte("{broken"), 0o600))
-	wantError(t, e.run("whoami"), "STORAGE_UNAVAILABLE", 5)
+	wantError(t, e.run("workspace"), "STORAGE_UNAVAILABLE", 5)
 	// A flag or the environment does not need the file.
-	if r := e.run("--actor", userID, "whoami"); r.Code != 0 {
+	if r := e.run("--actor", userID, "workspace"); r.Code != 0 {
 		t.Errorf("flag: %q", r.Stderr)
 	}
 	must(t, os.Remove(e.localConfig()))
@@ -732,7 +820,7 @@ func TestLocalConfigurationProblems(t *testing.T) {
 	must(t, os.Chmod(dir, 0o500))
 	defer func() { _ = os.Chmod(dir, 0o700) }()
 	if runtime.GOOS != "windows" && os.Geteuid() != 0 {
-		wantError(t, e.run("whoami", "--set", userID), "STORAGE_UNAVAILABLE", 5)
+		wantError(t, e.run("workspace", "--set-actor", userID), "STORAGE_UNAVAILABLE", 5)
 	}
 }
 
@@ -740,28 +828,28 @@ func TestIDENTITY_INV_05_ActorMustExist(t *testing.T) {
 	e := newEnv(t)
 	e.mustInit()
 	for _, id := range []string{"us_nobody", "nobody", "us_", "../records/users/" + userID, "org_acme-example"} {
-		wantError(t, e.run("--actor", id, "whoami"), "ACTOR_NOT_LIVE", 2)
+		wantError(t, e.run("--actor", id, "workspace"), "ACTOR_NOT_LIVE", 2)
 	}
 	t.Setenv("KRAVIS_ACTOR", "us_nobody")
-	wantError(t, e.run("whoami"), "ACTOR_NOT_LIVE", 2)
+	wantError(t, e.run("workspace"), "ACTOR_NOT_LIVE", 2)
 	t.Setenv("KRAVIS_ACTOR", "")
 	// A default actor that no longer exists is refused too.
 	must(t, os.Remove("records/users/"+userID+".json"))
-	wantError(t, e.run("whoami"), "ACTOR_NOT_LIVE", 2)
+	wantError(t, e.run("workspace"), "ACTOR_NOT_LIVE", 2)
 }
 
 func TestWORKSPACE_INV_14_OnlyALiveUserCanAct(t *testing.T) {
 	e := newEnv(t)
 	e.mustInit()
 	addUser(t, e, "dee-acme", false)
-	eo := wantError(t, e.run("--actor", "us_dee-acme", "whoami"), "ACTOR_NOT_LIVE", 2)
+	eo := wantError(t, e.run("--actor", "us_dee-acme", "workspace"), "ACTOR_NOT_LIVE", 2)
 	if !strings.Contains(eo["message"].(string), "not live") {
 		t.Errorf("message = %v", eo["message"])
 	}
-	wantError(t, e.run("whoami", "--set", "us_dee-acme"), "ACTOR_NOT_LIVE", 2)
+	wantError(t, e.run("workspace", "--set-actor", "us_dee-acme"), "ACTOR_NOT_LIVE", 2)
 	// Deactivating the stored actor stops it acting.
 	addUser(t, e, "ana-acme", false)
-	wantError(t, e.run("whoami"), "ACTOR_NOT_LIVE", 2)
+	wantError(t, e.run("workspace"), "ACTOR_NOT_LIVE", 2)
 }
 
 // addUser writes a user record by hand, as a later command will.
@@ -785,16 +873,16 @@ func addUser(t *testing.T, e *env, key string, live bool) {
 func TestVerboseLogsGoToStderr(t *testing.T) {
 	e := newEnv(t)
 	e.mustInit()
-	quiet := e.run("whoami")
+	quiet := e.run("workspace")
 	if quiet.Stderr != "" {
 		t.Errorf("default output logs: %q", quiet.Stderr)
 	}
 	for name, loud := range map[string]result{
-		"--verbose": e.run("--verbose", "whoami"),
+		"--verbose": e.run("--verbose", "workspace"),
 		"env": func() result {
 			t.Setenv("KRAVIS_LOG", "debug")
 			defer t.Setenv("KRAVIS_LOG", "")
-			return e.run("whoami")
+			return e.run("workspace")
 		}(),
 	} {
 		if loud.Code != 0 || !strings.Contains(loud.Stderr, "level=DEBUG") || !strings.Contains(loud.Stderr, "workspace opened") {
@@ -805,7 +893,7 @@ func TestVerboseLogsGoToStderr(t *testing.T) {
 		}
 	}
 	t.Setenv("KRAVIS_LOG", "info")
-	if r := e.run("whoami"); r.Stderr != "" {
+	if r := e.run("workspace"); r.Stderr != "" {
 		t.Errorf("KRAVIS_LOG=info: %q", r.Stderr)
 	}
 }
@@ -987,14 +1075,14 @@ func TestNoWorkspaceIsNotRetryable(t *testing.T) {
 	e := newEnv(t)
 	t.Chdir(t.TempDir()) // outside any workspace
 
-	eo := wantError(t, e.run("whoami"), "STORAGE_UNAVAILABLE", 5)
+	eo := wantError(t, e.run("workspace"), "STORAGE_UNAVAILABLE", 5)
 	if eo["retryable"] != false {
 		t.Errorf("no workspace: retryable = %v, want false", eo["retryable"])
 	}
 
 	// A workspace folder that is incomplete is a storage failure that may pass.
 	t.Setenv("KRAVIS_WORKSPACE", t.TempDir())
-	eo = wantError(t, e.run("whoami"), "STORAGE_UNAVAILABLE", 5)
+	eo = wantError(t, e.run("workspace"), "STORAGE_UNAVAILABLE", 5)
 	if eo["retryable"] != true {
 		t.Errorf("incomplete workspace: retryable = %v, want true", eo["retryable"])
 	}
@@ -1014,8 +1102,8 @@ func TestInitSaysTheWorkspaceExistsWhenTheLocalConfigIsBroken(t *testing.T) {
 	// Repairing the local file and repeating the same init succeeds as existing.
 	must(t, os.Remove(cfg))
 	outcomeOf(t, e.init().JSON(t), "existing")
-	if out := e.ok("whoami"); data(t, out)["actor"] != userID {
-		t.Errorf("whoami %v", out)
+	if got := actorOf(t, e.run("workspace")); got["id"] != userID {
+		t.Errorf("workspace %v", got)
 	}
 }
 

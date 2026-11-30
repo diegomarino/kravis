@@ -77,14 +77,18 @@ func connect(root string) (storage.Connector, error) {
 type app struct {
 	deps
 	// Persistent flags.
-	actorFlag string
-	output    string
-	verbose   bool
+	actorFlag     string
+	workspaceFlag string
+	output        string
+	verbose       bool
 
 	stdout io.Writer
 	log    *slog.Logger
 	// conn is the storage the command opened.
 	conn storage.Connector
+	// location and source are the folder or bucket URL find resolved, and
+	// where it took it from.
+	location, source string
 	// started is set once a command's own code runs: an error before that is
 	// the parser's.
 	started bool
@@ -161,6 +165,7 @@ func (a *app) root() *cobra.Command {
 	root.AddCommand(noText("__complete"), noText("__completeNoDesc"))
 	flags := root.PersistentFlags()
 	flags.StringVar(&a.actorFlag, "actor", "", "the user who performs a write (default: KRAVIS_ACTOR, then the local configuration)")
+	flags.StringVar(&a.workspaceFlag, "workspace", "", "the workspace: a folder or s3://<bucket>/<prefix> (default: KRAVIS_WORKSPACE, then the nearest folder with kravis.json)")
 	flags.StringVar(&a.output, "output", "", "output format: json forces JSON on a terminal (default: a table there, JSON otherwise)")
 	flags.BoolVar(&a.verbose, "verbose", false, "log what Kravis does on stderr")
 	root.Flags().Bool("version", false, "print the version")
@@ -170,7 +175,7 @@ func (a *app) root() *cobra.Command {
 		}
 		return domain.UsageError("a command is required", "run kravis --help")
 	}
-	root.AddCommand(a.initCommand(), a.whoamiCommand(), a.checkCommand(), a.organizationCommand(), a.personCommand(), a.userCommand(), a.interactionCommand(), a.taskCommand(), a.dealCommand(), a.projectCommand(), a.noteCommand(), a.searchCommand(), a.schemaCommand(), a.treeCommand())
+	root.AddCommand(a.initCommand(), a.workspaceCommand(), a.checkCommand(), a.organizationCommand(), a.personCommand(), a.userCommand(), a.interactionCommand(), a.taskCommand(), a.dealCommand(), a.projectCommand(), a.noteCommand(), a.searchCommand(), a.schemaCommand(), a.treeCommand())
 	applyHelp(root)
 	return root
 }
@@ -183,22 +188,43 @@ func (a *app) configure(cmd *cobra.Command) error {
 	if a.output != "" && a.output != "json" {
 		return domain.InvalidFlag("output", []string{"json"}, "%q is not an output format", a.output)
 	}
+	if f := cmd.Flags().Lookup("workspace"); f != nil && f.Changed {
+		if a.workspaceFlag == "" {
+			return &domain.Error{Code: domain.CodeInvalidValue, Message: "--workspace is empty",
+				Hint: "pass a folder or s3://<bucket>/<prefix>", Details: map[string]any{"field": "workspace"}}
+		}
+		if _, _, ok := storage.ParseS3URL(a.workspaceFlag); strings.HasPrefix(a.workspaceFlag, storage.S3Scheme) && !ok {
+			return &domain.Error{Code: domain.CodeInvalidValue, Message: fmt.Sprintf("%q is not a bucket URL", a.workspaceFlag),
+				Hint: "use s3://<bucket>/<prefix>", Details: map[string]any{"field": "workspace"}}
+		}
+	}
 	if a.verbose || os.Getenv("KRAVIS_LOG") == "debug" {
 		a.log = slog.New(slog.NewTextHandler(cmd.ErrOrStderr(), &slog.HandlerOptions{Level: slog.LevelDebug}))
 	}
 	return nil
 }
 
-// find returns the folder of the workspace the command runs on.
+// given is the workspace named on the command line or in the environment:
+// --workspace, then KRAVIS_WORKSPACE; "" when neither is set.
+func (a *app) given() string {
+	if a.workspaceFlag != "" {
+		return a.workspaceFlag
+	}
+	return os.Getenv("KRAVIS_WORKSPACE")
+}
+
+// find returns the folder or bucket URL of the workspace the command runs
+// on, and records it and where it came from in a.location and a.source.
 func (a *app) find() (string, error) {
 	cwd, err := os.Getwd()
 	if err != nil {
 		return "", err
 	}
-	root, source, ok := workspace.Find(cwd, os.Getenv("KRAVIS_WORKSPACE"))
+	root, source, ok := workspace.Find(cwd, a.workspaceFlag, os.Getenv("KRAVIS_WORKSPACE"))
 	if !ok {
 		return "", domain.NoWorkspace()
 	}
+	a.location, a.source = root, source
 	a.log.Debug("workspace folder", "root", root, "source", source)
 	return root, nil
 }
@@ -278,7 +304,7 @@ func (a *app) actor(ws *domain.Workspace, required bool) (*actor, error) {
 			return nil, &domain.Error{
 				Code:    domain.CodeMissingActor,
 				Message: "this command writes, and no actor was given",
-				Hint:    "pass --actor <user>, or set KRAVIS_ACTOR, or store a default with kravis whoami --set <user>",
+				Hint:    "pass --actor <user>, or set KRAVIS_ACTOR, or store a default with kravis workspace --set-actor <user>",
 			}
 		}
 		return nil, nil

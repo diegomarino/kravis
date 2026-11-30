@@ -1234,7 +1234,7 @@
 <!-- IDENTITY&#45;AC&#45;01 -->
 <g id="node47" class="node">
 <title>IDENTITY&#45;AC&#45;01</title>
-<g id="a_node47"><a xlink:title="A write without an actor fails with exit code 2 and a hint naming &#45;&#45;actor and KRAVIS_ACTOR. kravis whoami shows the resolved actor, where it came from and its holder.">
+<g id="a_node47"><a xlink:title="A write without an actor fails with exit code 2 and a hint naming &#45;&#45;actor and KRAVIS_ACTOR. kravis workspace shows the resolved actor, where it came from and its holder, or null when there is none.">
 <polygon fill="#f2cdc4" stroke="black" points="7144.64,-9635.56 7108.58,-9653.56 7036.46,-9653.56 7000.4,-9635.56 7036.46,-9617.56 7108.58,-9617.56 7144.64,-9635.56"/>
 <text xml:space="preserve" text-anchor="middle" x="7072.52" y="-9632.26" font-family="Helvetica,sans&#45;Serif" font-size="11.00">IDENTITY&#45;AC&#45;01</text>
 </a>

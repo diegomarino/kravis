@@ -161,7 +161,7 @@ func TestHelpSaysWhereTheActorIsStoredAndThatEveryWordMustBeInOneRecord(t *testi
 		want string
 	}{
 		{"init", "$XDG_CONFIG_HOME/kravis/config.json"},
-		{"whoami", "$XDG_CONFIG_HOME/kravis/config.json"},
+		{"workspace", "$XDG_CONFIG_HOME/kravis/config.json"},
 		{"search", "Every word must appear in the same record"},
 	} {
 		if r := e.run(c.cmd, "--help"); !strings.Contains(strings.Join(strings.Fields(r.Stdout), " "), c.want) {

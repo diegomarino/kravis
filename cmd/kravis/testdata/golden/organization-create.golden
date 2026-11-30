@@ -1,3 +1,9 @@
+=== dunder, no default actor: kravis organization create --name Stamford Example
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"MISSING_ACTOR","message":"this command writes, and no actor was given","details":{},"retryable":false,"hint":"pass --actor <user>, or set KRAVIS_ACTOR, or store a default with kravis workspace --set-actor <user>"}}
+
 === dunder: kravis organization create --name Schrader Farms --own --domain schrader.example --domain beets.schrader.example
 exit: 0
 --- stdout
