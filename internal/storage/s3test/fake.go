@@ -41,6 +41,7 @@ type object struct {
 	data []byte
 	etag string
 	mod  time.Time
+	meta http.Header // the x-amz-meta- headers of the PUT
 }
 
 // New starts a server that stops with the test.
@@ -62,7 +63,7 @@ func (s *Server) Advance(d time.Duration) {
 func (s *Server) Put(bucket, key string, data []byte) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.objs[bucket+"/"+key] = object{data, etagOf(data), s.now()}
+	s.objs[bucket+"/"+key] = object{data, etagOf(data), s.now(), nil}
 }
 
 // Prefix is a fresh prefix for one test run in a real bucket:
@@ -148,6 +149,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("ETag", o.etag)
 		w.Header().Set("Last-Modified", o.mod.Format(http.TimeFormat))
 		w.Header().Set("Content-Length", strconv.Itoa(len(o.data)))
+		for k, v := range o.meta {
+			w.Header()[k] = v
+		}
 		if r.Method == http.MethodGet {
 			_, _ = w.Write(o.data)
 		}
@@ -157,7 +161,12 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			fail(w, http.StatusBadRequest, "IncompleteBody")
 			return
 		}
-		o = object{data, etagOf(data), s.now()}
+		o = object{data, etagOf(data), s.now(), http.Header{}}
+		for k, v := range r.Header {
+			if strings.HasPrefix(strings.ToLower(k), "x-amz-meta-") {
+				o.meta[k] = v
+			}
+		}
 		s.objs[id] = o
 		w.Header().Set("ETag", o.etag)
 		// The response leaves in the next second, as a slow one may: its

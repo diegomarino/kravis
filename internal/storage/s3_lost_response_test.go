@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -13,8 +14,10 @@ import (
 
 // lossy returns a connector on the fake bucket whose first PUT to a path
 // containing match is applied by the bucket but never answered: the
-// connection closes, and the SDK's retryer sends the same PUT again.
-func lossy(t *testing.T, match string) (*S3, *atomic.Int32) {
+// connection closes, and the SDK's retryer sends the same PUT again. With
+// rival, that first PUT never lands: another writer puts the same bytes
+// instead, without this call's metadata.
+func lossy(t *testing.T, match string, rival bool) (*S3, *atomic.Int32) {
 	t.Helper()
 	srv := s3test.New(t)
 	s3test.Credentials(t)
@@ -23,6 +26,13 @@ func lossy(t *testing.T, match string) (*S3, *atomic.Int32) {
 		if r.Method == http.MethodPut && strings.Contains(r.URL.Path, match) {
 			puts.Add(1)
 			if dropped.CompareAndSwap(0, 1) {
+				if rival {
+					for k := range r.Header {
+						if strings.HasPrefix(strings.ToLower(k), "x-amz-meta-") {
+							r.Header.Del(k)
+						}
+					}
+				}
 				srv.Config.Handler.ServeHTTP(httptest.NewRecorder(), r) // the write lands
 				conn, _, err := w.(http.Hijacker).Hijack()
 				if err != nil {
@@ -92,7 +102,7 @@ func lossyOn(t *testing.T, base *S3, match string) (*S3, *atomic.Int32) {
 // A create whose response is lost, and which fails its condition against
 // itself when sent again, succeeds: its sidecar stays and it leaves one event.
 func TestS3CreateLostResponse(t *testing.T) {
-	c, puts := lossy(t, "tk_a.json")
+	c, puts := lossy(t, "tk_a.json", false)
 	s := NewStore(c, clock())
 	rec := &testTask{Title: "a", Status: "todo"}
 	rec.ID = "tk_a"
@@ -118,7 +128,7 @@ func TestS3CreateLostResponse(t *testing.T) {
 // An update whose response is lost, and which fails its condition against
 // itself when sent again, reports the new version and leaves one event.
 func TestS3UpdateLostResponse(t *testing.T) {
-	c, _ := lossy(t, "NEVER")
+	c, _ := lossy(t, "NEVER", false)
 	rec := &testTask{Title: "a", Status: "todo"}
 	rec.ID = "tk_b"
 	if _, _, err := Create(NewStore(c, clock()), rec, "us_ana", taskPath, nil); err != nil {
@@ -143,5 +153,17 @@ func TestS3UpdateLostResponse(t *testing.T) {
 	}
 	if missed := s.MissedEvents(); len(missed) != 0 {
 		t.Fatalf("missed events = %v", missed)
+	}
+}
+
+// A retried create that fails because another writer put the same bytes in
+// between is not taken as its own: it is ErrExists.
+func TestS3RetriedCreateMeetsSameBytes(t *testing.T) {
+	c, puts := lossy(t, "a.json", true)
+	if _, err := c.Create("a.json", []byte("same")); !errors.Is(err, ErrExists) {
+		t.Fatalf("create = %v; want ErrExists", err)
+	}
+	if puts.Load() < 2 {
+		t.Fatalf("the PUT was sent %d times; want it sent again", puts.Load())
 	}
 }

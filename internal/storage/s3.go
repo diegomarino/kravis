@@ -3,6 +3,8 @@ package storage
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -213,16 +215,30 @@ func countAttempts(n *int) func(*s3.Options) {
 	}
 }
 
+// writeMeta is the user metadata that names the call that wrote an object:
+// a random nonce, the same in every attempt of one call.
+const writeMeta = "kravis-write"
+
+func newNonce() string {
+	b := make([]byte, 16)
+	_, _ = rand.Read(b) // never fails
+	return hex.EncodeToString(b)
+}
+
 // own says whether a conditional PUT that failed its condition failed
 // against itself: it was sent more than once, because a response was lost,
-// and the object holds the bytes it sent. Then the bucket applied an earlier
-// attempt, and own returns the token of that write.
-func (s *S3) own(p string, data []byte, sent int) (Token, bool) {
+// and the object carries its nonce. Then the bucket applied an earlier
+// attempt, and own returns the token of that write. Another writer's
+// object, even with the same bytes, has another nonce or none.
+func (s *S3) own(p, nonce string, sent int) (Token, bool) {
 	if sent < 2 {
 		return "", false
 	}
-	got, token, err := s.Get(p)
-	return token, err == nil && bytes.Equal(got, data)
+	out, err := s.client.HeadObject(context.Background(), &s3.HeadObjectInput{Bucket: &s.bucket, Key: aws.String(s.key(p))})
+	if err != nil || out.Metadata[writeMeta] != nonce {
+		return "", false
+	}
+	return makeToken(aws.ToString(out.ETag), aws.ToTime(out.LastModified)), true
 }
 
 // Get implements Connector.
@@ -248,13 +264,14 @@ func (s *S3) Create(p string, data []byte) (Token, error) {
 		return "", err
 	}
 	var sent int
+	nonce := newNonce()
 	out, err := s.client.PutObject(context.Background(), &s3.PutObjectInput{
 		Bucket: &s.bucket, Key: aws.String(s.key(p)), Body: bytes.NewReader(data),
-		IfNoneMatch: aws.String("*"),
+		IfNoneMatch: aws.String("*"), Metadata: map[string]string{writeMeta: nonce},
 	}, countAttempts(&sent))
 	if err != nil {
 		if st := status(err); st == http.StatusPreconditionFailed || st == http.StatusConflict {
-			if token, ok := s.own(p, data, sent); ok {
+			if token, ok := s.own(p, nonce, sent); ok {
 				return token, nil
 			}
 			return "", fail("create", p, ErrExists)
@@ -274,13 +291,14 @@ func (s *S3) Replace(p string, data []byte, token Token) (Token, error) {
 		return "", s.mismatch("replace", p)
 	}
 	var sent int
+	nonce := newNonce()
 	out, err := s.client.PutObject(context.Background(), &s3.PutObjectInput{
 		Bucket: &s.bucket, Key: aws.String(s.key(p)), Body: bytes.NewReader(data),
-		IfMatch: aws.String(etag),
+		IfMatch: aws.String(etag), Metadata: map[string]string{writeMeta: nonce},
 	}, unmodifiedSince(modified), countAttempts(&sent))
 	if err != nil {
 		if st := status(err); st == http.StatusPreconditionFailed || st == http.StatusConflict {
-			if token, ok := s.own(p, data, sent); ok {
+			if token, ok := s.own(p, nonce, sent); ok {
 				return token, nil
 			}
 			return "", s.mismatch("replace", p)
