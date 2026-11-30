@@ -16,6 +16,12 @@ exit: 0
 {"data":[{"id":"dl_michael-scott-paper-company","name":"Acquisition of Michael Scott Paper Company","live":true,"holder":"org_dunder-mifflin-scranton","stage":"engaged","category":"ongoing","holder_role":"advisor"},{"id":"dl_dunder-mifflin-corporate","live":true,"holder":"org_dunder-mifflin-scranton","stage":"prospect","category":"ongoing","holder_role":"advisor"},{"id":"dl_dwight-schrute","live":true,"holder":"org_schrute-farms","stage":"prospect","category":"ongoing","holder_role":"advisor"}],"total":3,"next_cursor":null}
 --- stderr
 
+=== dunder: kravis deal list --tag recurring --any-tag one-off
+exit: 0
+--- stdout
+{"data":[],"filters":{"any_tag":["one-off"],"holder":"org_dunder-mifflin-scranton","live":true,"tag":["recurring"]},"total":0,"next_cursor":null}
+--- stderr
+
 === dunder: kravis deal list --limit 1
 exit: 0
 --- stdout

@@ -41,6 +41,25 @@ func listFlags(f *pflag.FlagSet, opt *domain.ListOptions) {
 	f.StringArrayVar(&c.CreatedBy, "created-by", nil, "only records created by this user (repeatable)")
 }
 
+// tagFlag adds --tag to a create.
+func tagFlag(f *pflag.FlagSet, tags *[]string) {
+	f.StringArrayVar(tags, "tag", nil, "a tag: lowercase words joined by hyphens, such as one-off (repeatable)")
+}
+
+// tagChangeFlags adds the tag flags of an update; the caller sets ch.Set
+// from --tags, since only it knows whether the flag was given.
+func tagChangeFlags(f *pflag.FlagSet, ch *domain.TagChange, set *[]string) {
+	f.StringArrayVar(&ch.Add, "add-tag", nil, "add a tag (repeatable)")
+	f.StringArrayVar(&ch.Remove, "remove-tag", nil, "remove a tag (repeatable)")
+	f.StringSliceVar(set, "tags", nil, `replace every tag, comma-separated, or "" to clear them; not with --add-tag or --remove-tag`)
+}
+
+// tagFilterFlags adds the tag filters of a list.
+func tagFilterFlags(f *pflag.FlagSet, t *domain.TagFilter) {
+	f.StringArrayVar(&t.All, "tag", nil, "only records with this tag; repeated, with every one of them")
+	f.StringArrayVar(&t.Any, "any-tag", nil, "only records with at least one of these tags (repeatable)")
+}
+
 // changed returns a pointer to v when the flag was given, else nil.
 func changed[T any](cmd *cobra.Command, name string, v T) *T {
 	if cmd.Flags().Changed(name) {

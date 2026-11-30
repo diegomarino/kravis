@@ -17,6 +17,7 @@ type Project struct {
 	Name    string      `json:"name" jsonschema:"description=the project's name"`
 	Deal    string      `json:"deal,omitempty" jsonschema:"description=the deal it is tied to: at most one"`
 	Related storage.IDs `json:"related,omitempty" jsonschema:"description=related people and organizations and deals and projects"`
+	Tags    []string    `json:"tags,omitempty" jsonschema:"description=free tags: sorted and lowercase words joined by hyphens"`
 	Live    bool        `json:"live" jsonschema:"description=false once the project is closed"`
 }
 
@@ -29,6 +30,7 @@ var projects = newKind(kind[Project, *Project]{
 	live:        func(p *Project) bool { return p.Live },
 	extraFields: []string{"description"},
 	rules:       projectRules,
+	tags:        func(p *Project) []string { return p.Tags },
 })
 
 // relatedRules reports what is wrong with a list of related records.
@@ -150,6 +152,7 @@ type ProjectInput struct {
 	Name        string   `json:"name" jsonschema:"description=the ID comes from it: it needs a letter or digit with an ASCII form" jsonschema_extras:"x-cli=--name"`
 	Deal        string   `json:"deal,omitempty" jsonschema:"pattern=^dl_.+,description=the deal of your holder it is tied to" jsonschema_extras:"x-cli=--deal"`
 	Related     []string `json:"related,omitempty" jsonschema:"description=people and organizations and deals and projects: deals and projects of your holder" jsonschema_extras:"x-cli=--related (repeatable)"`
+	Tags        []string `json:"tags,omitempty" jsonschema:"description=free tags: lowercase words joined by hyphens" jsonschema_extras:"x-cli=--tag (repeatable)"`
 	Description string   `json:"description,omitempty" jsonschema_extras:"x-cli=--description-file"`
 }
 
@@ -180,6 +183,9 @@ func (ws *Workspace) CreateProject(actorID string, in ProjectInput, opt ViewOpti
 	if rec.Related, err = ws.checkRelated(holder, "related", in.Related); err != nil {
 		return nil, err
 	}
+	if rec.Tags, err = ws.checkTags(holder, "tag", in.Tags); err != nil {
+		return nil, err
+	}
 	if in.Description != "" {
 		rec.Text = &in.Description
 	}
@@ -193,7 +199,7 @@ func (ws *Workspace) CreateProject(actorID string, in ProjectInput, opt ViewOpti
 			warnings = append(warnings, similarExists("project", rec.ID, similar))
 		}
 	}
-	touched := touchedIf("deal", rec.Deal != "", "related", len(rec.Related) > 0, "description", in.Description != "")
+	touched := touchedIf("deal", rec.Deal != "", "related", len(rec.Related) > 0, "tags", len(rec.Tags) > 0, "description", in.Description != "")
 	return ws.finishTask(opt, in.Description != "")(projects.result(OutcomeCreated, rec, touched, opt, warnings...))
 }
 
@@ -205,6 +211,7 @@ type ProjectChange struct {
 	Description   *string // "" clears it
 	Related       []string
 	RemoveRelated []string
+	Tags          TagChange
 }
 
 // UpdateProject changes a project of the actor's holder; another holder's
@@ -241,8 +248,12 @@ func (ws *Workspace) UpdateProject(actorID, id string, ch ProjectChange, opt Vie
 	if err != nil {
 		return nil, err
 	}
+	tags, err := ws.checkTagChange(actor.Holder, ch.Tags)
+	if err != nil {
+		return nil, err
+	}
 	touched := touchedIf("name", ch.Name != nil, "deal", ch.Deal != nil, "description", ch.Description != nil,
-		"related", len(add)+len(drop) > 0)
+		"related", len(add)+len(drop) > 0, "tags", tags.given())
 	rec, changed, err := projects.updateIn(ws, actor.Holder, actorID, id, func(p *Project) error {
 		if ch.Name != nil {
 			p.Name = name
@@ -251,6 +262,7 @@ func (ws *Workspace) UpdateProject(actorID, id string, ch ProjectChange, opt Vie
 			p.Deal = deal
 		}
 		p.Related = slices.DeleteFunc(sortedIDs(slices.Concat(p.Related, add)), func(r string) bool { return slices.Contains(drop, r) })
+		p.Tags = tags.apply(p.Tags)
 		if ch.Description != nil {
 			cur, err := ws.Store.Text(projects.Path(id))
 			if err != nil {

@@ -46,6 +46,12 @@ exit: 0
 {"data":[{"id":"it_2026-11-17-pitch-to-corporate","subject":"Pitch to Corporate","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-17T15:00:00Z","channel":"meeting","direction":"outbound","participants":["pe_michael-scott"]},{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"]},{"id":"it_2026-11-10-q4-pipeline-review","subject":"Q4 pipeline review","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-10T14:00:00Z","channel":"email","direction":"outbound","participants":["org_michael-scott-paper-company","pe_dwight-schrute","pe_jim-halpert"]}],"total":3,"next_cursor":null}
 --- stderr
 
+=== dunder: kravis interaction list --tag recurring --any-tag one-off
+exit: 0
+--- stdout
+{"data":[],"filters":{"any_tag":["one-off"],"holder":"org_dunder-mifflin-scranton","live":true,"tag":["recurring"]},"total":0,"next_cursor":null}
+--- stderr
+
 === dunder: kravis interaction list --limit 1
 exit: 0
 --- stdout

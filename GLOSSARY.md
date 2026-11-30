@@ -16,6 +16,10 @@ _Avoid_: Enum, lookup, settings
 Whether a record is still in use: an ongoing deal, an open or waiting task, a user who can still act. Closed deals and tasks are not live, but they are kept.
 _Avoid_: Active, archived, open, current
 
+**Tag**:
+A free label on a task, project, deal, interaction or note, for what is neither its status nor its holder, such as recurring, one-off or a topic: lowercase words joined by hyphens. People, organizations and users have none.
+_Avoid_: Label, category, keyword
+
 ### People and users
 
 **Person**:

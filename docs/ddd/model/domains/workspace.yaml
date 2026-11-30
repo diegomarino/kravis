@@ -11,7 +11,8 @@ concepts:
     concept:catalog,
     concept:category,
     concept:holder,
-    concept:live
+    concept:live,
+    concept:tag
   ]
 interfaces: []
 guarantees:
@@ -46,3 +47,7 @@ guarantees:
   - WORKSPACE-AC-16
   - WORKSPACE-AC-17
   - WORKSPACE-AC-18
+  - WORKSPACE-INV-15
+  - WORKSPACE-AC-23
+  - WORKSPACE-AC-24
+  - WORKSPACE-AC-25

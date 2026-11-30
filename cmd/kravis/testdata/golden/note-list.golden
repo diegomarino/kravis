@@ -16,6 +16,12 @@ exit: 0
 {"data":[{"id":"{note}","live":true,"holder":"org_dunder-mifflin-scranton","subjects":["org_prince-family-paper","pe_bob-vance"],"excerpt":"Prince Family Paper is a rival for the Scranton accounts.","created_at":"2026-11-24T09:30:00Z"},{"id":"{note2}","live":true,"holder":"org_dunder-mifflin-scranton","subjects":["dl_michael-scott-paper-company","pe_angela-martin"],"excerpt":"Angela thinks the price is too high.","created_at":"2026-11-24T09:30:00Z"}],"total":2,"next_cursor":null}
 --- stderr
 
+=== dunder: kravis note list --tag recurring --any-tag one-off
+exit: 0
+--- stdout
+{"data":[],"filters":{"any_tag":["one-off"],"holder":"org_dunder-mifflin-scranton","live":true,"tag":["recurring"]},"total":0,"next_cursor":null}
+--- stderr
+
 === dunder: kravis note list --limit 1
 exit: 0
 --- stdout

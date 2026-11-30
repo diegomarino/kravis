@@ -43,9 +43,11 @@ func (a *app) projectCommand() *cobra.Command {
 	f.StringVar(&in.Deal, "deal", "", "the deal it is tied to: a deal of your holder")
 	f.StringArrayVar(&in.Related, "related", nil, "a related person, organization, deal or project (repeatable)")
 	f.StringVar(&descriptionFile, "description-file", "", "a file with the description, or - for stdin")
+	tagFlag(f, &in.Tags)
 	viewFlags(f, &cv)
 
 	var ch domain.ProjectChange
+	var tags []string
 	var name, deal, updDescription string
 	var allHolders bool
 	var uv domain.ViewOptions
@@ -53,6 +55,7 @@ func (a *app) projectCommand() *cobra.Command {
 		Use: "update <project>", Short: "Change a project of your holder", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ch.Name, ch.Deal = changed(cmd, "name", name), changed(cmd, "deal", deal)
+			ch.Tags.Set = changed(cmd, "tags", tags)
 			return a.write(cmd, func(ws *domain.Workspace, actor string) (*domain.Result, error) {
 				if cmd.Flags().Changed("description-file") {
 					text, err := fileText(cmd, "description-file", updDescription)
@@ -71,6 +74,7 @@ func (a *app) projectCommand() *cobra.Command {
 	f.StringArrayVar(&ch.Related, "related", nil, "add a related person, organization, deal or project (repeatable)")
 	f.StringArrayVar(&ch.RemoveRelated, "remove-related", nil, "remove a related record (repeatable)")
 	f.StringVar(&updDescription, "description-file", "", `a file with the new description, - for stdin, or "" to clear it`)
+	tagChangeFlags(f, &ch.Tags, &tags)
 	f.BoolVar(&allHolders, "all-holders", false, "accepted, and ignored: only your own holder's projects can be changed")
 	viewFlags(f, &uv)
 
@@ -112,6 +116,7 @@ func (a *app) projectCommand() *cobra.Command {
 	}
 	f = list.Flags()
 	f.StringVar(&lf.Deal, "deal", "", "only projects tied to this deal")
+	tagFilterFlags(f, &lo.Tags)
 	f.BoolVar(&listAll, "all-holders", false, "do not limit the list to the actor's holder")
 	listFlags(f, &lo)
 

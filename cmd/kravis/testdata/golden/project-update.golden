@@ -17,6 +17,18 @@ exit: 0
 {"data":{"id":"pr_desk-move","name":"Desk move","live":true,"holder":"org_dunder-mifflin-scranton"},"outcome":"unchanged"}
 --- stderr
 
+=== dunder: kravis project update pr_paper-stock-audit --add-tag recurring --remove-tag one-off
+exit: 0
+--- stdout
+{"data":{"id":"pr_paper-stock-audit","name":"Paper stock audit","live":true,"holder":"org_dunder-mifflin-scranton","deal":"dl_michael-scott-paper-company","tags":["recurring"]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis project update pr_paper-stock-audit --tags one-off
+exit: 0
+--- stdout
+{"data":{"id":"pr_paper-stock-audit","name":"Paper stock audit","live":true,"holder":"org_dunder-mifflin-scranton","deal":"dl_michael-scott-paper-company","tags":["one-off"]},"outcome":"updated"}
+--- stderr
+
 === dunder: kravis project update pr_desk-move --name Desk shuffle --deal dl_michael-scott-paper-company --related pe_jim-halpert --description-file - --fields live
 stdin: "Everyone swaps.\n"
 exit: 0

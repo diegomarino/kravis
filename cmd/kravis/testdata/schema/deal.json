@@ -53,6 +53,15 @@
         "description": "a stage of the pipeline that is not lost: the first one when omitted",
         "x-cli": "--stage"
       },
+      "tags": {
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "type": "array",
+        "description": "free tags: lowercase words joined by hyphens",
+        "x-cli": "--tag (repeatable)"
+      },
       "description": {
         "type": "string",
         "x-cli": "--description-file"

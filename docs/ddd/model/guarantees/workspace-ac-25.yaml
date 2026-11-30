@@ -1,0 +1,9 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-AC-25
+model: model:kravis
+ownerDomain: domain:workspace
+classification: acceptance-criterion
+statement: With a tag catalog, a tag outside it is refused with INVALID_VALUE on
+  a create, an update and a list filter.
+status: active

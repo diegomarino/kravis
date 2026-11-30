@@ -1,0 +1,13 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-INV-15
+model: model:kravis
+ownerDomain: domain:workspace
+classification: invariant
+statement: A tag is lowercase letters and digits, words joined by hyphens; a
+  record keeps its tags sorted without repeats. A tag given in any other form
+  is refused, not rewritten, with a hint that shows the canonical form when
+  there is an obvious one. When the workspace has a tag catalog, every new tag
+  and every tag filter is in it. A repeated create that finds its record is a
+  DEDUP_CONFLICT when the record lacks a tag it was given.
+status: active

@@ -55,7 +55,7 @@
       "kind": "Concept",
       "name": "Catalog",
       "ownershipKind": null,
-      "purpose": "A list of names that a workspace configures for itself, such as task statuses, party roles, purposes, lost reasons or channels.",
+      "purpose": "A list of names that a workspace configures for itself, such as task statuses, party roles, purposes, lost reasons or channels. The tag catalog is optional, and without it any tag is allowed.",
       "model": "model:kravis",
       "ownerDomain": "domain:workspace"
     },
@@ -292,6 +292,15 @@
       "purpose": "A named situation that a workspace defines for its tasks. A task has exactly one status at a time. Every status belongs to a category.",
       "model": "model:kravis",
       "ownerDomain": "domain:work"
+    },
+    {
+      "id": "concept:tag",
+      "kind": "Concept",
+      "name": "Tag",
+      "ownershipKind": null,
+      "purpose": "A free label on a task, project, deal, interaction or note, for what is neither its status nor its holder, such as recurring, one-off or a topic. People, organizations and users have no tags: every holder shares them.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
     },
     {
       "id": "concept:task",
@@ -1284,6 +1293,33 @@
       "ownerDomain": "domain:workspace"
     },
     {
+      "id": "WORKSPACE-AC-23",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "Two agents that add different tags to the same record at the same time both keep their tag: tags are added and removed on the version just read.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
+      "id": "WORKSPACE-AC-24",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "A list filtered by several tags shows only the records that have all of them; a filter by any of several tags shows those with at least one.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
+      "id": "WORKSPACE-AC-25",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "With a tag catalog, a tag outside it is refused with INVALID_VALUE on a create, an update and a list filter.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
       "id": "WORKSPACE-INV-01",
       "kind": "Guarantee",
       "name": null,
@@ -1408,6 +1444,15 @@
       "purpose": "Only a live user can act.",
       "model": "model:kravis",
       "ownerDomain": "domain:identity"
+    },
+    {
+      "id": "WORKSPACE-INV-15",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "A tag is lowercase letters and digits, words joined by hyphens; a record keeps its tags sorted without repeats. A tag given in any other form is refused, not rewritten, with a hint that shows the canonical form when there is an obvious one. When the workspace has a tag catalog, every new tag and every tag filter is in it. A repeated create that finds its record is a DEDUP_CONFLICT when the record lacks a tag it was given.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
     }
   ],
   "edges": [
@@ -2542,6 +2587,16 @@
       "mode": null
     },
     {
+      "id": "edge:owns|domain:workspace|concept:tag",
+      "from": "domain:workspace",
+      "to": "concept:tag",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
       "id": "edge:owns|domain:workspace|concept:workspace",
       "from": "domain:workspace",
       "to": "concept:workspace",
@@ -2732,6 +2787,36 @@
       "mode": null
     },
     {
+      "id": "edge:owns|domain:workspace|WORKSPACE-AC-23",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-AC-23",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:workspace|WORKSPACE-AC-24",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-AC-24",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:workspace|WORKSPACE-AC-25",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-AC-25",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
       "id": "edge:owns|domain:workspace|WORKSPACE-INV-01",
       "from": "domain:workspace",
       "to": "WORKSPACE-INV-01",
@@ -2855,6 +2940,16 @@
       "id": "edge:owns|domain:workspace|WORKSPACE-INV-13",
       "from": "domain:workspace",
       "to": "WORKSPACE-INV-13",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:workspace|WORKSPACE-INV-15",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-INV-15",
       "kind": "owns",
       "label": "owns",
       "source": "domain:workspace",

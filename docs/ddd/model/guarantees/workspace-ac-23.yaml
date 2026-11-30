@@ -1,0 +1,10 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-AC-23
+model: model:kravis
+ownerDomain: domain:workspace
+classification: acceptance-criterion
+statement: "Two agents that add different tags to the same record at the same
+  time both keep their tag: tags are added and removed on the version just
+  read."
+status: active

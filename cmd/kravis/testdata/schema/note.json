@@ -15,6 +15,15 @@
         "type": "string",
         "pattern": "\\S",
         "x-cli": "--text-file"
+      },
+      "tags": {
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "type": "array",
+        "description": "free tags: lowercase words joined by hyphens",
+        "x-cli": "--tag (repeatable)"
       }
     },
     "additionalProperties": false,

@@ -41,6 +41,30 @@ exit: 2
 --- stderr
 {"error":{"code":"INVALID_VALUE","message":"update cannot change the status: it changes only through task status","details":{"field":"status","value":"done"},"retryable":false,"hint":"run kravis task status <task> <status>"}}
 
+=== dunder: kravis task update {task} --add-tag recurring --add-tag office --remove-tag office
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20","tags":["recurring"]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis task update {task} --tags one-off,office
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20","tags":["office","one-off"]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis task update {task} --tags 
+exit: 0
+--- stdout
+{"data":{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"},"outcome":"unchanged"}
+--- stderr
+
+=== dunder: kravis task update {task} --tags one-off --add-tag office
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"--tags replaces every tag, so it does not go with --add-tag or --remove-tag","details":{"field":"tags"},"retryable":false,"hint":"give --tags to replace the tags, or --add-tag and --remove-tag to edit them, not both"}}
+
 === dunder: kravis task update {task} --title Send Dwight the beet terms --agent us_pam-agent --due 2026-12-05 --description-file - --fields live
 stdin: "Terms are in the shared drive.\n"
 exit: 0

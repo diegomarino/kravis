@@ -53,6 +53,7 @@ type Interaction struct {
 	// its holder (INTERACTIONS-INV-05).
 	Deals    storage.IDs `json:"deals,omitempty" jsonschema:"description=the deals of the holder it belongs to"`
 	Projects storage.IDs `json:"projects,omitempty" jsonschema:"description=the projects of the holder it belongs to"`
+	Tags     []string    `json:"tags,omitempty" jsonschema:"description=free tags: sorted and lowercase words joined by hyphens"`
 	Live     bool        `json:"live" jsonschema:"description=whether the interaction still counts"`
 }
 
@@ -83,6 +84,7 @@ var interactions = newKind(kind[Interaction, *Interaction]{
 	extraFields: []string{"summary"},
 	keys:        interactionKeys,
 	rules:       interactionRules,
+	tags:        func(i *Interaction) []string { return i.Tags },
 })
 
 // interactionKeys are the record's natural keys: one per identifying
@@ -327,6 +329,7 @@ type InteractionInput struct {
 	Summary      string   `json:"summary,omitempty" jsonschema_extras:"x-cli=--summary-file"`
 	Deals        []string `json:"deals,omitempty" jsonschema:"description=deals of your holder it belongs to" jsonschema_extras:"x-cli=--deal (repeatable)"`
 	Projects     []string `json:"projects,omitempty" jsonschema:"description=projects of your holder it belongs to" jsonschema_extras:"x-cli=--project (repeatable)"`
+	Tags         []string `json:"tags,omitempty" jsonschema:"description=free tags: lowercase words joined by hyphens" jsonschema_extras:"x-cli=--tag (repeatable)"`
 }
 
 // CreateInteraction records an interaction under the actor's holder, or
@@ -382,6 +385,9 @@ func (ws *Workspace) CreateInteraction(actorID string, in InteractionInput, opt 
 	if rec.Deals, rec.Projects, err = ws.checkWork(holder, in.Deals, in.Projects); err != nil {
 		return nil, err
 	}
+	if rec.Tags, err = ws.checkTags(holder, "tag", in.Tags); err != nil {
+		return nil, err
+	}
 	if in.Summary != "" {
 		rec.Text = &in.Summary
 	}
@@ -395,7 +401,7 @@ func (ws *Workspace) CreateInteraction(actorID string, in InteractionInput, opt 
 	}
 	touched := touchedIf("occurred_at", true, "channel", true, "direction", true, "subject", true, "participants", true,
 		"initiated_by", rec.InitiatedBy != "", "references", len(refs) > 0, "summary", in.Summary != "",
-		"deals", len(rec.Deals) > 0, "projects", len(rec.Projects) > 0)
+		"deals", len(rec.Deals) > 0, "projects", len(rec.Projects) > 0, "tags", len(rec.Tags) > 0)
 	ex, similar, err := interactions.create(ws, actorID, rec, interactionBase(at.In(loc).Format("2006-01-02"), subject))
 	if errors.Is(err, storage.ErrKeyConflict) {
 		return nil, ws.refConflict(rec, "", err)
@@ -481,6 +487,9 @@ func sameInteraction(ex, rec *Interaction, given []string) error {
 	for _, r := range rec.References {
 		clashes = append(clashes, clashing("ref", !slices.Contains(ex.References, r), r.String(), "%s does not have the reference %s", ex.ID, r))
 	}
+	for _, tag := range rec.Tags {
+		clashes = append(clashes, clashing("tag", !slices.Contains(ex.Tags, tag), tag, "%s does not have the tag %s", ex.ID, tag))
+	}
 	return sameData("interaction", ex.ID, clashes...)
 }
 
@@ -501,6 +510,7 @@ type InteractionChange struct {
 	RemoveDeals        []string
 	Projects           []string
 	RemoveProjects     []string
+	Tags               TagChange
 }
 
 // UpdateInteraction changes an interaction of the actor's holder; another
@@ -553,7 +563,11 @@ func (ws *Workspace) UpdateInteraction(actorID, id string, ch InteractionChange,
 		return nil, err
 	}
 	dropDeals, dropProjects := trimAll(ch.RemoveDeals), trimAll(ch.RemoveProjects)
-	touched := touchedIf("deals", len(addDeals)+len(dropDeals) > 0, "projects", len(addProjects)+len(dropProjects) > 0,
+	tags, err := ws.checkTagChange(actor.Holder, ch.Tags)
+	if err != nil {
+		return nil, err
+	}
+	touched := touchedIf("tags", tags.given(), "deals", len(addDeals)+len(dropDeals) > 0, "projects", len(addProjects)+len(dropProjects) > 0,
 		"channel", ch.Channel != nil, "subject", ch.Subject != nil, "direction", ch.Direction != nil,
 		"initiated_by", ch.InitiatedBy != nil, "summary", ch.Summary != nil, "live", ch.Live != nil,
 		"participants", len(addAll)+len(drop) > 0, "references", len(addRefs)+len(dropRefs) > 0)
@@ -584,6 +598,7 @@ func (ws *Workspace) UpdateInteraction(actorID, id string, ch InteractionChange,
 		r.References = slices.DeleteFunc(refs, func(x SourceRef) bool { return slices.Contains(dropRefs, x) })
 		r.Deals = slices.DeleteFunc(sortedIDs(slices.Concat(r.Deals, addDeals)), func(x string) bool { return slices.Contains(dropDeals, x) })
 		r.Projects = slices.DeleteFunc(sortedIDs(slices.Concat(r.Projects, addProjects)), func(x string) bool { return slices.Contains(dropProjects, x) })
+		r.Tags = tags.apply(r.Tags)
 		if ch.Live != nil {
 			r.Live = *ch.Live
 		}

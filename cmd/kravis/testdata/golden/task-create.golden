@@ -59,6 +59,24 @@ exit: 3
 --- stderr
 {"error":{"code":"NOT_FOUND","message":"project \"pr_nowhere\" does not exist","details":{"field":"project","id":"pr_nowhere"},"retryable":false,"hint":"kravis project list shows what exists"}}
 
+=== dunder: kravis task create --title Water the plant --assignee us_pam --tag recurring --tag office
+exit: 0
+--- stdout
+{"data":{"id":"tk_<id>","title":"Water the plant","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","tags":["office","recurring"]},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis task create --title Capital tag --assignee us_pam --tag Recurring
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"Recurring\" is not a tag","details":{"field":"tag","value":"Recurring"},"retryable":false,"hint":"use recurring: a tag is lowercase letters and digits, words joined by hyphens, such as one-off or recurring"}}
+
+=== dunder: kravis task create --title Bad tag --assignee us_pam --tag one off
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"one off\" is not a tag","details":{"field":"tag","value":"one off"},"retryable":false,"hint":"use one-off: a tag is lowercase letters and digits, words joined by hyphens, such as one-off or recurring"}}
+
 === dunder: kravis task create --title Order toner --assignee us_pam --agent us_pam-agent --due 2026-12-02 --purpose follow-up --related pe_jim-halpert --related dl_michael-scott-paper-company --description-file - --fields live
 stdin: "Ask Dwight for the budget first.\n"
 exit: 0

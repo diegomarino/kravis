@@ -51,9 +51,11 @@ func (a *app) taskCommand() *cobra.Command {
 	f.StringVar(&in.Deal, "deal", "", "its parent deal, of your holder; not with --project")
 	f.StringArrayVar(&in.Related, "related", nil, "a related person, organization, deal or project (repeatable)")
 	f.StringVar(&descriptionFile, "description-file", "", "a file with the description, or - for stdin")
+	tagFlag(f, &in.Tags)
 	viewFlags(f, &cv)
 
 	var ch domain.TaskChange
+	var tags []string
 	var title, assignee, agent, due, status, updDescription, parent string
 	var allHolders bool
 	var uv domain.ViewOptions
@@ -69,6 +71,7 @@ func (a *app) taskCommand() *cobra.Command {
 			}
 			ch.Title, ch.Assignee, ch.Agent = changed(cmd, "title", title), changed(cmd, "assignee", assignee), changed(cmd, "agent", agent)
 			ch.Due, ch.Status = changed(cmd, "due", due), changed(cmd, "status", status)
+			ch.Tags.Set = changed(cmd, "tags", tags)
 			return a.write(cmd, func(ws *domain.Workspace, actor string) (*domain.Result, error) {
 				if cmd.Flags().Changed("description-file") {
 					text, err := fileText(cmd, "description-file", updDescription)
@@ -94,6 +97,7 @@ func (a *app) taskCommand() *cobra.Command {
 	f.StringVar(&parent, "deal", "", "refused: the parent is fixed at creation")
 	_ = f.MarkHidden("project")
 	_ = f.MarkHidden("deal")
+	tagChangeFlags(f, &ch.Tags, &tags)
 	f.BoolVar(&allHolders, "all-holders", false, "accepted, and ignored: only your own holder's tasks can be changed")
 	viewFlags(f, &uv)
 
@@ -131,6 +135,7 @@ func (a *app) taskCommand() *cobra.Command {
 	f.StringVar(&lf.Project, "project", "", "only tasks in this project")
 	f.StringVar(&lf.Deal, "deal", "", "only tasks of this deal and of its projects")
 	f.StringVar(&lf.RelatedTo, "related-to", "", "only tasks related to this person, organization, deal or project, or whose parent it is, or whose source interaction has it as a participant")
+	tagFilterFlags(f, &lo.Tags)
 	f.BoolVar(&listAll, "all-holders", false, "do not limit the list to the actor's holder")
 	listFlags(f, &lo)
 

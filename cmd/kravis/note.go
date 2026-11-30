@@ -44,15 +44,18 @@ func (a *app) noteCommand() *cobra.Command {
 	f := create.Flags()
 	f.StringArrayVar(&in.Subjects, "subject", nil, "a person (ID or email), organization, deal or project; deals and projects of your holder (repeatable)")
 	f.StringVar(&textFile, "text-file", "", "a file with the text, or - for stdin")
+	tagFlag(f, &in.Tags)
 	viewFlags(f, &cv)
 
 	var ch domain.NoteChange
+	var tags []string
 	var updText string
 	var allHolders bool
 	var uv domain.ViewOptions
 	update := &cobra.Command{
 		Use: "update <note>", Short: "Change the text or subjects of a note of your holder", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			ch.Tags.Set = changed(cmd, "tags", tags)
 			return a.write(cmd, func(ws *domain.Workspace, actor string) (*domain.Result, error) {
 				if cmd.Flags().Changed("text-file") {
 					text, err := fileText(cmd, "text-file", updText)
@@ -69,6 +72,7 @@ func (a *app) noteCommand() *cobra.Command {
 	f.StringVar(&updText, "text-file", "", "a file with the new text, or - for stdin")
 	f.StringArrayVar(&ch.Subjects, "subject", nil, "add a subject (repeatable)")
 	f.StringArrayVar(&ch.RemoveSubjects, "remove-subject", nil, "remove a subject, never the last one (repeatable)")
+	tagChangeFlags(f, &ch.Tags, &tags)
 	f.BoolVar(&allHolders, "all-holders", false, "accepted, and ignored: only your own holder's notes can be changed")
 	viewFlags(f, &uv)
 
@@ -86,6 +90,7 @@ func (a *app) noteCommand() *cobra.Command {
 	}
 	f = list.Flags()
 	f.StringVar(&lf.RelatedTo, "related-to", "", "only notes with this person, organization, deal or project as a subject")
+	tagFilterFlags(f, &lo.Tags)
 	f.BoolVar(&listAll, "all-holders", false, "do not limit the list to the actor's holder")
 	listFlags(f, &lo)
 

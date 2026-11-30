@@ -1,0 +1,9 @@
+schemaVersion: "1"
+kind: Concept
+id: concept:tag
+model: model:kravis
+ownerDomain: domain:workspace
+name: Tag
+purpose: "A free label on a task, project, deal, interaction or note, for what
+  is neither its status nor its holder, such as recurring, one-off or a topic.
+  People, organizations and users have no tags: every holder shares them."
