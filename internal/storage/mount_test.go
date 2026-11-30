@@ -16,6 +16,26 @@ const mountinfo = `22 1 259:1 / / rw,relatime shared:1 - ext4 /dev/root rw
 42 22 0:47 / /mnt/sshfs rw,nosuid,nodev,relatime shared:22 - fuse.sshfs host:/home rw,user_id=1000
 `
 
+// A real tigrisfs mount of a whole bucket, as /proc/self/mountinfo shows
+// it: statfs says only fuse, the type fuse.tigrisfs and the bucket come
+// from this line.
+const realMountinfo = `1 0 0:30 / / rw,relatime - overlay overlay rw
+503 1 0:89 / /workspace/brain rw,nosuid,nodev,relatime - fuse.tigrisfs petalo-bots-brain rw,user_id=1000,group_id=1000
+`
+
+func TestMountURLOfARealTigrisfsMount(t *testing.T) {
+	for root, want := range map[string]string{
+		"/workspace/brain":             "s3://petalo-bots-brain",
+		"/workspace/brain/kravis":      "s3://petalo-bots-brain/kravis",
+		"/workspace/brain/team/kravis": "s3://petalo-bots-brain/team/kravis",
+		"/workspace/brainy":            "",
+	} {
+		if got := mountURL(realMountinfo, root); got != want {
+			t.Errorf("%s: %q, want %q", root, got, want)
+		}
+	}
+}
+
 func TestMountURL(t *testing.T) {
 	for root, want := range map[string]string{
 		"/mnt/team":              "s3://team-crm",
