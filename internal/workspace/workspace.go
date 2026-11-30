@@ -10,15 +10,20 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 
 	"github.com/diegomarino/kravis/internal/storage"
 )
 
-// Find returns the folder of the workspace to use: envWorkspace
-// (KRAVIS_WORKSPACE) when set, else the nearest folder from start upwards that
-// holds kravis.json. ok is false outside any workspace. The returned
-// source is "environment" or "search".
+// Find returns the workspace to use: envWorkspace (KRAVIS_WORKSPACE) when
+// set, else the nearest folder from start upwards that holds kravis.json.
+// A bucket URL (s3://<bucket>/<prefix>) is returned as it is, and no folder
+// is searched. ok is false outside any workspace. The returned source is
+// "environment" or "search".
 func Find(start, envWorkspace string) (root, source string, ok bool) {
+	if strings.HasPrefix(envWorkspace, storage.S3Scheme) {
+		return envWorkspace, "environment", true
+	}
 	if envWorkspace != "" {
 		if abs, err := filepath.Abs(envWorkspace); err == nil {
 			return abs, "environment", true

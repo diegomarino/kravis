@@ -45,8 +45,9 @@ func versionOf(injected string, info *debug.BuildInfo, ok bool) string {
 // deps is what the CLI runs on. Tests swap them to force conflicts,
 // failures and a fixed clock in process.
 type deps struct {
-	// connect opens the storage of the workspace folder root.
-	connect func(root string) storage.Connector
+	// connect opens the storage of the workspace root: a folder, or a
+	// bucket URL.
+	connect func(root string) (storage.Connector, error)
 	// now is the clock of every write.
 	now func() time.Time
 	// isTTY says whether w is a terminal.
@@ -55,13 +56,21 @@ type deps struct {
 
 func defaultDeps() deps {
 	return deps{
-		connect: func(root string) storage.Connector { return storage.NewLocal(root) },
+		connect: connect,
 		now:     time.Now,
 		isTTY: func(w io.Writer) bool {
 			f, ok := w.(*os.File)
 			return ok && term.IsTerminal(int(f.Fd()))
 		},
 	}
+}
+
+// connect opens a bucket for an s3:// URL and a local folder otherwise.
+func connect(root string) (storage.Connector, error) {
+	if strings.HasPrefix(root, storage.S3Scheme) {
+		return storage.S3FromEnv(root)
+	}
+	return storage.NewLocal(root), nil
 }
 
 // app holds the state of one run of the CLI.
@@ -74,6 +83,8 @@ type app struct {
 
 	stdout io.Writer
 	log    *slog.Logger
+	// conn is the storage the command opened.
+	conn storage.Connector
 	// started is set once a command's own code runs: an error before that is
 	// the parser's.
 	started bool
@@ -198,12 +209,39 @@ func (a *app) open() (*domain.Workspace, error) {
 	if err != nil {
 		return nil, err
 	}
-	ws, err := domain.Open(a.connect(root), a.now)
+	c, err := a.connect(root)
+	if err != nil {
+		return nil, err
+	}
+	a.conn = c
+	ws, err := domain.Open(c, a.now)
 	if err != nil {
 		return nil, err
 	}
 	a.log.Debug("workspace opened", "workspace", ws.Marker.Workspace, "timezone", ws.Config.Timezone)
 	return ws, nil
+}
+
+// globalBucket warns, after a write, when the workspace is in a Global
+// bucket: Tigris checks conditions against the latest version only within
+// one region there, so writers far apart could lose a change. A failure to
+// read the location is only logged.
+func (a *app) globalBucket() []domain.Warning {
+	s, ok := a.conn.(*storage.S3)
+	if !ok {
+		return nil
+	}
+	loc, err := s.Location()
+	if err != nil {
+		a.log.Debug("bucket location unknown", "error", err)
+		return nil
+	}
+	if loc != "global" {
+		return nil
+	}
+	return []domain.Warning{{Code: domain.WarnGlobalBucket,
+		Message: "the workspace is in a Global bucket, where conditional writes hold only within one region: with writers in several regions, move it to a Single-region or Multi-region bucket",
+		Details: map[string]any{"location": loc}}}
 }
 
 // Where an actor came from.

@@ -316,3 +316,4 @@ A human initializes a workspace with its first own organization and user, then a
 ## Decisions
 
 - `ADR-001`
+- `ADR-002`

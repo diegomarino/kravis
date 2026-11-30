@@ -18,6 +18,17 @@ kravis search <text>
 
 - Kravis works on the workspace given by `KRAVIS_WORKSPACE`, or else on the nearest folder holding `kravis.json`, from the current folder upwards. Outside any workspace, every command except `init` fails with `STORAGE_UNAVAILABLE` and a hint.
 - `init` creates the workspace in the current folder, or in `KRAVIS_WORKSPACE` when it is set.
+- `KRAVIS_WORKSPACE=s3://<bucket>/<prefix>` puts the workspace in an S3-compatible bucket, such as Tigris: `kravis.json` is `<prefix>/kravis.json`, and no folder is searched. `init` with such a URL writes the workspace there and fails with `WORKSPACE_EXISTS` when a different one is already there. Several machines can write to the same bucket at once (`docs/storage.md`, A workspace in a bucket). The local configuration maps the workspace ID, not its location, so `whoami` works the same.
+
+  | Variable | Default | Meaning |
+  |---|---|---|
+  | `KRAVIS_S3_ENDPOINT` | `AWS_ENDPOINT_URL_S3`, then `AWS_ENDPOINT_URL`, then AWS's | The S3 endpoint; for Tigris, `https://t3.storage.dev` |
+  | `AWS_REGION` | `auto` | The region |
+  | `KRAVIS_S3_PATH_STYLE` | `false` | `true` sends the bucket in the path instead of the host name |
+  | `KRAVIS_S3_CONCURRENCY` | `64` | How many objects a read fetches at once |
+  | `KRAVIS_S3_TIMEOUT` | `10s` | The limit of each request |
+
+  Credentials come from the AWS SDK's standard chain: `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, a profile (`AWS_PROFILE`), `credential_process`, and so on. Kravis never writes them to disk, to its output or to the `--verbose` log. A bad value of these variables fails with `STORAGE_UNAVAILABLE`.
 
 ## Identity and holder
 
@@ -90,7 +101,7 @@ Error (stderr):
 `message` and `hint` are in English. `hint` is present only when `details` does not make the next step obvious.
 
 - A call reports one error. An error never carries `warnings`.
-- `retryable` is `true` only for `VERSION_CONFLICT` and `STORAGE_UNAVAILABLE`, except that `STORAGE_UNAVAILABLE` is `false` when no workspace is found: waiting never fixes that.
+- `retryable` is `true` only for `VERSION_CONFLICT` and `STORAGE_UNAVAILABLE`, except that `STORAGE_UNAVAILABLE` is `false` when no workspace is found, and when a bucket refuses the credentials (401 or 403): waiting never fixes either.
 
 ### Exit codes
 
@@ -135,6 +146,7 @@ Error (stderr):
 | `GENERIC_ADDRESS` | warning | A person was created from `info@`, `noreply@` or a similar address |
 | `MULTIPLE_AFFILIATIONS` | warning | A participant person has several affiliations, so none was added |
 | `UNKNOWN_SOURCE` | warning | A source reference to a source that is not in the catalog |
+| `GLOBAL_BUCKET` | warning | A write went to a workspace in a Global bucket, where conditional writes hold only within one region; with writers in several regions, use a Single-region or Multi-region bucket (`docs/storage.md`, Consistency) |
 | `NOT_LIVE_HIDDEN` | warning | A `search` without `--all` left out hits that are not live; `details.count` says how many |
 
 A check finding is data on `kravis check`, with exit code 6, not an error.

@@ -59,8 +59,15 @@ func TestRunsOnAnInjectedConnector(t *testing.T) {
 	if r := e.run("--version"); r.Code != 0 {
 		t.Fatalf("code %d, stderr %q", r.Code, r.Stderr)
 	}
-	if _, ok := defaultDeps().connect(e.Workspace).(*storage.Local); !ok {
+	if c, _ := defaultDeps().connect(e.Workspace); c == nil {
+		t.Fatal("no connector")
+	} else if _, ok := c.(*storage.Local); !ok {
 		t.Fatal("the CLI runs on the local filesystem by default")
+	}
+	if c, err := defaultDeps().connect("s3://bucket/ws"); err != nil {
+		t.Fatal(err)
+	} else if _, ok := c.(*storage.S3); !ok {
+		t.Fatal("an s3:// workspace runs on the S3 connector")
 	}
 }
 

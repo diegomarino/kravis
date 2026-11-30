@@ -16,6 +16,12 @@ exit: 0
 {"data":{"id":"org_prince-family-paper-2","name":"Prince Family Paper","live":true,"domains":[],"own":false},"outcome":"created","warnings":[{"code":"SIMILAR_EXISTS","message":"organization org_prince-family-paper already exists, so this organization got the ID org_prince-family-paper-2","details":{"id":"org_prince-family-paper"}}]}
 --- stderr
 
+=== dunder, in a Global bucket: kravis organization create --name Utica Example
+exit: 0
+--- stdout
+{"data":{"id":"org_utica-example","name":"Utica Example","live":true,"domains":[],"own":false},"outcome":"created","warnings":[{"code":"GLOBAL_BUCKET","message":"the workspace is in a Global bucket, where conditional writes hold only within one region: with writers in several regions, move it to a Single-region or Multi-region bucket","details":{"location":"global"}}]}
+--- stderr
+
 === dunder: kravis organization create --name Vance Industries --domain vance.example
 exit: 4
 --- stdout

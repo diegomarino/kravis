@@ -147,7 +147,7 @@ func (e *env) runRoot(a *app, root *cobra.Command, args ...string) result {
 func (e *env) deps() deps {
 	d := defaultDeps()
 	if e.Connector != nil {
-		d.connect = func(string) storage.Connector { return e.Connector }
+		d.connect = func(string) (storage.Connector, error) { return e.Connector, nil }
 	}
 	now := time.Date(2026, 11, 24, 9, 30, 0, 0, time.UTC)
 	if !e.Now.IsZero() {

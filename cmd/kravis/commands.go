@@ -37,7 +37,12 @@ func (a *app) initCommand() *cobra.Command {
 				return err
 			}
 			a.log.Debug("initializing", "root", root)
-			res, err := domain.Init(a.connect(root), a.now, in)
+			c, err := a.connect(root)
+			if err != nil {
+				return err
+			}
+			a.conn = c
+			res, err := domain.Init(c, a.now, in)
 			if err != nil {
 				return err
 			}
@@ -51,7 +56,7 @@ func (a *app) initCommand() *cobra.Command {
 					Hint:    fmt.Sprintf("repair the local configuration file %s, then repeat init with the same arguments", path)}
 			}
 			a.log.Debug("default actor", "user", res.UserID, "stored", changed)
-			return a.emit(cmd, reply{Data: res, Outcome: res.Outcome})
+			return a.emit(cmd, reply{Data: res, Outcome: res.Outcome, Warnings: a.globalBucket()})
 		},
 	}
 	f := cmd.Flags()
@@ -121,7 +126,11 @@ func (a *app) checkCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			findings, err := domain.Check(a.connect(root))
+			c, err := a.connect(root)
+			if err != nil {
+				return err
+			}
+			findings, err := domain.Check(c)
 			if err != nil {
 				return err
 			}

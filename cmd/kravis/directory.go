@@ -57,7 +57,7 @@ func (a *app) write(cmd *cobra.Command, do func(ws *domain.Workspace, actor stri
 	if err != nil {
 		return err
 	}
-	return a.emit(cmd, reply{Data: res.Data, Outcome: res.Outcome, Warnings: res.Warnings})
+	return a.emit(cmd, reply{Data: res.Data, Outcome: res.Outcome, Warnings: append(res.Warnings, a.globalBucket()...)})
 }
 
 // read opens the workspace and runs a read.

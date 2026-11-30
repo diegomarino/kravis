@@ -224,6 +224,7 @@ func organizationCases() []contractCase {
 		write("created", "organization", "create", "--name", "Schrader Farms", "--own", "--domain", "schrader.example", "--domain", "beets.schrader.example"),
 		write("existing", "organization", "create", "--name", "Vance Refrigeration", "--domain", "vance.example"),
 		write("created", "organization", "create", "--name", "Prince Family Paper").warns("SIMILAR_EXISTS"),
+		write("created", "organization", "create", "--name", "Utica Example").inState("dunder, in a Global bucket").warns("GLOBAL_BUCKET"),
 		fail("DEDUP_CONFLICT", "organization", "create", "--name", "Vance Industries", "--domain", "vance.example"),
 		fail("INVALID_VALUE", "organization", "create"),
 		write("updated", "organization", "update", "org_sabre", "--name", "Sabre Printers", "--domain", "sabre-printers.example"),

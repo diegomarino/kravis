@@ -71,14 +71,18 @@ func Check(c storage.Connector) ([]Finding, error) {
 		}
 	}
 
+	st := storage.NewStore(c, nil)
 	paths, err := c.List("records/")
 	if err != nil {
 		return nil, err
 	}
+	jsons := st.GetMany(slices.DeleteFunc(slices.Clone(paths), func(p string) bool { return !strings.HasSuffix(p, ".json") }))
 	for _, p := range paths {
 		switch {
 		case strings.HasSuffix(p, ".json"):
-			data, _, err := c.Get(p)
+			o := jsons[0]
+			jsons = jsons[1:]
+			data, err := o.Data, o.Err
 			if errors.Is(err, storage.ErrNotFound) {
 				continue // removed while we looked
 			}
@@ -98,7 +102,6 @@ func Check(c storage.Connector) ([]Finding, error) {
 			}
 		}
 	}
-	st := storage.NewStore(c, nil)
 	for _, audit := range audits {
 		if err := audit(st, add); err != nil {
 			return nil, err

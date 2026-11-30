@@ -58,7 +58,7 @@ The usual records, typed by Pam: a client company, a person there, a deal and a 
 
 [![The records folder: people and organizations, users, interactions and notes, deals, projects and tasks](docs/assets/entities.svg)](docs/assets/entities.svg)
 
-- **Local.** One file per record, in a folder you own. There is no database and no service to run.
+- **Local.** One file per record, in a folder you own. There is no database and no service to run. To share a workspace between machines, keep it in an S3-compatible bucket such as Tigris: `KRAVIS_WORKSPACE=s3://<bucket>/<prefix>`. With writers in several regions, the bucket must be Single-region or Multi-region (see [Storage](docs/storage.md#a-workspace-in-a-bucket)).
 - **Agents first.** Off a terminal, every command prints one JSON object, and an error carries a hint for what to try next. A skill teaches your agent the commands. Each agent is a user with its own identity and works under a human, its handler, who answers for it.
 - **No one-to-one limits.** A deal has any number of parties, people or organizations, each in any number of party roles. A person can belong to any number of organizations. An interaction can concern several deals and projects at once. A note can be about several people, organizations, deals and projects.
 
