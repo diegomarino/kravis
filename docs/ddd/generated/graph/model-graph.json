@@ -1360,7 +1360,7 @@
       "kind": "Guarantee",
       "name": null,
       "ownershipKind": null,
-      "purpose": "An update applies only to the version it read and is replaced only if that version is still current. With a storage that writes conditionally (an object store with If-Match) it never overwrites a concurrent change. The local filesystem leaves a window of under a millisecond between the last check and the replace, which is accepted; on a mounted bucket such as tigrisfs only one writer is supported.",
+      "purpose": "An update applies only to the version it read and is replaced only if that version is still current. With a storage that writes conditionally (an object store with If-Match) it never overwrites a concurrent change. On the local filesystem the check and the replace happen under an exclusive lock on the record's folder, so it never overwrites a concurrent change either; on a mounted bucket such as tigrisfs only one writer is supported.",
       "model": "model:kravis",
       "ownerDomain": "domain:workspace"
     },
