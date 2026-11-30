@@ -33,6 +33,12 @@ func listFlags(f *pflag.FlagSet, opt *domain.ListOptions) {
 	f.StringVar(&opt.Cursor, "cursor", "", "continue from the next_cursor of the previous page")
 	f.BoolVar(&opt.All, "all", false, "include records that are not live")
 	viewFlags(f, &opt.View)
+	c := &opt.Changed
+	f.StringVar(&c.UpdatedSince, "updated-since", "", "only records updated at or after this instant: RFC 3339, a date, or 12h or 7d back from now")
+	f.StringVar(&c.UpdatedBefore, "updated-before", "", "only records updated before this instant")
+	f.StringVar(&c.CreatedSince, "created-since", "", "only records created at or after this instant")
+	f.StringArrayVar(&c.UpdatedBy, "updated-by", nil, "only records whose last change is by this user (repeatable)")
+	f.StringArrayVar(&c.CreatedBy, "created-by", nil, "only records created by this user (repeatable)")
 }
 
 // changed returns a pointer to v when the flag was given, else nil.

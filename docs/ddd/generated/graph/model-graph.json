@@ -951,6 +951,15 @@
       "ownerDomain": null
     },
     {
+      "id": "use-case:follow-what-changed",
+      "kind": "UseCase",
+      "name": "Follow what changed",
+      "ownershipKind": null,
+      "purpose": "A routine or a person sharing the workspace lists only what changed since an instant, and who changed it, without listing everything and comparing by hand.",
+      "model": "model:kravis",
+      "ownerDomain": null
+    },
+    {
       "id": "use-case:keep-a-note",
       "kind": "UseCase",
       "name": "Keep a note",
@@ -1239,6 +1248,42 @@
       "ownerDomain": "domain:workspace"
     },
     {
+      "id": "WORKSPACE-AC-15",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "Every list keeps, with --updated-since, --updated-before and --created-since, only the records whose updated_at is at or after, or before, the instant, or whose created_at is at or after it, combined with AND with its other filters and echoed as instants in UTC; an instant is an RFC 3339 time, the same without its offset (in the workspace timezone), a date (its midnight in the workspace timezone) or a number of hours or days back from now (12h, 7d).",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
+      "id": "WORKSPACE-AC-16",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "Every list keeps, with --updated-by or --created-by, each repeatable with OR between its users, only the records whose last author, or whose creator, is one of those users; updated_by names only the last author, not every one.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
+      "id": "WORKSPACE-AC-17",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "Listing the changes since an instant returns one row per record of any type, live or not, whose updated_at is at or after it, as the record is now (type, ID, version, updated_at, updated_by and title or name), oldest update first, limited to the actor's holder and the shared records unless --all-holders, and narrowed by --by and --type.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
+      "id": "WORKSPACE-AC-18",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "An instant that is none of the accepted forms is refused with INVALID_VALUE, naming the flag, with a hint that shows the RFC 3339, date and relative forms.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
       "id": "WORKSPACE-INV-01",
       "kind": "Guarantee",
       "name": null,
@@ -1393,6 +1438,46 @@
       "kind": "establishes",
       "label": "establishes",
       "source": "use-case:find-a-record",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:establishes|use-case:follow-what-changed|WORKSPACE-AC-15",
+      "from": "use-case:follow-what-changed",
+      "to": "WORKSPACE-AC-15",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:follow-what-changed",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:establishes|use-case:follow-what-changed|WORKSPACE-AC-16",
+      "from": "use-case:follow-what-changed",
+      "to": "WORKSPACE-AC-16",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:follow-what-changed",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:establishes|use-case:follow-what-changed|WORKSPACE-AC-17",
+      "from": "use-case:follow-what-changed",
+      "to": "WORKSPACE-AC-17",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:follow-what-changed",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:establishes|use-case:follow-what-changed|WORKSPACE-AC-18",
+      "from": "use-case:follow-what-changed",
+      "to": "WORKSPACE-AC-18",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:follow-what-changed",
       "relationshipType": null,
       "mode": null
     },
@@ -2607,6 +2692,46 @@
       "mode": null
     },
     {
+      "id": "edge:owns|domain:workspace|WORKSPACE-AC-15",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-AC-15",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:workspace|WORKSPACE-AC-16",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-AC-16",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:workspace|WORKSPACE-AC-17",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-AC-17",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:workspace|WORKSPACE-AC-18",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-AC-18",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
       "id": "edge:owns|domain:workspace|WORKSPACE-INV-01",
       "from": "domain:workspace",
       "to": "WORKSPACE-INV-01",
@@ -2833,6 +2958,16 @@
       "kind": "preserves",
       "label": "preserves",
       "source": "use-case:find-a-record",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:preserves|use-case:follow-what-changed|WORKSPACE-INV-12",
+      "from": "use-case:follow-what-changed",
+      "to": "WORKSPACE-INV-12",
+      "kind": "preserves",
+      "label": "preserves",
+      "source": "use-case:follow-what-changed",
       "relationshipType": null,
       "mode": null
     },

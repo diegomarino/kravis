@@ -1,0 +1,11 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-AC-16
+model: model:kravis
+ownerDomain: domain:workspace
+classification: acceptance-criterion
+statement: Every list keeps, with --updated-by or --created-by, each repeatable
+  with OR between its users, only the records whose last author, or whose
+  creator, is one of those users; updated_by names only the last author, not
+  every one.
+status: active

@@ -82,6 +82,18 @@ exit: 2
 --- stderr
 {"error":{"code":"INVALID_VALUE","message":"--limit 0 returns every record, so it takes no --cursor","details":{"field":"cursor"},"retryable":false,"hint":"drop --cursor, or give a --limit above 0"}}
 
+=== dunder: kravis interaction list --updated-since 2026-11-24 --updated-before 2026-11-24T10:00:00Z --created-since 1d --updated-by us_pam --updated-by us_michael --created-by us_pam
+exit: 0
+--- stdout
+{"data":[{"id":"it_2026-11-17-pitch-to-corporate","subject":"Pitch to Corporate","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-17T15:00:00Z","channel":"meeting","direction":"outbound","participants":["pe_michael-scott"]},{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"]},{"id":"it_2026-11-10-q4-pipeline-review","subject":"Q4 pipeline review","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-10T14:00:00Z","channel":"email","direction":"outbound","participants":["org_michael-scott-paper-company","pe_dwight-schrute","pe_jim-halpert"]}],"filters":{"created_by":["us_pam"],"created_since":"2026-11-23T09:30:00Z","holder":"org_dunder-mifflin-scranton","live":true,"updated_before":"2026-11-24T10:00:00Z","updated_by":["us_pam","us_michael"],"updated_since":"2026-11-24T05:00:00Z"},"total":3,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis interaction list --updated-since yesterday
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"yesterday\" is not an instant","details":{"field":"updated-since","value":"yesterday"},"retryable":false,"hint":"use an RFC 3339 time such as 2026-11-30T08:30:00+01:00 (without the offset it is in the workspace timezone), a date such as 2026-11-30 (midnight in the workspace timezone), or a duration back from now such as 12h or 7d"}}
+
 === dunder: kravis interaction list --fields live
 exit: 0
 --- stdout

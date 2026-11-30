@@ -52,6 +52,18 @@ exit: 2
 --- stderr
 {"error":{"code":"INVALID_VALUE","message":"--limit 0 returns every record, so it takes no --cursor","details":{"field":"cursor"},"retryable":false,"hint":"drop --cursor, or give a --limit above 0"}}
 
+=== dunder: kravis note list --updated-since 2026-11-24 --updated-before 2026-11-24T10:00:00Z --created-since 1d --updated-by us_pam --updated-by us_michael --created-by us_pam
+exit: 0
+--- stdout
+{"data":[{"id":"{note}","live":true,"holder":"org_dunder-mifflin-scranton","subjects":["org_prince-family-paper","pe_bob-vance"],"excerpt":"Prince Family Paper is a rival for the Scranton accounts.","created_at":"2026-11-24T09:30:00Z"},{"id":"{note2}","live":true,"holder":"org_dunder-mifflin-scranton","subjects":["dl_michael-scott-paper-company","pe_angela-martin"],"excerpt":"Angela thinks the price is too high.","created_at":"2026-11-24T09:30:00Z"}],"filters":{"created_by":["us_pam"],"created_since":"2026-11-23T09:30:00Z","holder":"org_dunder-mifflin-scranton","live":true,"updated_before":"2026-11-24T10:00:00Z","updated_by":["us_pam","us_michael"],"updated_since":"2026-11-24T05:00:00Z"},"total":2,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis note list --updated-since yesterday
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"yesterday\" is not an instant","details":{"field":"updated-since","value":"yesterday"},"retryable":false,"hint":"use an RFC 3339 time such as 2026-11-30T08:30:00+01:00 (without the offset it is in the workspace timezone), a date such as 2026-11-30 (midnight in the workspace timezone), or a duration back from now such as 12h or 7d"}}
+
 === dunder: kravis note list --fields live
 exit: 0
 --- stdout

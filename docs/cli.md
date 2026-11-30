@@ -76,6 +76,8 @@ Success:
   - At most 50 records come by default. `--limit <n>` changes it, and `--limit 0` returns them all; there is no maximum. A negative or non-numeric `--limit` is `INVALID_VALUE`, and so is `--limit 0` with `--cursor`.
   - A record whose own sort value crosses the cursor between two pages may be skipped or repeated.
   - Lists show only live records by default; `--all` or an explicit category includes the others.
+  - Every list takes `--updated-since <instant>` and `--updated-before <instant>`, on `updated_at`, `--created-since <instant>`, on `created_at`, and `--updated-by <user>` and `--created-by <user>`, both repeatable with OR between the users of one flag. They combine with AND with the list's other filters and the holder limit. `--updated-since` and `--created-since` keep the records at or after the instant, and `--updated-before` the records before it. `filters` shows each instant in UTC (`"updated_since": "2026-11-30T08:00:00Z"`) and each list of users as given. A cursor of a list with a relative instant continues it later, from where it stopped. `updated_by` is only the record's last author: a record whose last change is by another user is not returned by `--updated-by` for an earlier one.
+  - An instant is an RFC 3339 time (`2026-11-30T08:30:00+01:00`), the same without the offset or the seconds (`2026-11-30T09:00`, read in the workspace timezone), a date (`2026-11-30`, its midnight in the workspace timezone), or a whole number of hours or days back from now (`12h`, `7d`; a day is 24 hours). Any other value is `INVALID_VALUE` with `details.field` (the flag), `details.value` and a hint that shows the forms.
 - Each type has a fixed default order, declared in `kravis schema`, with the ID breaking ties:
   - users, organizations and people by name, compared as its slug (lowercase ASCII without accents, the same transformation that makes IDs), so the order is the same on every machine. A person without a name uses its smallest email (the emails are a sorted list), else its ID; a user without a name uses its ID. Both are compared the same way;
   - deals by name, compared as its slug; a deal without a name uses its ID;
@@ -84,6 +86,7 @@ Success:
   - tasks by `due`, soonest first, with tasks without a due date last;
   - notes by `created_at`, newest first;
   - `search` hits by `updated_at`, newest first (see [Search](#search)).
+  - `changes` rows by `updated_at`, oldest first (see [Changes](#changes)).
 
 Error (stderr):
 
@@ -210,6 +213,7 @@ Every command, with its flags, the values they accept and examples of its output
 | `kravis workspace [--set-actor <user>]` | The workspace in use (ID, connector, location, source) and the resolved actor with its source and holder, or `null` without one. `--set-actor` stores the default actor and needs no actor |
 | `kravis schema [type]` | See Discovery |
 | `kravis search <text> [--type <type>]… [--all] [--fields <a,b>] [--full] [--limit <n>] [--cursor <c>]` | Finds records by their own text, without knowing their type or ID. See [Search](#search) |
+| `kravis changes --since <instant> [--by <user>]… [--type <type>]… [--all-holders] [--limit <n>] [--cursor <c>]` | Lists the records of every type updated since an instant. See [Changes](#changes) |
 | `kravis check` | Prints its findings (`code`, record, `message`) on stdout as `data` and exits 6 if there are any. They are data, not a failure of the command. It never writes |
 
 Behavior to note:
@@ -252,6 +256,17 @@ Behavior to note:
 
 For example, `kravis search "ruiz acme"` has `"filters": {"holder": "org_acme-example", "live": true, "text": "ruiz acme"}` and a hit such as `{"type": "person", "id": "pe_elena-ruiz", "name": "Elena Ruiz", "emails": ["e.ruiz@example.com"], "live": true, "updated_at": "2026-11-20T10:00:00Z", "matches": [{"field": "name", "excerpt": "Elena Ruiz"}, {"field": "emails", "excerpt": "e.ruiz@example.com"}]}`.
 
+## Changes
+
+`kravis changes --since <instant>` lists what changed in the workspace since an instant, for routines that summarize what each person and agent did.
+
+- **What it returns.** One row per record of any type (`user`, `person`, `organization`, `interaction`, `task`, `deal`, `project`, `note`), live or not, whose `updated_at` is at or after the instant, as the record is now. It is not a history of events: a record changed three times is one row, and `updated_by` is only its last author.
+- **Rows.** Each has `type`, `id`, `version`, `updated_at`, `updated_by` and `title`: a task's title, an interaction's subject, the name of the other types, and a note's excerpt (empty when the record has none).
+- **Flags.** `--since` is required and takes an instant as lists do; without it, or with any other value, the command is `INVALID_VALUE`. `--by <user>` keeps the records whose last author is one of the users, and `--type <type>` narrows to those types; both are repeatable. An unknown type is `INVALID_VALUE` with the types in `details.allowed`. `--limit` and `--cursor` work as in lists.
+- **Scope.** The records of the actor's holder plus users, people and organizations, stated in `filters.holder`; `--all-holders` removes the limit, as in a `list`.
+- **Response.** The list shape: `data`, `filters` (`holder`, `since` as an instant in UTC, `by` and `type` when given), `total` and `next_cursor`.
+- **Order.** By `updated_at`, oldest first, with the ID breaking ties.
+
 ## Ready for later
 
 - `--request-id`.
@@ -260,4 +275,5 @@ For example, `kravis search "ruiz acme"` has `"filters": {"holder": "org_acme-ex
 - MCP.
 - `--group-by`.
 - `check --fix`.
+- `kravis log`: a history of every change, with each author, where `changes` shows only the current state.
 - A count of results in other holders when a read is limited to the actor's holder. In the MVP the response only states the filter, in `filters.holder`.

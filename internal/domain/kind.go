@@ -473,6 +473,8 @@ type ListOptions struct {
 	// All includes records that are not live.
 	All  bool
 	View ViewOptions
+	// Changed limits the list by when and by whom records changed.
+	Changed ChangeFilter
 }
 
 // DefaultLimit is how many records a list returns when no limit is given.
@@ -572,10 +574,16 @@ func (k *kind[T, P]) list(ws *Workspace, holder string, opt ListOptions, keep fu
 	if err := k.checkFields(opt.View); err != nil {
 		return nil, err
 	}
+	changed, given, instants, err := ws.changeKeep(opt.Changed)
+	if err != nil {
+		return nil, err
+	}
 	shown := applied("holder", holder, "live", !opt.All)
 	maps.Copy(shown, filters)
+	maps.Copy(shown, given)
 	raw, _ := json.Marshal(shown) // map keys are sorted
 	fp := k.fingerprint(opt, string(raw))
+	maps.Copy(shown, instants)
 	from, err := decodeCursor(opt.Cursor, fp)
 	if err != nil {
 		return nil, err
@@ -585,7 +593,7 @@ func (k *kind[T, P]) list(ws *Workspace, holder string, opt ListOptions, keep fu
 		return nil, err
 	}
 	rows = slices.DeleteFunc(rows, func(r row[P]) bool {
-		return (!opt.All && !k.live(r.rec)) || (holder != "" && k.holder != nil && k.holder(r.rec) != holder) || (keep != nil && !keep(r.rec))
+		return (!opt.All && !k.live(r.rec)) || (holder != "" && k.holder != nil && k.holder(r.rec) != holder) || (keep != nil && !keep(r.rec)) || !changed(r.rec.Meta())
 	})
 	slices.SortFunc(rows, k.cmp)
 	res := &ListResult{Data: []View{}, Total: len(rows), Filters: shown}
