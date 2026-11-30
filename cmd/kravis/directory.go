@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -80,9 +81,15 @@ func (a *app) write(cmd *cobra.Command, do func(ws *domain.Workspace, actor stri
 	}
 	res, err := do(ws, act.User.ID)
 	if err != nil {
+		// An error carries no warnings: a write that stood before the
+		// failure, and whose event is missing, is only logged here, and
+		// kravis check reports its gap.
+		for _, w := range ws.EventWarnings() {
+			a.log.Debug("event not written", "id", w.Details["id"], "event", w.Details["event"], "error", w.Message)
+		}
 		return err
 	}
-	return a.emit(cmd, reply{Data: res.Data, Outcome: res.Outcome, Warnings: append(res.Warnings, a.globalBucket()...)})
+	return a.emit(cmd, reply{Data: res.Data, Outcome: res.Outcome, Warnings: slices.Concat(res.Warnings, ws.EventWarnings(), a.globalBucket())})
 }
 
 // read opens the workspace and runs a read.
@@ -135,7 +142,7 @@ func nilIfEmpty(m map[string]any) any {
 func (a *app) verbs(name, plural string,
 	list func(*domain.Workspace, domain.ListOptions) (*domain.ListResult, error),
 	get func(*domain.Workspace, string, domain.ViewOptions) (domain.View, error),
-	del func(*domain.Workspace, string, domain.ViewOptions) (*domain.Result, error),
+	del func(*domain.Workspace, string, string, domain.ViewOptions) (*domain.Result, error),
 ) []*cobra.Command {
 	var lo domain.ListOptions
 	listCmd := &cobra.Command{
@@ -159,7 +166,7 @@ func (a *app) verbs(name, plural string,
 	delCmd := &cobra.Command{
 		Use: "delete <" + name + ">", Short: "Delete a " + name + " that no record refers to", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return a.write(cmd, func(ws *domain.Workspace, _ string) (*domain.Result, error) { return del(ws, args[0], dv) })
+			return a.write(cmd, func(ws *domain.Workspace, actor string) (*domain.Result, error) { return del(ws, actor, args[0], dv) })
 		},
 	}
 	viewFlags(delCmd.Flags(), &dv)

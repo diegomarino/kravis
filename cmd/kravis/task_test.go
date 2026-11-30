@@ -871,6 +871,7 @@ func TestCheckReportsTaskOriginsAndLinks(t *testing.T) {
 		t.Errorf("duplicate: %v", got)
 	}
 	must(t, os.Remove(taskFile(t, dup)))
+	removeEvent(t, e, dup, 0) // removed by hand, with its change log
 	if got := e.findings(); len(got) != 0 {
 		t.Fatalf("clean again: %v", got)
 	}

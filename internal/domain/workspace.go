@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 	_ "time/tzdata" // zones resolve without a system database
 
@@ -255,7 +256,7 @@ func Open(c storage.Connector, now func() time.Time) (*Workspace, error) {
 	if now == nil {
 		now = time.Now
 	}
-	ws := &Workspace{Store: storage.NewStore(c, now), now: now}
+	ws := &Workspace{Store: newStore(c, now), now: now}
 	if err := readFile(c, MarkerPath, &ws.Marker); err != nil {
 		return nil, openError(err)
 	}
@@ -263,6 +264,33 @@ func Open(c storage.Connector, now func() time.Time) (*Workspace, error) {
 		return nil, openError(err)
 	}
 	return ws, nil
+}
+
+// newStore is the store of a workspace: its events name each record's type.
+func newStore(c storage.Connector, now func() time.Time) *storage.Store {
+	st := storage.NewStore(c, now)
+	st.TypeOf = typeOf
+	return st
+}
+
+// typeOf names the type of an ID by its prefix; "" when none has it.
+func typeOf(id string) string { return typeByID(id).Name }
+
+// pathOf is where the record with the given ID lives; "" for an ID of no type.
+func pathOf(id string) string {
+	if t := typeByID(id); t.Name != "" {
+		return t.Path(id)
+	}
+	return ""
+}
+
+func typeByID(id string) Type {
+	for _, t := range Types() {
+		if strings.HasPrefix(id, t.Prefix) {
+			return t
+		}
+	}
+	return Type{}
 }
 
 func openError(err error) error {

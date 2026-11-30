@@ -296,6 +296,15 @@ var contractStates = map[string]stateDef{
 		t.Setenv("KRAVIS_S3_ENDPOINT", srv.URL)
 		t.Setenv("KRAVIS_S3_PATH_STYLE", "true")
 	}},
+	// A file where the events folder should be: every event write fails.
+	"damaged: events not writable": {base: baseDunder, change: func(t *testing.T, e *env, _ vars) {
+		must(t, os.RemoveAll(filepath.Join(e.Workspace, "events")))
+		writeFile(t, e, "events", "not a folder\n")
+	}},
+	// An update of the deal whose event is gone.
+	"damaged: event missing": {base: baseDunder, change: func(t *testing.T, e *env, _ vars) {
+		removeEvent(t, e, "dl_michael-scott-paper-company", 2)
+	}},
 	"damaged: config.json missing": {base: baseDunder, change: func(t *testing.T, e *env, _ vars) {
 		if err := os.Remove(filepath.Join(e.Workspace, "config.json")); err != nil {
 			t.Fatal(err)
@@ -349,4 +358,29 @@ var contractStates = map[string]stateDef{
 			r["deals"] = []any{"dl_dwight-schrute"}
 		})
 	}},
+}
+
+// removeEvent deletes the event of id that starts at version before.
+func removeEvent(t *testing.T, e *env, id string, before int) {
+	t.Helper()
+	err := filepath.WalkDir(filepath.Join(e.Workspace, "events"), func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		var ev storage.Event
+		if err := json.Unmarshal(raw, &ev); err != nil {
+			return err
+		}
+		if ev.ID == id && ev.VersionBefore == before {
+			return os.Remove(p)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 }

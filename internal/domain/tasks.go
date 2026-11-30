@@ -683,7 +683,7 @@ func (ws *Workspace) DeleteTask(actorID, id string, opt ViewOptions) (*Result, e
 			return nil, err
 		}
 	}
-	res, err := tasks.removeIn(ws, actor.Holder, id, opt)
+	res, err := tasks.removeIn(ws, actor.Holder, actor.ID, id, opt)
 	if err != nil {
 		return nil, err
 	}

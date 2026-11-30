@@ -1,0 +1,10 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-AC-20
+model: model:kravis
+ownerDomain: domain:workspace
+classification: acceptance-criterion
+statement: Two writers making 50 updates each to the same task at once, on a
+  local folder or in a bucket, leave exactly 100 update events, and the task's
+  final version is the last version in its events.
+status: active

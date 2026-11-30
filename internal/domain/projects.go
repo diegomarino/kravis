@@ -393,7 +393,7 @@ func (ws *Workspace) DeleteProject(actorID, id string, opt ViewOptions) (*Result
 			return nil, err
 		}
 	}
-	res, err := projects.removeIn(ws, actor.Holder, id, opt)
+	res, err := projects.removeIn(ws, actor.Holder, actor.ID, id, opt)
 	if err != nil {
 		return nil, err
 	}

@@ -162,6 +162,7 @@ func contractCases() []contractCase {
 		{"damaged: dangling reference", []string{"DANGLING_REFERENCE"}},
 		{"damaged: value not in catalog", []string{"VALUE_NOT_IN_CATALOG"}},
 		{"damaged: holder mismatch", []string{"HOLDER_MISMATCH"}},
+		{"damaged: event missing", []string{"EVENT_MISSING"}},
 	} {
 		c := read("check").inState(d.state)
 		c.Findings = d.codes
@@ -196,6 +197,19 @@ func contractCases() []contractCase {
 		fail("INVALID_VALUE", "changes", "--since", "1d", "--type", "thing"),
 		fail("INVALID_VALUE", "search", "vance", "--type", "user"),
 		fail("UNKNOWN_FIELD", "search", "vance", "--fields", "wizardry"),
+	)
+
+	// --- log -------------------------------------------------------------------
+	add(
+		read("log", "--limit", "3"),
+		read("log", "--limit", "1", "--cursor", "{cursor}").after([]string{"log", "--limit", "1"}),
+		read("log", "--by", "us_michael", "--type", "deal", "--limit", "2"),
+		read("log", "--id", "dl_michael-scott-paper-company"),
+		read("log", "--since", "1d", "--until", "2026-11-25", "--limit", "2"),
+		read("log", "--all-holders", "--holder", "org_dunder-mifflin-scranton", "--type", "task", "--limit", "2"),
+		fail("INVALID_VALUE", "log", "--type", "wizard"),
+		fail("INVALID_VALUE", "log", "--since", "yesterday"),
+		fail("INVALID_VALUE", "log", "--cursor", "garbage"),
 	)
 
 	add(userCases()...)
@@ -250,6 +264,7 @@ func organizationCases() []contractCase {
 		write("existing", "organization", "create", "--name", "Vance Refrigeration", "--domain", "vance.example"),
 		write("created", "organization", "create", "--name", "Prince Family Paper").warns("SIMILAR_EXISTS"),
 		write("created", "organization", "create", "--name", "Utica Example").inState("dunder, in a Global bucket").warns("GLOBAL_BUCKET"),
+		write("created", "organization", "create", "--name", "Utica Example").inState("damaged: events not writable").warns("EVENT_NOT_WRITTEN"),
 		fail("DEDUP_CONFLICT", "organization", "create", "--name", "Vance Industries", "--domain", "vance.example"),
 		fail("INVALID_VALUE", "organization", "create"),
 		write("updated", "organization", "update", "org_sabre", "--name", "Sabre Printers", "--domain", "sabre-printers.example"),

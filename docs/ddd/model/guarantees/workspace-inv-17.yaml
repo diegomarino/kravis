@@ -1,0 +1,12 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-INV-17
+model: model:kravis
+ownerDomain: domain:workspace
+classification: invariant
+statement: "A record's events form one chain of versions: from its first event,
+  each starts at the version the previous one left, and the last leaves the
+  record's current version, or 0 once it is deleted. check reports a chain with
+  a gap. A record written before the change log existed has no events, or a
+  first event above version 0, and that is no gap."
+status: active

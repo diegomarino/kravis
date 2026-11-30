@@ -1,0 +1,9 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-AC-21
+model: model:kravis
+ownerDomain: domain:workspace
+classification: acceptance-criterion
+statement: When the event of a write cannot be written, the write succeeds with
+  the EVENT_NOT_WRITTEN warning, and check reports the gap it leaves.
+status: active

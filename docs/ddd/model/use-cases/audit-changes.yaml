@@ -1,0 +1,20 @@
+schemaVersion: "1"
+kind: UseCase
+id: use-case:audit-changes
+model: model:kravis
+name: Audit changes
+goal: A person sees what each agent changed in the workspace, and when, from the
+  change log, even while several agents write to it at once, without a server.
+preconditions:
+  requires:
+    - IDENTITY-INV-05
+success:
+  preserves:
+    - WORKSPACE-INV-16
+    - WORKSPACE-INV-17
+    - WORKSPACE-INV-18
+  establishes:
+    - WORKSPACE-AC-19
+    - WORKSPACE-AC-20
+    - WORKSPACE-AC-21
+    - WORKSPACE-AC-22

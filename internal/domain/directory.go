@@ -354,12 +354,12 @@ func (ws *Workspace) ListPeople(opt ListOptions) (*ListResult, error) {
 }
 
 // DeletePerson deletes a person, by ID or email, with their email keys.
-func (ws *Workspace) DeletePerson(ref string, opt ViewOptions) (*Result, error) {
+func (ws *Workspace) DeletePerson(actor, ref string, opt ViewOptions) (*Result, error) {
 	id, err := ws.ResolvePerson(ref)
 	if err != nil {
 		return nil, err
 	}
-	return people.remove(ws, id, opt)
+	return people.remove(ws, actor, id, opt)
 }
 
 // OrganizationInput is what organization create takes.
@@ -484,6 +484,6 @@ func (ws *Workspace) ListOrganizations(opt ListOptions) (*ListResult, error) {
 }
 
 // DeleteOrganization deletes an organization that nothing refers to.
-func (ws *Workspace) DeleteOrganization(id string, opt ViewOptions) (*Result, error) {
-	return organizations.remove(ws, id, opt)
+func (ws *Workspace) DeleteOrganization(actor, id string, opt ViewOptions) (*Result, error) {
+	return organizations.remove(ws, actor, id, opt)
 }

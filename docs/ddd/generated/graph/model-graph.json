@@ -96,6 +96,15 @@
       "ownerDomain": "domain:interactions"
     },
     {
+      "id": "concept:event",
+      "kind": "Concept",
+      "name": "Event",
+      "ownershipKind": null,
+      "purpose": "An immutable entry of the change log: who wrote which record, when, with which operation, from which version to which, and the names of the fields that changed, never their values.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
       "id": "concept:follow-up",
       "kind": "Concept",
       "name": "Follow-up",
@@ -960,6 +969,15 @@
       "ownerDomain": "domain:identity"
     },
     {
+      "id": "use-case:audit-changes",
+      "kind": "UseCase",
+      "name": "Audit changes",
+      "ownershipKind": null,
+      "purpose": "A person sees what each agent changed in the workspace, and when, from the change log, even while several agents write to it at once, without a server.",
+      "model": "model:kravis",
+      "ownerDomain": null
+    },
+    {
       "id": "use-case:correct-a-mistake",
       "kind": "UseCase",
       "name": "Correct a mistake",
@@ -1320,6 +1338,42 @@
       "ownerDomain": "domain:workspace"
     },
     {
+      "id": "WORKSPACE-AC-19",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "When one actor changes a task and then another changes it, kravis log --by the first actor shows the first actor's change.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
+      "id": "WORKSPACE-AC-20",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "Two writers making 50 updates each to the same task at once, on a local folder or in a bucket, leave exactly 100 update events, and the task's final version is the last version in its events.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
+      "id": "WORKSPACE-AC-21",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "When the event of a write cannot be written, the write succeeds with the EVENT_NOT_WRITTEN warning, and check reports the gap it leaves.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
+      "id": "WORKSPACE-AC-22",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "kravis log with a date range reads only the day folders of that range: log --since 1d lists no folder of an earlier day.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
       "id": "WORKSPACE-AC-23",
       "kind": "Guarantee",
       "name": null,
@@ -1480,9 +1534,76 @@
       "purpose": "A tag is lowercase letters and digits, words joined by hyphens; a record keeps its tags sorted without repeats. A tag given in any other form is refused, not rewritten, with a hint that shows the canonical form when there is an obvious one. When the workspace has a tag catalog, every new tag and every tag filter is in it. A repeated create that finds its record is a DEDUP_CONFLICT when the record lacks a tag it was given.",
       "model": "model:kravis",
       "ownerDomain": "domain:workspace"
+    },
+    {
+      "id": "WORKSPACE-INV-16",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "Every successful write of a record, a create, an update or a delete, leaves exactly one immutable event in the change log, written after the record as a new object of its own, so concurrent writers never contend for it. An event that cannot be written never undoes the record: the write succeeds with the EVENT_NOT_WRITTEN warning, and check reports the gap. A write that changes nothing leaves no event.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
+      "id": "WORKSPACE-INV-17",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "A record's events form one chain of versions: from its first event, each starts at the version the previous one left, and the last leaves the record's current version, or 0 once it is deleted. check reports a chain with a gap. A record written before the change log existed has no events, or a first event above version 0, and that is no gap.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
+      "id": "WORKSPACE-INV-18",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "An actor's log shows only the events of its own holder's records and of the people and organizations every holder shares, as its reads of records do, unless it asks for every holder.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
     }
   ],
   "edges": [
+    {
+      "id": "edge:establishes|use-case:audit-changes|WORKSPACE-AC-19",
+      "from": "use-case:audit-changes",
+      "to": "WORKSPACE-AC-19",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:audit-changes",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:establishes|use-case:audit-changes|WORKSPACE-AC-20",
+      "from": "use-case:audit-changes",
+      "to": "WORKSPACE-AC-20",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:audit-changes",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:establishes|use-case:audit-changes|WORKSPACE-AC-21",
+      "from": "use-case:audit-changes",
+      "to": "WORKSPACE-AC-21",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:audit-changes",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:establishes|use-case:audit-changes|WORKSPACE-AC-22",
+      "from": "use-case:audit-changes",
+      "to": "WORKSPACE-AC-22",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:audit-changes",
+      "relationshipType": null,
+      "mode": null
+    },
     {
       "id": "edge:establishes|use-case:correct-a-mistake|WORKSPACE-AC-10",
       "from": "use-case:correct-a-mistake",
@@ -2634,6 +2755,16 @@
       "mode": null
     },
     {
+      "id": "edge:owns|domain:workspace|concept:event",
+      "from": "domain:workspace",
+      "to": "concept:event",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
       "id": "edge:owns|domain:workspace|concept:holder",
       "from": "domain:workspace",
       "to": "concept:holder",
@@ -2864,6 +2995,46 @@
       "mode": null
     },
     {
+      "id": "edge:owns|domain:workspace|WORKSPACE-AC-19",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-AC-19",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:workspace|WORKSPACE-AC-20",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-AC-20",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:workspace|WORKSPACE-AC-21",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-AC-21",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:workspace|WORKSPACE-AC-22",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-AC-22",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
       "id": "edge:owns|domain:workspace|WORKSPACE-AC-23",
       "from": "domain:workspace",
       "to": "WORKSPACE-AC-23",
@@ -3034,6 +3205,36 @@
       "mode": null
     },
     {
+      "id": "edge:owns|domain:workspace|WORKSPACE-INV-16",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-INV-16",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:workspace|WORKSPACE-INV-17",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-INV-17",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:workspace|WORKSPACE-INV-18",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-INV-18",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
       "id": "edge:owns|model:kravis|domain:deals",
       "from": "model:kravis",
       "to": "domain:deals",
@@ -3090,6 +3291,36 @@
       "kind": "owns",
       "label": "owns",
       "source": "model:kravis",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:preserves|use-case:audit-changes|WORKSPACE-INV-16",
+      "from": "use-case:audit-changes",
+      "to": "WORKSPACE-INV-16",
+      "kind": "preserves",
+      "label": "preserves",
+      "source": "use-case:audit-changes",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:preserves|use-case:audit-changes|WORKSPACE-INV-17",
+      "from": "use-case:audit-changes",
+      "to": "WORKSPACE-INV-17",
+      "kind": "preserves",
+      "label": "preserves",
+      "source": "use-case:audit-changes",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:preserves|use-case:audit-changes|WORKSPACE-INV-18",
+      "from": "use-case:audit-changes",
+      "to": "WORKSPACE-INV-18",
+      "kind": "preserves",
+      "label": "preserves",
+      "source": "use-case:audit-changes",
       "relationshipType": null,
       "mode": null
     },
@@ -3520,6 +3751,16 @@
       "kind": "preserves",
       "label": "preserves",
       "source": "use-case:set-up-a-workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:requires|use-case:audit-changes|IDENTITY-INV-05",
+      "from": "use-case:audit-changes",
+      "to": "IDENTITY-INV-05",
+      "kind": "requires",
+      "label": "requires",
+      "source": "use-case:audit-changes",
       "relationshipType": null,
       "mode": null
     },

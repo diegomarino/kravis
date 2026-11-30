@@ -12,6 +12,10 @@ _Avoid_: Space, vault, store, repository, instance
 A list of names that a workspace configures for itself, such as task statuses, party roles, purposes, lost reasons or channels.
 _Avoid_: Enum, lookup, settings
 
+**Event**:
+An immutable entry of the change log, left by every write: who wrote which record, when, with which operation, from which version to which, and the names of the fields that changed, never their values.
+_Avoid_: Audit entry, activity, history record, journal entry
+
 **Live**:
 Whether a record is still in use: an ongoing deal, an open or waiting task, a user who can still act. Closed deals and tasks are not live, but they are kept.
 _Avoid_: Active, archived, open, current

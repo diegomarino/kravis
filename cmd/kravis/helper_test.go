@@ -185,6 +185,17 @@ func (e *env) Files() map[string]string {
 	return out
 }
 
+// Records is Files without the change log under events/.
+func (e *env) Records() map[string]string {
+	out := e.Files()
+	for p := range out {
+		if strings.HasPrefix(p, "ws:events/") {
+			delete(out, p)
+		}
+	}
+	return out
+}
+
 // JSON decodes stdout, which must hold exactly one JSON object.
 func (r result) JSON(t *testing.T) map[string]any {
 	t.Helper()

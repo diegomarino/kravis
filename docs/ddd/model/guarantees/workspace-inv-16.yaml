@@ -1,0 +1,13 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-INV-16
+model: model:kravis
+ownerDomain: domain:workspace
+classification: invariant
+statement: "Every successful write of a record, a create, an update or a delete,
+  leaves exactly one immutable event in the change log, written after the record
+  as a new object of its own, so concurrent writers never contend for it. An
+  event that cannot be written never undoes the record: the write succeeds with
+  the EVENT_NOT_WRITTEN warning, and check reports the gap. A write that changes
+  nothing leaves no event."
+status: active

@@ -278,14 +278,14 @@ func (ws *Workspace) ListUsers(opt ListOptions) (*ListResult, error) {
 }
 
 // DeleteUser deletes a user that nothing refers to.
-func (ws *Workspace) DeleteUser(id string, opt ViewOptions) (*Result, error) {
+func (ws *Workspace) DeleteUser(actor, id string, opt ViewOptions) (*Result, error) {
 	if err := users.checkFields(opt); err != nil {
 		return nil, err
 	}
 	if err := ws.keepsALiveHuman(id); err != nil {
 		return nil, err
 	}
-	return users.remove(ws, id, opt)
+	return users.remove(ws, actor, id, opt)
 }
 
 // keepsALiveHuman refuses to deactivate or delete id when it is the last

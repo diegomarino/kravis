@@ -28,6 +28,12 @@ exit: 0
 {"data":{"id":"org_utica-example","name":"Utica Example","live":true,"domains":[],"own":false},"outcome":"created","warnings":[{"code":"GLOBAL_BUCKET","message":"the workspace is in a Global bucket, where conditional writes hold only within one region: with writers in several regions, move it to a Single-region or Multi-region bucket","details":{"location":"global"}}]}
 --- stderr
 
+=== damaged: events not writable: kravis organization create --name Utica Example
+exit: 0
+--- stdout
+{"data":{"id":"org_utica-example","name":"Utica Example","live":true,"domains":[],"own":false},"outcome":"created","warnings":[{"code":"EVENT_NOT_WRITTEN","message":"org_utica-example was written, but its event was not: create events/2026/11/24/20261124T093000Z-ev_<id>.json: storage unavailable\nmkdir <workspace>/events: not a directory","details":{"event":"events/2026/11/24/20261124T093000Z-ev_<id>.json","id":"org_utica-example"}}]}
+--- stderr
+
 === dunder: kravis organization create --name Vance Industries --domain vance.example
 exit: 4
 --- stdout

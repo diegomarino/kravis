@@ -1,0 +1,59 @@
+=== dunder: kravis log --limit 3
+exit: 0
+--- stdout
+{"data":[{"at":"2026-11-24T09:30:00Z","actor":"us_pam","op":"create","type":"organization","id":"org_dunder-mifflin-scranton","version_before":0,"version_after":1,"fields":["name","own","live"]},{"at":"2026-11-24T09:30:00Z","actor":"us_pam","op":"create","type":"person","id":"pe_pam-beesly","version_before":0,"version_after":1,"fields":["name","emails","live"]},{"at":"2026-11-24T09:30:00Z","actor":"us_pam","op":"create","type":"user","id":"us_pam","holder":"org_dunder-mifflin-scranton","version_before":0,"version_after":1,"fields":["holder","kind","person","name","live"]}],"filters":{"holder":"org_dunder-mifflin-scranton"},"total":44,"next_cursor":"<cursor>"}
+--- stderr
+
+=== dunder: kravis log --limit 1 --cursor {cursor}
+exit: 0
+--- stdout
+{"data":[{"at":"2026-11-24T09:30:00Z","actor":"us_pam","op":"create","type":"person","id":"pe_pam-beesly","version_before":0,"version_after":1,"fields":["name","emails","live"]}],"filters":{"holder":"org_dunder-mifflin-scranton"},"total":44,"next_cursor":"<cursor>"}
+--- stderr
+
+=== dunder: kravis log --by us_michael --type deal --limit 2
+exit: 0
+--- stdout
+{"data":[],"filters":{"by":["us_michael"],"holder":"org_dunder-mifflin-scranton","type":["deal"]},"total":0,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis log --id dl_michael-scott-paper-company
+exit: 0
+--- stdout
+{"data":[{"at":"2026-11-24T09:30:00Z","actor":"us_pam","op":"create","type":"deal","id":"dl_michael-scott-paper-company","holder":"org_dunder-mifflin-scranton","version_before":0,"version_after":1,"fields":["holder","name","pipeline","stage","category","holder_role","parties","live"]},{"at":"2026-11-24T09:30:00Z","actor":"us_pam","op":"update","type":"deal","id":"dl_michael-scott-paper-company","holder":"org_dunder-mifflin-scranton","version_before":1,"version_after":2,"fields":["parties"]},{"at":"2026-11-24T09:30:00Z","actor":"us_pam","op":"update","type":"deal","id":"dl_michael-scott-paper-company","holder":"org_dunder-mifflin-scranton","version_before":2,"version_after":3,"fields":["parties"]},{"at":"2026-11-24T09:30:00Z","actor":"us_pam","op":"update","type":"deal","id":"dl_michael-scott-paper-company","holder":"org_dunder-mifflin-scranton","version_before":3,"version_after":4,"fields":["stage"]}],"filters":{"holder":"org_dunder-mifflin-scranton","id":["dl_michael-scott-paper-company"]},"total":4,"next_cursor":null}
+--- stderr
+
+=== dunder: kravis log --since 1d --until 2026-11-25 --limit 2
+exit: 0
+--- stdout
+{"data":[{"at":"2026-11-24T09:30:00Z","actor":"us_pam","op":"create","type":"organization","id":"org_dunder-mifflin-scranton","version_before":0,"version_after":1,"fields":["name","own","live"]},{"at":"2026-11-24T09:30:00Z","actor":"us_pam","op":"create","type":"person","id":"pe_pam-beesly","version_before":0,"version_after":1,"fields":["name","emails","live"]}],"filters":{"holder":"org_dunder-mifflin-scranton","since":"2026-11-23T09:30:00Z","until":"2026-11-25T05:00:00Z"},"total":44,"next_cursor":"<cursor>"}
+--- stderr
+
+=== dunder: kravis log --all-holders --holder org_dunder-mifflin-scranton --type task --limit 2
+exit: 0
+--- stdout
+{"data":[{"at":"2026-11-24T09:30:00Z","actor":"us_pam","op":"create","type":"task","id":"{task}","holder":"org_dunder-mifflin-scranton","version_before":0,"version_after":1,"fields":["holder","title","status","category","live","assignee","agent","from","purpose","due"]},{"at":"2026-11-24T09:30:00Z","actor":"us_pam","op":"create","type":"task","id":"{task3}","holder":"org_dunder-mifflin-scranton","version_before":0,"version_after":1,"fields":["holder","title","status","category","live","assignee","from","purpose","due","deal"]}],"filters":{"holder":"org_dunder-mifflin-scranton","type":["task"]},"total":3,"next_cursor":"<cursor>"}
+--- stderr
+
+=== dunder: kravis log --type wizard
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"wizard\" is not a record type","details":{"allowed":["user","organization","person","interaction","task","deal","project","note"],"field":"type"},"retryable":false}}
+
+=== dunder: kravis log --since yesterday
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"yesterday\" is not an instant","details":{"field":"since","value":"yesterday"},"retryable":false,"hint":"use an RFC 3339 time such as 2026-11-30T08:30:00+01:00 (without the offset it is in the workspace timezone), a date such as 2026-11-30 (midnight in the workspace timezone), or a duration back from now such as 12h or 7d"}}
+
+=== dunder: kravis log --cursor garbage
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"the cursor is not one Kravis gave","details":{"field":"cursor"},"retryable":false,"hint":"pass the next_cursor of the previous page with the same filters, or no --cursor to start again"}}
+
+=== dunder: kravis log --limit 3 --all-holders
+exit: 0
+--- stdout
+{"data":[{"at":"2026-11-24T09:30:00Z","actor":"us_pam","op":"create","type":"organization","id":"org_dunder-mifflin-scranton","version_before":0,"version_after":1,"fields":["name","own","live"]},{"at":"2026-11-24T09:30:00Z","actor":"us_pam","op":"create","type":"person","id":"pe_pam-beesly","version_before":0,"version_after":1,"fields":["name","emails","live"]},{"at":"2026-11-24T09:30:00Z","actor":"us_pam","op":"create","type":"user","id":"us_pam","holder":"org_dunder-mifflin-scranton","version_before":0,"version_after":1,"fields":["holder","kind","person","name","live"]}],"total":46,"next_cursor":"<cursor>"}
+--- stderr

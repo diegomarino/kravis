@@ -449,6 +449,7 @@ func TestCheckReportsBrokenUsersAndAffiliations(t *testing.T) {
 		"BROKEN_REFERENCE records/users/us_ghost.json",
 		"BROKEN_REFERENCE records/users/us_ghost.json",
 		"BROKEN_REFERENCE records/users/us_lost.json",
+		"EVENT_MISSING records/users/us_off.json", // copied by hand, so it has no create event
 		"INVALID_RECORD records/people/pe_dangling.json",
 		"INVALID_RECORD records/people/pe_twice.json",
 		"INVALID_RECORD records/users/us_foreign.json",
