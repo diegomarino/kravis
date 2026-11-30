@@ -51,6 +51,10 @@ func TestWORKSPACE_AC_15_UpdatedSinceKeepsTheRecordsUpdatedAtOrAfterTheInstant(t
 			t.Errorf("%v: %v, want %v", tt.args, got, tt.want)
 		}
 	}
+	// A fractional instant is echoed as it was applied.
+	if f := obj(t, e.ok("task", "list", "--updated-since", "2026-11-30T09:00:00.5+01:00"), "filters"); f["updated_since"] != "2026-11-30T08:00:00.5Z" {
+		t.Errorf("fractional filters %v", f)
+	}
 	// A relative instant keeps continuing the same list a while later.
 	page := e.ok("task", "list", "--updated-since", "1d", "--limit", "1")
 	e.Now = e.Now.Add(time.Minute)
@@ -152,6 +156,9 @@ func TestWORKSPACE_AC_18_AMalformedInstantIsInvalidValueWithTheFormats(t *testin
 				t.Errorf("%v: hint %q does not show %s", args, hint, form)
 			}
 		}
+	}
+	if d := obj(t, e.refused("INVALID_VALUE", 2, "changes", "--since", "tomorrow"), "details"); d["field"] != "since" {
+		t.Errorf("changes details %v", d)
 	}
 	eo := e.refused("INVALID_VALUE", 2, "deal", "list", "--updated-since", "tomorrow")
 	if d := obj(t, eo, "details"); d["field"] != "updated-since" || d["value"] != "tomorrow" {

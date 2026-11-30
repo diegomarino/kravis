@@ -82,7 +82,7 @@ func (ws *Workspace) changeKeep(f ChangeFilter) (keep func(*storage.Base) bool, 
 		if bounds[i].at, err = ws.parseInstant(b.flag, b.raw); err != nil {
 			return nil, nil, nil, err
 		}
-		given[b.name], shown[b.name] = strings.TrimSpace(b.raw), bounds[i].at.Format(time.RFC3339)
+		given[b.name], shown[b.name] = strings.TrimSpace(b.raw), bounds[i].at.Format(time.RFC3339Nano)
 	}
 	for name, ids := range map[string][]string{"updated_by": f.UpdatedBy, "created_by": f.CreatedBy} {
 		if len(ids) > 0 {
@@ -161,6 +161,9 @@ func (ws *Workspace) Changes(o ChangesOptions) (*ListResult, error) {
 	}
 	if err := checkPage(o.Page); err != nil {
 		return nil, err
+	}
+	if _, err := ws.parseInstant("since", o.Since); err != nil {
+		return nil, err // named after its own flag, not a list's --updated-since
 	}
 	keep, given, shown, err := ws.changeKeep(ChangeFilter{UpdatedSince: o.Since, UpdatedBy: o.By})
 	if err != nil {

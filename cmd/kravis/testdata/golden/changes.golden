@@ -32,7 +32,7 @@ exit: 2
 exit: 2
 --- stdout
 --- stderr
-{"error":{"code":"INVALID_VALUE","message":"\"2026-13-40\" is not an instant","details":{"field":"updated-since","value":"2026-13-40"},"retryable":false,"hint":"use an RFC 3339 time such as 2026-11-30T08:30:00+01:00 (without the offset it is in the workspace timezone), a date such as 2026-11-30 (midnight in the workspace timezone), or a duration back from now such as 12h or 7d"}}
+{"error":{"code":"INVALID_VALUE","message":"\"2026-13-40\" is not an instant","details":{"field":"since","value":"2026-13-40"},"retryable":false,"hint":"use an RFC 3339 time such as 2026-11-30T08:30:00+01:00 (without the offset it is in the workspace timezone), a date such as 2026-11-30 (midnight in the workspace timezone), or a duration back from now such as 12h or 7d"}}
 
 === dunder: kravis changes --since 1d --type thing
 exit: 2
