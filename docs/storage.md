@@ -356,7 +356,7 @@ An event is lost (a write that warned `EVENT_NOT_WRITTEN`, an older binary, a re
 
 1. `kravis check` names the record's file in `record` and its ID in `message`, for example `the change log of tk_… has a gap … to the current version 3`. The file may no longer exist, when the record was deleted since.
 2. If the record itself is wrong (restored from an old copy, edited by hand), fix it first with Kravis: the repair leads the chain to the version the record has now.
-3. `kravis log repair <id>` writes one `repair` event per gap and lists them; `kravis log --id <id>` shows them in the record's history.
+3. With no other writer running (a write still on its way, or a second repair, could add a step twice), `kravis log repair <id>` writes one `repair` event per gap and lists them; `VERSION_CONFLICT` means the record changed while it read: run it again; `kravis log --id <id>` shows them in the record's history.
 4. `kravis check` returns `[]` with exit code 0.
 
 ## Ready for later

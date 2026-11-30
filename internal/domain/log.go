@@ -137,9 +137,15 @@ func (ws *Workspace) RepairLog(actorID, id string) ([]View, error) {
 	if path == "" {
 		return nil, newError(CodeInvalidValue, "", "%q is not the ID of a record", id).with("field", "id")
 	}
-	all, bad, err := ws.Store.Events([]string{storage.EventsDir}, nil)
-	if err != nil {
-		return nil, err
+	// The record is read before the events and again after them: a write
+	// between the two would make its version look like a gap.
+	data, tok, err := ws.Store.Raw(path)
+	all, bad, err2 := ws.Store.Events([]string{storage.EventsDir}, nil)
+	if err2 != nil {
+		return nil, err2
+	}
+	if _, again, err2 := ws.Store.Raw(path); again != tok || errors.Is(err, storage.ErrNotFound) != errors.Is(err2, storage.ErrNotFound) {
+		return nil, newError(CodeVersionConflict, "run it again once nobody else writes to the workspace", "%s changed while its change log was read", id)
 	}
 	if len(bad) > 0 {
 		return nil, newError(CodeStorageUnavailable, "run kravis check, which lists every event it cannot read",
@@ -159,7 +165,6 @@ func (ws *Workspace) RepairLog(actorID, id string) ([]View, error) {
 	var holder struct {
 		Holder string `json:"holder"`
 	}
-	data, _, err := ws.Store.Raw(path)
 	switch {
 	case err != nil && len(chain) == 0 && !errors.Is(err, storage.ErrUnavailable):
 		return nil, newError(CodeNotFound, "kravis log --id <id> shows a record's events", "%s does not exist and has no events", id)

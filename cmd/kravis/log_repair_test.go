@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -99,4 +100,36 @@ func TestWORKSPACE_AC_26_LogRepairClosesAnEventGap(t *testing.T) {
 	}
 
 	e.refused("NOT_FOUND", 3, "log", "repair", "tk_none")
+}
+
+// A write that lands while log repair reads, after it listed the events, is
+// no gap to repair: repair refuses with VERSION_CONFLICT and writes nothing,
+// and the writer's own event keeps the chain whole.
+func TestLogRepairRefusesARecordThatChangesWhileItReads(t *testing.T) {
+	e := newEnv(t)
+	t.Setenv("KRAVIS_WORKSPACE", e.Workspace)
+	mem := storage.NewMemory()
+	e.Connector = mem
+	e.mustInit()
+	id := data(t, e.ok("task", "create", "--assignee", userID, "--title", "t-0"))["id"].(string)
+	listed, done := false, false
+	mem.Hook = func(op storage.Op, p string) error {
+		switch {
+		case done:
+		case op == storage.OpList && p == storage.EventsDir:
+			listed = true
+		case listed && op == storage.OpGet && strings.Contains(p, id) && !strings.HasPrefix(p, storage.EventsDir):
+			done = true // the events are listed: write before the record is read
+			e.ok("task", "update", id, "--title", "t-1")
+		}
+		return nil
+	}
+	e.refused("VERSION_CONFLICT", 4, "log", "repair", id)
+	if !done {
+		t.Fatal("the write never ran")
+	}
+	if got := summary(eventsOf(t, mem, id)); len(got) != 2 {
+		t.Errorf("events: %q", got)
+	}
+	cleanCheck(t, e, "after a refused repair")
 }
