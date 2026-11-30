@@ -1,0 +1,9 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-AC-19
+model: model:kravis
+ownerDomain: domain:workspace
+classification: acceptance-criterion
+statement: When one actor changes a task and then another changes it, kravis log
+  --by the first actor shows the first actor's change.
+status: active

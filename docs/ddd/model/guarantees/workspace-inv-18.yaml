@@ -1,0 +1,10 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-INV-18
+model: model:kravis
+ownerDomain: domain:workspace
+classification: invariant
+statement: An actor's log shows only the events of its own holder's records and
+  of the people and organizations every holder shares, as its reads of records
+  do, unless it asks for every holder.
+status: active

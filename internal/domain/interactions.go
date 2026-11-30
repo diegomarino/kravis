@@ -639,7 +639,7 @@ func (ws *Workspace) DeleteInteraction(actorID, id string, opt ViewOptions) (*Re
 			return nil, err
 		}
 	}
-	res, err := interactions.removeIn(ws, actor.Holder, id, opt)
+	res, err := interactions.removeIn(ws, actor.Holder, actor.ID, id, opt)
 	if err != nil {
 		return nil, err
 	}

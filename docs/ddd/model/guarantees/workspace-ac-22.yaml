@@ -1,0 +1,9 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-AC-22
+model: model:kravis
+ownerDomain: domain:workspace
+classification: acceptance-criterion
+statement: "kravis log with a date range reads only the day folders of that
+  range: log --since 1d lists no folder of an earlier day."
+status: active

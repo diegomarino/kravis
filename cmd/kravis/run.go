@@ -176,7 +176,7 @@ func (a *app) root() *cobra.Command {
 		}
 		return domain.UsageError("a command is required", "run kravis --help")
 	}
-	root.AddCommand(a.initCommand(), a.workspaceCommand(), a.checkCommand(), a.organizationCommand(), a.personCommand(), a.userCommand(), a.interactionCommand(), a.taskCommand(), a.dealCommand(), a.projectCommand(), a.noteCommand(), a.searchCommand(), a.changesCommand(), a.schemaCommand(), a.treeCommand())
+	root.AddCommand(a.initCommand(), a.workspaceCommand(), a.checkCommand(), a.organizationCommand(), a.personCommand(), a.userCommand(), a.interactionCommand(), a.taskCommand(), a.dealCommand(), a.projectCommand(), a.noteCommand(), a.searchCommand(), a.changesCommand(), a.logCommand(), a.schemaCommand(), a.treeCommand())
 	applyHelp(root)
 	return root
 }

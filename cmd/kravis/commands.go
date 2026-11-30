@@ -57,7 +57,7 @@ func (a *app) initCommand() *cobra.Command {
 					Hint:    fmt.Sprintf("repair the local configuration file %s, then repeat init with the same arguments", path)}
 			}
 			a.log.Debug("default actor", "user", res.UserID, "stored", changed)
-			return a.emit(cmd, reply{Data: res, Outcome: res.Outcome, Warnings: a.globalBucket()})
+			return a.emit(cmd, reply{Data: res, Outcome: res.Outcome, Warnings: append(res.Warnings, a.globalBucket()...)})
 		},
 	}
 	f := cmd.Flags()

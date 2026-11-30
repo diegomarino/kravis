@@ -490,7 +490,7 @@ func TestWORKSPACE_AC_12_InterruptedInitIsCompleted(t *testing.T) {
 			e.Connector = &failAt{Connector: storage.NewLocal(e.Workspace), sub: tt.failOn}
 			r := e.init()
 			wantError(t, r, "INTERNAL", 1)
-			left := e.Files()
+			left := e.Records()
 			if _, ok := left["ws:kravis.json"]; ok {
 				t.Fatal("an interrupted init wrote kravis.json")
 			}
@@ -508,7 +508,7 @@ func TestWORKSPACE_AC_12_InterruptedInitIsCompleted(t *testing.T) {
 			if r.Code != 0 || r.JSON(t)["outcome"] != "created" {
 				t.Fatalf("rerun: code %d, %q %q", r.Code, r.Stdout, r.Stderr)
 			}
-			done := e.Files()
+			done := e.Records()
 			for _, p := range tt.left {
 				if left[p] != done[p] {
 					t.Errorf("%s was rewritten", p)
@@ -533,7 +533,7 @@ func TestWORKSPACE_AC_12_InterruptedInitIsCompleted(t *testing.T) {
 			}
 
 			// And one more rerun changes nothing.
-			if r := e.init(); r.JSON(t)["outcome"] != "existing" || !maps.Equal(done, e.Files()) {
+			if r := e.init(); r.JSON(t)["outcome"] != "existing" || !maps.Equal(done, e.Records()) {
 				t.Errorf("a further rerun changed things: %q", r.Stdout)
 			}
 		})
@@ -1027,7 +1027,7 @@ func TestConcurrentMatchingInitsAdoptEachOther(t *testing.T) {
 			if r.Code != 0 {
 				t.Fatalf("code %d, stderr %q", r.Code, r.Stderr)
 			}
-			if got := e.Files(); len(got) != 5 {
+			if got := e.Records(); len(got) != 5 {
 				t.Errorf("files: %v", got)
 			}
 			if r := e.init(); r.JSON(t)["outcome"] != "existing" {

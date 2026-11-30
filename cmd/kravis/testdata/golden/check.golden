@@ -81,3 +81,9 @@ exit: 6
 --- stdout
 {"data":[{"code":"HOLDER_MISMATCH","record":"records/interactions/2026-11/it_2026-11-17-pitch-to-corporate.json","message":"the deal dl_dwight-schrute belongs to org_schrute-farms, not to the holder org_dunder-mifflin-scranton"}]}
 --- stderr
+
+=== damaged: event missing: kravis check
+exit: 6
+--- stdout
+{"data":[{"code":"EVENT_MISSING","record":"records/deals/dl_michael-scott-paper-company.json","message":"the change log of dl_michael-scott-paper-company has a gap: its events do not lead, one version after another, from its creation or its first event to the current version 4"}]}
+--- stderr

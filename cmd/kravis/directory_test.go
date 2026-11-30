@@ -714,6 +714,7 @@ func TestCheckReportsBrokenPeopleAndOrganizations(t *testing.T) {
 	}
 	slices.Sort(got)
 	want := []string{
+		"EVENT_MISSING records/people/" + elenaID + ".json", // deleted by hand, with no event
 		"INVALID_RECORD records/organizations/org_mail.json",
 		"INVALID_RECORD records/people/pe_moved.json",
 		"INVALID_RECORD records/people/pe_nobody.json",

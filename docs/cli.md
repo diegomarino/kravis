@@ -138,9 +138,10 @@ Error (stderr):
 | `WORKSPACE_FILE_MISSING` | check finding | `kravis.json` or `config.json` does not exist |
 | `WORKSPACE_FILE_INVALID` | check finding | `kravis.json` or `config.json` exists but cannot be read as the file it should be |
 | `ORPHAN_SIDECAR` | check finding | A `.md` sidecar has no `.json` record next to it |
-| `UNREADABLE_RECORD` | check finding | A record file exists but cannot be read |
-| `MALFORMED_RECORD` | check finding | A record file is not valid JSON for a record, or has no `id` |
+| `UNREADABLE_RECORD` | check finding | A record file, or an event file of the change log, exists but cannot be read |
+| `MALFORMED_RECORD` | check finding | A record file is not valid JSON for a record, or has no `id`; or an event file of the change log is not a valid event |
 | `INVALID_RECORD` | check finding | A record breaks its type's rules: an ID of the wrong form or that does not match its file name, a field of the wrong type, no `live` flag, a `version` below 1, no `created_at` or no `created_by` (an update of such a record is refused with `INVALID_VALUE` and a hint to repair it by hand; Kravis never invents them), a person with neither name nor email, a holder left without a live human by two retirements that raced (one whose users include no live human, or any holder when the workspace has no live human left), an invalid or repeated email or domain, or a provider domain on an organization. Also: a deal whose category or `live` disagrees with its stage, with a lost reason outside the lost category or none inside it, or whose holder is one of its parties; a task with both a project and a deal; a live task in a project that is not live; a note without subjects or without its text sidecar |
+| `EVENT_MISSING` | check finding | A record's change log has a gap: from its first event, its events do not lead one version after another to its current version (0 once deleted), or a record created since the change log began (at or after its oldest event) has no create event. A record created before the change log began, with no events or a first event above version 0, is no gap. A gap that a write made while `check` reads explains is read again and not reported |
 | `KEY_WITHOUT_VALUE` | check finding | A deduplication key points to a record that does not exist or no longer has the value |
 | `VALUE_WITHOUT_KEY` | check finding | A record has an email or domain whose deduplication key is missing or points to another record |
 | `BROKEN_REFERENCE` | check finding | A user, an affiliation or a deal refers to a record that does not exist: a holder, a handler, a linked person or an organization; a deal's party |
@@ -151,6 +152,7 @@ Error (stderr):
 | `MULTIPLE_AFFILIATIONS` | warning | A participant person has several affiliations, so none was added |
 | `UNKNOWN_SOURCE` | warning | A source reference to a source that is not in the catalog |
 | `GLOBAL_BUCKET` | warning | A write went to a workspace in a Global bucket, where conditional writes hold only within one region; with writers in several regions, use a Single-region or Multi-region bucket (`docs/storage.md`, Consistency) |
+| `EVENT_NOT_WRITTEN` | warning | A record was written but its event in the change log was not; the write stands, and `kravis check` reports the gap. `details.id` names the record and `details.event` the event file |
 | `NOT_LIVE_HIDDEN` | warning | A `search` without `--all` left out hits that are not live; `details.count` says how many |
 
 A check finding is data on `kravis check`, with exit code 6, not an error.
@@ -214,6 +216,7 @@ Every command, with its flags, the values they accept and examples of its output
 | `kravis schema [type]` | See Discovery |
 | `kravis search <text> [--type <type>]… [--all] [--fields <a,b>] [--full] [--limit <n>] [--cursor <c>]` | Finds records by their own text, without knowing their type or ID. See [Search](#search) |
 | `kravis changes --since <instant> [--by <user>]… [--type <type>]… [--all-holders] [--limit <n>] [--cursor <c>]` | Lists the records of every type updated since an instant. See [Changes](#changes) |
+| `kravis log [--since <instant>] [--until <instant>] [--by <user>]… [--type <type>]… [--id <id>]… [--holder <holder>] [--limit <n>] [--cursor <c>]` | Lists the change log, oldest first. See [Log](#log) |
 | `kravis check` | Prints its findings (`code`, record, `message`) on stdout as `data` and exits 6 if there are any. They are data, not a failure of the command. It never writes |
 
 Behavior to note:
@@ -276,6 +279,20 @@ For example, `kravis search "ruiz acme"` has `"filters": {"holder": "org_acme-ex
 - **Response.** The list shape: `data`, `filters` (`holder`, `since` as an instant in UTC, `by` and `type` when given), `total` and `next_cursor`.
 - **Order.** By `updated_at`, oldest first, with the ID breaking ties.
 
+## Log
+
+`kravis log` lists the change log: one immutable event per successful write (create, update or delete; a status change is an update). How events are stored is in `docs/storage.md`, The change log.
+
+- **Event.** `at` (RFC 3339, UTC, to the second), `actor`, `op` (`create`, `update` or `delete`), `type`, `id`, `holder` (absent for people and organizations), `version_before`, `version_after` (0 after a delete) and `fields`, the names of the fields that changed, never their values; a changed long text is `text`. A create lists the fields it set; a delete lists none. A write that changes nothing leaves no event.
+- **Flags.**
+  - `--since` and `--until` bound `at`: at or after `--since`, before `--until`. Each takes an RFC 3339 time (without its offset, in the workspace timezone), a date (its midnight in the workspace timezone) or a duration back from now in hours or days (`12h`, `7d`). With `--since`, only the folders of the range are listed, from its day to `--until` or, without it, to the day after today (for a writer whose clock runs ahead): one per day for up to 31 days, one per month for up to a year, and every event beyond that or without `--since`. `--verbose` logs each prefix listed. Only the files whose name falls in the range are read.
+  - `--by <user>`, `--type <type>` and `--id <id>` are repeatable; the values of one flag combine with OR, the flags with AND. An unknown type is `INVALID_VALUE` with the types in `details.allowed`.
+  - `--holder <holder>` keeps the events of that holder's records.
+  - `--limit` and `--cursor` work as in lists.
+- **Scope.** An actor sees the events of its own holder's records and of the people, organizations and users every holder shares, as in a `list`, stated in `filters.holder`; `--all-holders` removes the limit.
+- **Response.** The list shape: `data`, `filters` (`holder`, `since` and `until` as instants, `by`, `type`, `id`), `total` and `next_cursor`. Events are sorted by `at`, then by their file name.
+- **Gaps.** An event that cannot be written leaves the record written, with the `EVENT_NOT_WRITTEN` warning; `kravis check` reports the gap as `EVENT_MISSING`. When the command fails after a write that stood, its error carries no warnings: `--verbose` logs the missing event. An event file that cannot be read or decoded fails `log` with `STORAGE_UNAVAILABLE`, `details.event` naming it; `check` reports it.
+
 ## Ready for later
 
 - `--request-id`.
@@ -283,6 +300,7 @@ For example, `kravis search "ruiz acme"` has `"filters": {"holder": "org_acme-ex
 - A composite command for an interaction plus its follow-up.
 - MCP.
 - `--group-by`.
+- A retention period for the change log and a command that prunes it.
 - `check --fix`.
 - `kravis log`: a history of every change, with each author, where `changes` shows only the current state.
 - A count of results in other holders when a read is limited to the actor's holder. In the MVP the response only states the filter, in `filters.holder`.

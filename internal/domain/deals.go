@@ -497,7 +497,7 @@ func (ws *Workspace) DeleteDeal(actorID, id string, opt ViewOptions) (*Result, e
 			return nil, err
 		}
 	}
-	res, err := deals.removeIn(ws, actor.Holder, id, opt)
+	res, err := deals.removeIn(ws, actor.Holder, actor.ID, id, opt)
 	if err != nil {
 		return nil, err
 	}

@@ -1,0 +1,9 @@
+schemaVersion: "1"
+kind: Concept
+id: concept:event
+model: model:kravis
+ownerDomain: domain:workspace
+name: Event
+purpose: "An immutable entry of the change log: who wrote which record, when,
+  with which operation, from which version to which, and the names of the fields
+  that changed, never their values."

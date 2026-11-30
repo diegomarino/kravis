@@ -111,6 +111,11 @@ func checkKey(t *testing.T, m *Memory, k Key, owner string) {
 	}
 }
 
+// stored lists the objects m holds, sorted, the change log left out.
+func stored(m *Memory) []string {
+	return slices.DeleteFunc(slices.Sorted(maps.Keys(m.Snapshot())), func(p string) bool { return strings.HasPrefix(p, EventsDir) })
+}
+
 func email(e string) Key { return Key{Kind: "person-email", Value: e} }
 
 func TestKeyPath(t *testing.T) {
@@ -383,8 +388,8 @@ func TestCreateWithSeveralKeysCompletedByARetry(t *testing.T) {
 	for _, e := range keys {
 		checkKey(t, m, email(e), "pe_ana")
 	}
-	if n := len(m.Snapshot()); n != 3 {
-		t.Fatalf("want 2 keys and 1 record, got %v", slices.Sorted(maps.Keys(m.Snapshot())))
+	if got := stored(m); len(got) != 3 {
+		t.Fatalf("want 2 keys and 1 record, got %v", got)
 	}
 }
 
@@ -488,7 +493,7 @@ func TestUpdateReconcilesKeys(t *testing.T) {
 	// then the old key is deleted.
 	var ops []string
 	m.Hook = func(op Op, path string) error {
-		if op != OpGet {
+		if op != OpGet && !strings.HasPrefix(path, EventsDir) {
 			ops = append(ops, string(op)+" "+path)
 		}
 		return nil
@@ -555,7 +560,7 @@ func TestSidecars(t *testing.T) {
 	s, m := newTestStore()
 	var ops []string
 	m.Hook = func(op Op, path string) error {
-		if op != OpGet {
+		if op != OpGet && !strings.HasPrefix(path, EventsDir) {
 			ops = append(ops, string(op)+" "+path)
 		}
 		return nil
@@ -653,7 +658,7 @@ func TestWORKSPACE_INV_11_DeleteIsConditionalAndRemovesSidecarAndKeys(t *testing
 		t.Fatal(err)
 	}
 	before := m.Snapshot()
-	if err := s.Remove(p, rec.ID, token, personKeys(&rec)); !errors.Is(err, ErrVersionConflict) {
+	if err := s.Remove(p, &rec, "us_test", token, personKeys(&rec)); !errors.Is(err, ErrVersionConflict) {
 		t.Fatalf("a stale token: %v", err)
 	}
 	if !maps.Equal(before, m.Snapshot()) {
@@ -673,16 +678,16 @@ func TestWORKSPACE_INV_11_DeleteIsConditionalAndRemovesSidecarAndKeys(t *testing
 		}
 		return nil
 	}
-	if err := s.Remove(p, rec.ID, token, personKeys(&rec)); err != nil {
+	if err := s.Remove(p, &rec, "us_test", token, personKeys(&rec)); err != nil {
 		t.Fatal(err)
 	}
 	if want := []string{p, SidecarPath(p), email("ana@example.com").Path()}; !slices.Equal(ops, want) {
 		t.Fatalf("deletes = %v, want JSON, sidecar, keys: %v", ops, want)
 	}
-	if got := slices.Sorted(maps.Keys(m.Snapshot())); !slices.Equal(got, []string{shared.Path()}) {
+	if got := stored(m); !slices.Equal(got, []string{shared.Path()}) {
 		t.Fatalf("left behind: %v", got)
 	}
-	if err := s.Remove(p, rec.ID, token, nil); !errors.Is(err, ErrNotFound) {
+	if err := s.Remove(p, &rec, "us_test", token, nil); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("a second delete: %v", err)
 	}
 }

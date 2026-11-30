@@ -7,6 +7,7 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -20,6 +21,12 @@ const Attempts = 3
 type Store struct {
 	c   Connector
 	now func() time.Time
+	// TypeOf names a record's type from its ID, for the events; nil leaves
+	// it empty.
+	TypeOf func(id string) string
+
+	mu     sync.Mutex
+	missed []MissedEvent
 }
 
 // NewStore returns a store on c. now gives the time of each write; nil means
@@ -98,11 +105,23 @@ func (s *Store) GetMany(paths []string) []Object {
 
 // GetJSON gets every .json object under prefix, as GetMany does.
 func (s *Store) GetJSON(prefix string) ([]Object, error) {
+	paths, err := s.jsonPaths(prefix, nil)
+	if err != nil {
+		return nil, err
+	}
+	return s.GetMany(paths), nil
+}
+
+// jsonPaths lists the .json objects under prefix that keep accepts (nil:
+// every one).
+func (s *Store) jsonPaths(prefix string, keep func(path string) bool) ([]string, error) {
 	paths, err := s.c.List(prefix)
 	if err != nil {
 		return nil, err
 	}
-	return s.GetMany(slices.DeleteFunc(paths, func(p string) bool { return !strings.HasSuffix(p, ".json") })), nil
+	return slices.DeleteFunc(paths, func(p string) bool {
+		return !strings.HasSuffix(p, ".json") || (keep != nil && !keep(p))
+	}), nil
 }
 
 // List returns the paths under prefix, as the connector does.
@@ -187,6 +206,7 @@ func Create[T any, P interface {
 	if err != nil {
 		return "", false, errors.Join(err, undo(), s.dropKeys(created, b.ID))
 	}
+	s.record(EventCreate, actor, now, nil, rec)
 	return b.ID, false, nil
 }
 
@@ -268,6 +288,7 @@ func Update[T any, P interface {
 			}
 			return nil, err
 		}
+		s.record(EventUpdate, actor, cb.UpdatedAt, old, cur)
 		return cur, s.dropKeys(removed, cb.ID)
 	}
 	return nil, fail("update", p, ErrVersionConflict)
@@ -308,8 +329,9 @@ func notIn(ks, held []Key) []Key {
 	return slices.DeleteFunc(slices.Clone(ks), func(k Key) bool { return slices.Contains(held, k) })
 }
 
-// Remove deletes the record at p, conditional on the token Load returned,
-// then its sidecar, then the keys that still point to it. The caller checks
+// Remove deletes rec, the record at p, conditional on the token Load
+// returned, then its sidecar, then the keys that still point to it; actor is
+// who deletes it, for the event. The caller checks
 // first that nothing refers to the record. A record that changed since it
 // was read is ErrVersionConflict, and then nothing is removed.
 //
@@ -317,7 +339,8 @@ func notIn(ks, held []Key) []Key {
 // and each is deleted only if its token still matches: once the JSON is
 // gone, a create may reuse the path, and what it writes has new tokens, so
 // this cleanup leaves it alone.
-func (s *Store) Remove(p, id string, token Token, keys []Key) error {
+func (s *Store) Remove(p string, rec Record, actor string, token Token, keys []Key) error {
+	id := rec.Meta().ID
 	var cleanup []owned
 	sp := SidecarPath(p)
 	if _, t, err := s.c.Get(sp); err == nil {
@@ -341,6 +364,7 @@ func (s *Store) Remove(p, id string, token Token, keys []Key) error {
 		}
 		return err
 	}
+	s.record(EventDelete, actor, s.stamp(), rec, nil)
 	var errs []error
 	for _, o := range cleanup {
 		err := s.c.Delete(o.path, o.token)

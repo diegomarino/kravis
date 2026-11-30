@@ -158,6 +158,7 @@ Keep the workspace's records, catalogs and holder partition consistent, and expo
 
 - `concept:catalog` - Catalog
 - `concept:category` - Category
+- `concept:event` - Event
 - `concept:holder` - Holder
 - `concept:last-activity` - Last activity
 - `concept:live` - Live
@@ -188,6 +189,10 @@ Keep the workspace's records, catalogs and holder partition consistent, and expo
 - `WORKSPACE-AC-16` - Every list keeps, with --updated-by or --created-by, each repeatable with OR between its users, only the records whose last author, or whose creator, is one of those users; updated_by names only the last author, not every one.
 - `WORKSPACE-AC-17` - Listing the changes since an instant returns one row per record of any type, live or not, whose updated_at is at or after it, as the record is now (type, ID, version, updated_at, updated_by and title or name), oldest update first, limited to the actor's holder and the shared records unless --all-holders, and narrowed by --by and --type.
 - `WORKSPACE-AC-18` - An instant that is none of the accepted forms is refused with INVALID_VALUE, naming the flag, with a hint that shows the RFC 3339, date and relative forms.
+- `WORKSPACE-AC-19` - When one actor changes a task and then another changes it, kravis log --by the first actor shows the first actor's change.
+- `WORKSPACE-AC-20` - Two writers making 50 updates each to the same task at once, on a local folder or in a bucket, leave exactly 100 update events, and the task's final version is the last version in its events.
+- `WORKSPACE-AC-21` - When the event of a write cannot be written, the write succeeds with the EVENT_NOT_WRITTEN warning, and check reports the gap it leaves.
+- `WORKSPACE-AC-22` - kravis log with a date range reads only the day folders of that range: log --since 1d lists no folder of an earlier day.
 - `WORKSPACE-AC-23` - Two agents that add different tags to the same record at the same time both keep their tag: tags are added and removed on the version just read.
 - `WORKSPACE-AC-24` - A list filtered by several tags shows only the records that have all of them; a filter by any of several tags shows those with at least one.
 - `WORKSPACE-AC-25` - With a tag catalog, a tag outside it is refused with INVALID_VALUE on a create, an update and a list filter.
@@ -205,8 +210,20 @@ Keep the workspace's records, catalogs and holder partition consistent, and expo
 - `WORKSPACE-INV-12` - Reads made with a declared actor are limited to the actor's holder, and the response states that limit.
 - `WORKSPACE-INV-13` - Every record has a live flag. Lists show only live records by default, and the others are included on request.
 - `WORKSPACE-INV-15` - A tag is lowercase letters and digits, words joined by hyphens; a record keeps its tags sorted without repeats. A tag given in any other form is refused, not rewritten, with a hint that shows the canonical form when there is an obvious one. When the workspace has a tag catalog, every new tag and every tag filter is in it. A repeated create that finds its record is a DEDUP_CONFLICT when the record lacks a tag it was given.
+- `WORKSPACE-INV-16` - Every successful write of a record, a create, an update or a delete, leaves exactly one immutable event in the change log, written after the record as a new object of its own, so concurrent writers never contend for it. An event that cannot be written never undoes the record: the write succeeds with the EVENT_NOT_WRITTEN warning, and check reports the gap. A write that changes nothing leaves no event.
+- `WORKSPACE-INV-17` - A record's events form one chain of versions: from its first event, each starts at the version the previous one left, and the last leaves the record's current version, or 0 once it is deleted. check reports a chain with a gap. A record written before the change log existed has no events, or a first event above version 0, and that is no gap.
+- `WORKSPACE-INV-18` - An actor's log shows only the events of its own holder's records and of the people and organizations every holder shares, as its reads of records do, unless it asks for every holder.
 
 ## Use Cases
+
+### Audit changes (`use-case:audit-changes`)
+
+A person sees what each agent changed in the workspace, and when, from the change log, even while several agents write to it at once, without a server.
+
+- Requires: `IDENTITY-INV-05`
+- Preserves: `WORKSPACE-INV-16`, `WORKSPACE-INV-17`, `WORKSPACE-INV-18`
+- Establishes: `WORKSPACE-AC-19`, `WORKSPACE-AC-20`, `WORKSPACE-AC-21`, `WORKSPACE-AC-22`
+- Interfaces: none
 
 ### Correct a mistake (`use-case:correct-a-mistake`)
 

@@ -236,7 +236,7 @@ func (ws *Workspace) DeleteNote(actorID, id string, opt ViewOptions) (*Result, e
 	if err != nil {
 		return nil, err
 	}
-	res, err := notes.removeIn(ws, actor.Holder, id, opt)
+	res, err := notes.removeIn(ws, actor.Holder, actor.ID, id, opt)
 	if err != nil {
 		return nil, err
 	}

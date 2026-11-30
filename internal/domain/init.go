@@ -36,6 +36,8 @@ type InitResult struct {
 	Timezone     string `json:"timezone"`
 	Organization View   `json:"organization"`
 	User         View   `json:"user"`
+	// Warnings are the events init could not write.
+	Warnings []Warning `json:"-"`
 }
 
 // validate checks every input before anything is written.
@@ -77,18 +79,20 @@ func Init(c storage.Connector, now func() time.Time, in InitInput) (*InitResult,
 	// Another init may write a file between our read and our create. Look
 	// again: what it wrote is either the same data, which we adopt, or a
 	// conflict. Each pass moves one file on, and there are four.
+	// One store for every pass, so the events a pass missed are reported
+	// even when a later pass completes the work.
+	st := newStore(c, now)
 	var res *InitResult
 	for range 5 {
-		if res, err = initOnce(c, now, in); !errors.Is(err, storage.ErrExists) {
+		if res, err = initOnce(st, c, now, in); !errors.Is(err, storage.ErrExists) {
 			break
 		}
 	}
 	return res, err
 }
 
-func initOnce(c storage.Connector, now func() time.Time, in InitInput) (*InitResult, error) {
+func initOnce(st *storage.Store, c storage.Connector, now func() time.Time, in InitInput) (*InitResult, error) {
 	orgID, userID := "org_"+Slug(in.Organization), "us_"+in.UserKey
-	st := storage.NewStore(c, now)
 
 	var marker Marker
 	initialized := true
@@ -193,6 +197,7 @@ func initOnce(c storage.Connector, now func() time.Time, in InitInput) (*InitRes
 		}
 		res.Outcome, res.Workspace = OutcomeCreated, marker.Workspace
 	}
+	res.Warnings = eventWarnings(st)
 	return res, nil
 }
 

@@ -32,6 +32,7 @@ How Kravis keeps a workspace on disk or in a bucket. This document covers increm
     projects/pr_<slug>.json                              (+ .md)
     notes/<yyyy-mm>/nt_<typeid>.json + .md
   keys/<kind>/<h0h1>/<hash>.json    deduplication keys
+  events/<yyyy>/<mm>/<dd>/<instant>-ev_<typeid>.json   the change log
 ```
 
 - A record's path is computed from its ID alone, with no lookup.
@@ -168,6 +169,31 @@ Required fields are marked; every other field is omitted when empty.
 - A local folder that is a FUSE mount, such as a tigrisfs mount of a bucket, serves only to read. Kravis finds out when it opens the folder: on Linux from the file system type, on macOS from the macFUSE or FUSE-T mount. Every write there then fails with `STORAGE_UNAVAILABLE` before it touches anything: creates, updates and deletes alike. For a tigrisfs mount on Linux the hint names the `s3://` URL the folder shows; elsewhere it names the form `s3://<bucket>/<prefix>`. As a last resort, a create that finds no hard links (`EPERM`, `ENOTSUP`) fails the same way.
 - **Delete** checks that no record refers to the target, reads the tokens of its sidecar and of the keys that point to it, then removes the JSON file with `delete`, conditional on the version token it read, and then the sidecar and those keys, each conditional on the token read before. A target that changed in between fails with `VERSION_CONFLICT`. If something refers to the target, it fails and lists the referring records.
 - Once the JSON file is gone, a create may reuse its path before the cleanup ends. What that create writes has new tokens, so the cleanup leaves it: a sidecar or key whose token changed is not the deleted record's.
+
+### The change log
+
+Every successful write of a record, a create, an update or a delete, leaves one event: a new JSON object with a name of its own, written with `create`, so writers never contend for it and no server is needed. The same tree works on a folder and in a bucket. See `docs/ddd/decisions/ADR-003-change-log.md`.
+
+```json
+{
+  "at": "2026-11-24T09:15:40Z",
+  "actor": "us_diego-petalo",
+  "op": "update",
+  "type": "task",
+  "id": "tk_01jdx7v3k2f9q8w4e6r5t2y1u0",
+  "holder": "org_petalo",
+  "version_before": 2,
+  "version_after": 3,
+  "fields": ["status", "category", "live"]
+}
+```
+
+- The path is `events/<yyyy>/<mm>/<dd>/<instant>-ev_<typeid>.json`: the UTC day of `at`, then `at` as `20261124T091540Z` (no colons, which some systems refuse in a name), then a TypeID, so names sort by time and never collide. A read of a date range lists only its folders (by day up to 31 days, by month up to a year), and reads only the files whose name falls in the range.
+- `at` is the record's `updated_at` (to the second); a delete takes the time of the delete. `holder` is absent for people and organizations. A delete goes to `version_after: 0`, so a record deleted and created again keeps one chain. `fields` lists the names of the fields whose stored value changed, metadata left out, and `text` for the sidecar; a create lists the fields it set and a delete none.
+- Order: the record first, then its event. If the event cannot be written the record stays, and the command warns `EVENT_NOT_WRITTEN`. A write that changes nothing writes no event.
+- Events are never rewritten. Nothing reads them to write a record: the record files stay the only source of truth for the current state.
+- `check` walks each record's chain: from its first event, each event starts at the version the previous one left, and the last leaves the record's current version (0 once deleted); a gap is `EVENT_MISSING`. It does not trust the order of the files, which concurrent writers and writes within one millisecond can mix, only that the versions link. A record created before the change log began (before its oldest event) has no events, or a first event above version 0, and that is no gap; one created since must have its create event. Writers may write while `check` reads, so a gap is read again, the record and the log, before it is reported. An event file that does not decode is reported, and the check goes on.
+- A record changed or removed by hand, without Kravis, leaves a gap that `check` reports.
 
 ### Deduplication keys
 
@@ -321,5 +347,5 @@ Without a copy, write `config.json` by hand in the format of Configuration above
 
 ## Ready for later
 
-- **History on Tigris:** a change journal of Kravis's own. It would not change the record format.
+- **Retention:** a retention period for the change log and a command that prunes it; `check` must then ignore what was pruned.
 - **Index:** a disposable index, to be built when listing open tasks across all history becomes slow.

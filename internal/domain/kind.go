@@ -288,7 +288,23 @@ const (
 	// WarnGlobalBucket: a write went to a Global bucket, whose conditions
 	// hold only within one region (docs/storage.md, Consistency).
 	WarnGlobalBucket = "GLOBAL_BUCKET"
+	// WarnEventNotWritten: a record was written but its event was not; the
+	// write stands, and kravis check reports the gap.
+	WarnEventNotWritten = "EVENT_NOT_WRITTEN"
 )
+
+// EventWarnings are the EVENT_NOT_WRITTEN warnings of the writes made so far.
+func (ws *Workspace) EventWarnings() []Warning { return eventWarnings(ws.Store) }
+
+func eventWarnings(st *storage.Store) []Warning {
+	var out []Warning
+	for _, m := range st.MissedEvents() {
+		out = append(out, Warning{Code: WarnEventNotWritten,
+			Message: fmt.Sprintf("%s was written, but its event was not: %v", m.ID, m.Error),
+			Details: map[string]any{"id": m.ID, "event": m.Path}})
+	}
+	return out
+}
 
 // Result is what a write returns: its outcome, the view and any warnings.
 type Result struct {
@@ -425,12 +441,12 @@ func (k *kind[T, P]) updateIn(ws *Workspace, holder, actor, id string, change fu
 
 // remove deletes the record with the given ID, unless another record
 // refers to it (REFERENCED), and returns the view of what it was.
-func (k *kind[T, P]) remove(ws *Workspace, id string, opt ViewOptions) (*Result, error) {
-	return k.removeIn(ws, "", id, opt)
+func (k *kind[T, P]) remove(ws *Workspace, actor, id string, opt ViewOptions) (*Result, error) {
+	return k.removeIn(ws, "", actor, id, opt)
 }
 
 // removeIn is remove for a holder: another holder's record is NOT_FOUND.
-func (k *kind[T, P]) removeIn(ws *Workspace, holder, id string, opt ViewOptions) (*Result, error) {
+func (k *kind[T, P]) removeIn(ws *Workspace, holder, actor, id string, opt ViewOptions) (*Result, error) {
 	if err := k.checkFields(opt); err != nil {
 		return nil, err
 	}
@@ -445,7 +461,7 @@ func (k *kind[T, P]) removeIn(ws *Workspace, holder, id string, opt ViewOptions)
 	if err != nil {
 		return nil, err
 	}
-	return res, ws.Store.Remove(k.Path(id), id, token, k.keys(rec))
+	return res, ws.Store.Remove(k.Path(id), rec, actor, token, k.keys(rec))
 }
 
 // referring is a record type that refers to others.
