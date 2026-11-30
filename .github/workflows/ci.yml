@@ -13,7 +13,6 @@ permissions:
 env:
   GOLANGCI_LINT_VERSION: v2.15.0
   GOVULNCHECK_VERSION: v1.10.0
-  DDDUCK_VERSION: 0.6.0
 
 jobs:
   check:
@@ -55,7 +54,7 @@ jobs:
       - name: Vulnerabilities
         run: go install golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION} && govulncheck ./...
       - name: Model
-        run: npm install --global ddduck@${DDDUCK_VERSION} &&ddduck check --root docs/ddd
+        run: npm ci --prefix tools/ddduck && tools/ddduck/node_modules/.bin/ddduck check --root docs/ddd
 
   commits:
     if: github.event_name == 'pull_request'
@@ -97,7 +96,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22.23.5
-      - run: npm install --global ddduck@${DDDUCK_VERSION}
+      - run: npm ci --prefix tools/ddduck && echo "$GITHUB_WORKSPACE/tools/ddduck/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Spec gate
         env:
           APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'spec-approved') }}
