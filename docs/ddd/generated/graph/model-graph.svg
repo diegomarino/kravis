@@ -277,7 +277,7 @@
 <!-- WORKSPACE&#45;INV&#45;18 -->
 <g id="node182" class="node">
 <title>WORKSPACE&#45;INV&#45;18</title>
-<g id="a_node182"><a xlink:title="An actor&#39;s log shows only the events of its own holder&#39;s records and of the people and organizations every holder shares, as its reads of records do, unless it asks for every holder.">
+<g id="a_node182"><a xlink:title="An actor&#39;s log shows only the events of its own holder&#39;s records and of the people, organizations and users every holder shares, as its reads of records do, unless it asks for every holder.">
 <polygon fill="#f2cdc4" stroke="black" points="17048.58,-12402.28 17003.79,-12420.28 16914.2,-12420.28 16869.41,-12402.28 16914.2,-12384.28 17003.79,-12384.28 17048.58,-12402.28"/>
 <text xml:space="preserve" text-anchor="middle" x="16959" y="-12398.98" font-family="Helvetica,sans&#45;Serif" font-size="11.00">WORKSPACE&#45;INV&#45;18</text>
 </a>

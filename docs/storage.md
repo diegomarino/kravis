@@ -114,7 +114,7 @@ Required fields are marked; every other field is omitted when empty.
 
 - Long text lives in `<id>.md` next to the JSON file, and the file exists only when there is text. The text is an interaction's summary, a task's, deal's or project's description, or the content of a note (notes always have one).
 - On write, Kravis writes the `.md` first and the JSON second. The JSON carries the version and confirms the write.
-- `check` reports sidecars that have no JSON next to them, and a note without its sidecar. Other texts are optional, and nothing in the JSON says a sidecar should exist, so a missing one reads as no text. It does not try to tell who edited a file: it validates every record against the rules (format, catalogs, category and `live`, references that exist and share the holder, deduplication keys), so a correct edit made by hand is valid and a wrong one is reported.
+- `check` reports sidecars that have no JSON next to them, and a note without its sidecar. Other texts are optional, and nothing in the JSON says a sidecar should exist, so a missing one reads as no text. It does not try to tell who edited a file: it validates every record against the rules (format, catalogs, category and `live`, references that exist and share the holder, deduplication keys), so a correct edit made by hand is valid and a wrong one is reported. Either one, made without Kravis, still leaves a gap in the change log that `check` reports (The change log).
 
 ## Configuration
 

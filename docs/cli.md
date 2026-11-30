@@ -8,6 +8,8 @@ The contract of the `kravis` command for agents, scripts and people. This docume
 kravis <type> <verb> [arguments] [flags]
 kravis init | workspace | schema [type] | check
 kravis search <text>
+kravis changes --since <instant>
+kravis log
 ```
 
 - The core verbs, uniform across types, are `list`, `get`, `create`, `update` and `delete`.
@@ -312,5 +314,4 @@ For example, `kravis search "ruiz acme"` has `"filters": {"holder": "org_acme-ex
 - `--group-by`.
 - A retention period for the change log and a command that prunes it.
 - `check --fix`.
-- `kravis log`: a history of every change, with each author, where `changes` shows only the current state.
 - A count of results in other holders when a read is limited to the actor's holder. In the MVP the response only states the filter, in `filters.holder`.
