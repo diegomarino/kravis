@@ -54,6 +54,7 @@ var users = newKind(kind[User, *User]{
 	sortKey: func(u *User) string { return firstOf(u.Name, u.ID) },
 	live:    func(u *User) bool { return u.Live },
 	rules:   userRules,
+	refs:    func(u *User) []string { return []string{u.Holder, u.Handler, u.Person} },
 })
 
 // Types lists every record type that has a declared view and order.

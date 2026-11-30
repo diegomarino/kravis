@@ -55,6 +55,7 @@ var deals = newKind(kind[Deal, *Deal]{
 	extraFields: []string{"description"},
 	rules:       dealRules,
 	tags:        func(d *Deal) []string { return d.Tags },
+	refs:        dealRefs,
 })
 
 // dealRules reports what is wrong inside a deal record, whatever else
@@ -511,6 +512,9 @@ type DealFilter struct {
 	Party    string
 	Stage    string
 	Category string
+	// Stale, when set, keeps the live deals with no activity in that many
+	// days.
+	Stale *int
 }
 
 // ListDeals returns a page of deals by name. Live deals only, unless All,
@@ -540,7 +544,7 @@ func (ws *Workspace) ListDeals(f DealFilter, opt ListOptions) (*ListResult, erro
 			(f.Stage == "" || d.Stage == f.Stage) &&
 			(f.Category == "" || d.Category == f.Category)
 	}
-	res, err := deals.list(ws, f.Holder, opt, keep, applied("party", f.Party, "stage", f.Stage, "category", f.Category))
+	res, err := deals.listStale(ws, f.Holder, f.Stale, opt, keep, applied("party", f.Party, "stage", f.Stage, "category", f.Category))
 	if err != nil {
 		return nil, err
 	}
@@ -567,11 +571,13 @@ func (ws *Workspace) GetDeal(holder, id string, opt ViewOptions) (*GetResult, er
 	return &GetResult{Data: v, Filters: holderFilter(holder)}, nil
 }
 
-// dealsReferringTo finds the deals that have id as their holder or a party.
-func dealsReferringTo(ws *Workspace, id string) ([]string, error) {
-	return scanDeals(ws, func(d *Deal) bool {
-		return d.Holder == id || slices.ContainsFunc(d.Parties, func(p Party) bool { return p.Party == id })
-	})
+// dealRefs are what a deal refers to: its holder and parties.
+func dealRefs(d *Deal) []string {
+	out := []string{d.Holder}
+	for _, p := range d.Parties {
+		out = append(out, p.Party)
+	}
+	return out
 }
 
 // dealsOf finds the deals whose holder is id.

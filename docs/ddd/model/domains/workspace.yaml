@@ -12,7 +12,8 @@ concepts:
     concept:category,
     concept:holder,
     concept:live,
-    concept:tag
+    concept:tag,
+    concept:last-activity
   ]
 interfaces: []
 guarantees:

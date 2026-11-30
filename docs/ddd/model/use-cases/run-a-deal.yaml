@@ -22,4 +22,5 @@ success:
     - DEALS-INV-05
   establishes:
     - DEALS-AC-01
+    - DEALS-AC-02
     - WORKSPACE-AC-13

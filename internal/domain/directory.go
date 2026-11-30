@@ -101,6 +101,7 @@ var people = newKind(kind[Person, *Person]{
 		return firstOf(p.Name, p.ID)
 	},
 	live:     func(p *Person) bool { return p.Live },
+	refs:     personRefs,
 	keyKinds: []string{KeyPersonEmail},
 	keys: func(p *Person) []storage.Key {
 		var keys []storage.Key

@@ -26,6 +26,7 @@ Follow each deal through its pipeline with every party involved, the roles each 
 #### Active guarantees
 
 - `DEALS-AC-01` - A general deal update cannot change the stage, and moving a deal to a lost stage without a lost reason fails with the allowed reasons.
+- `DEALS-AC-02` - A deal list with --stale <days> shows only the live deals whose last activity is before now minus that many days, oldest activity first with its last_activity, combined with AND with the other filters; an interaction touched since keeps its deal out.
 - `DEALS-INV-01` - Every deal is in exactly one pipeline and in exactly one of its stages. The MVP has a single built-in pipeline whose default stages are prospect, engaged and closing (ongoing), won, and lost.
 - `DEALS-INV-02` - A deal changes stage only through its stage transition, which may move it to any stage of its pipeline; a general update cannot change the stage.
 - `DEALS-INV-03` - Moving a deal to a stage of the lost category requires a lost reason from the catalog. Moving it back to an ongoing stage clears the reason.
@@ -138,6 +139,7 @@ Track the projects and tasks that holders' humans and agents must get done.
 
 - `WORK-AC-01` - Closing a project with live tasks fails and lists them. Once they are no longer live, the project closes.
 - `WORK-AC-02` - A task list shows live tasks by default and filters by assignee, assigned agent, related record, overdue and due-before date.
+- `WORK-AC-03` - A project list with --stale <days> shows only the live projects whose last activity is before now minus that many days, oldest activity first with its last_activity, combined with AND with the other filters; a task touched since keeps its project out.
 - `WORK-INV-01` - A task has at most one work parent, a project or a deal. A task in a project belongs to that project's deal, if it has one. A task without a parent is an internal task of its holder.
 - `WORK-INV-02` - A project is tied to at most one deal, and a deal may have any number of projects.
 - `WORK-INV-03` - Every task has exactly one assignee: a live human of the task's holder.
@@ -157,6 +159,7 @@ Keep the workspace's records, catalogs and holder partition consistent, and expo
 - `concept:catalog` - Catalog
 - `concept:category` - Category
 - `concept:holder` - Holder
+- `concept:last-activity` - Last activity
 - `concept:live` - Live
 - `concept:tag` - Tag
 - `concept:workspace` - Workspace
@@ -247,7 +250,7 @@ A user creates projects and tasks, assigns each task to a human and optionally t
 
 - Requires: `IDENTITY-INV-04`, `IDENTITY-INV-05`, `WORKSPACE-INV-14`
 - Preserves: `WORK-INV-01`, `WORK-INV-02`, `WORK-INV-03`, `WORK-INV-04`, `WORK-INV-07`, `WORK-INV-08`, `WORK-INV-09`
-- Establishes: `WORK-AC-01`, `WORK-AC-02`
+- Establishes: `WORK-AC-01`, `WORK-AC-02`, `WORK-AC-03`
 - Interfaces: none
 
 ### Measure a person's outreach (`use-case:measure-outreach`)
@@ -283,7 +286,7 @@ A user creates a deal with its holder's party role, adds the parties and their p
 
 - Requires: `IDENTITY-INV-04`, `IDENTITY-INV-05`, `WORKSPACE-INV-14`
 - Preserves: `WORKSPACE-INV-05`, `WORKSPACE-INV-06`, `DEALS-INV-01`, `DEALS-INV-02`, `DEALS-INV-03`, `DEALS-INV-04`, `DEALS-INV-05`
-- Establishes: `DEALS-AC-01`, `WORKSPACE-AC-13`
+- Establishes: `DEALS-AC-01`, `DEALS-AC-02`, `WORKSPACE-AC-13`
 - Interfaces: none
 
 ### Set up a workspace (`use-case:set-up-a-workspace`)

@@ -80,6 +80,7 @@ var interactions = newKind(kind[Interaction, *Interaction]{
 	desc:        true,
 	form:        interactionForm,
 	live:        func(i *Interaction) bool { return i.Live },
+	refs:        interactionRefs,
 	keyKinds:    []string{KeyInteractionRef},
 	extraFields: []string{"summary"},
 	keys:        interactionKeys,
@@ -837,21 +838,10 @@ func (ws *Workspace) finish(opt ViewOptions, touched bool) func(*Result, error) 
 	}
 }
 
-// interactionsReferringTo finds the interactions that have id as their
-// holder, a participant or their initiator.
-func interactionsReferringTo(ws *Workspace, id string) ([]string, error) {
-	rows, err := interactions.scan(ws)
-	if err != nil {
-		return nil, err
-	}
-	var out []string
-	for _, r := range rows {
-		if r.rec.Holder == id || r.rec.InitiatedBy == id || slices.Contains(r.rec.Participants, id) ||
-			slices.Contains(r.rec.Deals, id) || slices.Contains(r.rec.Projects, id) {
-			out = append(out, r.id)
-		}
-	}
-	return out, nil
+// interactionRefs are what an interaction refers to: its holder,
+// initiator, participants, deals and projects.
+func interactionRefs(i *Interaction) []string {
+	return slices.Concat([]string{i.Holder, i.InitiatedBy}, i.Participants, i.Deals, i.Projects)
 }
 
 // interactionsOf finds the interactions whose holder is id.

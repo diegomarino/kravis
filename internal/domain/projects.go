@@ -31,6 +31,8 @@ var projects = newKind(kind[Project, *Project]{
 	extraFields: []string{"description"},
 	rules:       projectRules,
 	tags:        func(p *Project) []string { return p.Tags },
+	refs:        func(p *Project) []string { return append([]string{p.Holder, p.Deal}, p.Related...) },
+	passesTo:    func(p *Project) string { return p.Deal },
 })
 
 // relatedRules reports what is wrong with a list of related records.
@@ -404,12 +406,15 @@ type ProjectFilter struct {
 	// Holder limits the list to one holder's projects; "" is no limit.
 	Holder string
 	Deal   string
+	// Stale, when set, keeps the live projects with no activity in that
+	// many days.
+	Stale *int
 }
 
 // ListProjects returns a page of projects by name, live ones unless All.
 func (ws *Workspace) ListProjects(f ProjectFilter, opt ListOptions) (*ListResult, error) {
 	keep := func(p *Project) bool { return f.Deal == "" || p.Deal == f.Deal }
-	res, err := projects.list(ws, f.Holder, opt, keep, applied("deal", f.Deal))
+	res, err := projects.listStale(ws, f.Holder, f.Stale, opt, keep, applied("deal", f.Deal))
 	if err != nil {
 		return nil, err
 	}
@@ -434,14 +439,6 @@ func (ws *Workspace) GetProject(holder, id string, opt ViewOptions) (*GetResult,
 		return nil, err
 	}
 	return &GetResult{Data: v, Filters: holderFilter(holder)}, nil
-}
-
-// projectsReferringTo finds the projects that have id as their holder,
-// deal or a related record.
-func projectsReferringTo(ws *Workspace, id string) ([]string, error) {
-	return scanProjects(ws, func(p *Project) bool {
-		return p.Holder == id || p.Deal == id || slices.Contains(p.Related, id)
-	})
 }
 
 // projectsOf finds the projects whose holder is id.

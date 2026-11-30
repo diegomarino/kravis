@@ -16,6 +16,12 @@ exit: 0
 {"data":[{"id":"pr_beet-harvest","name":"Beet harvest","live":true,"holder":"org_schrute-farms"},{"id":"pr_break-room-refit","name":"Break room refit","live":true,"holder":"org_dunder-mifflin-scranton"},{"id":"pr_desk-move","name":"Desk move","live":true,"holder":"org_dunder-mifflin-scranton"},{"id":"pr_paper-stock-audit","name":"Paper stock audit","live":true,"holder":"org_dunder-mifflin-scranton","deal":"dl_michael-scott-paper-company"},{"id":"pr_warehouse-move","name":"Warehouse move","live":false,"holder":"org_dunder-mifflin-scranton"}],"total":5,"next_cursor":null}
 --- stderr
 
+=== dunder: kravis project list --stale 7
+exit: 0
+--- stdout
+{"data":[],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"stale":7},"total":0,"next_cursor":null}
+--- stderr
+
 === dunder: kravis project list --tag recurring --any-tag one-off
 exit: 0
 --- stdout
