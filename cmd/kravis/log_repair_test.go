@@ -102,6 +102,25 @@ func TestWORKSPACE_AC_26_LogRepairClosesAnEventGap(t *testing.T) {
 	e.refused("NOT_FOUND", 3, "log", "repair", "tk_none")
 }
 
+// A work record's log is repaired only by an actor of its holder: for
+// another holder's actor the record does not exist, as for every write.
+func TestLogRepairOfAnotherHoldersRecordIsNotFound(t *testing.T) {
+	e := newEnv(t)
+	e.mustInit()
+	e.ok("organization", "create", "--name", "Schrute Farms", "--own", "--domain", "schrute-farms.example")
+	e.ok("user", "create", "dwight", "--human", "--holder", "org_schrute-farms")
+	id := data(t, e.ok("--actor", "us_dwight", "task", "create", "--assignee", "us_dwight", "--title", "Harvest the beets"))["id"].(string)
+	e.ok("--actor", "us_dwight", "task", "update", id, "--title", "Harvest the beets today")
+	removeEvent(t, e, id, 1)
+
+	e.refused("NOT_FOUND", 3, "log", "repair", id)
+	if len(e.findings()["EVENT_MISSING"]) != 1 {
+		t.Fatal("the refused repair wrote an event")
+	}
+	e.ok("--actor", "us_dwight", "log", "repair", id)
+	cleanCheck(t, e, "after the holder's own repair")
+}
+
 // A write that lands while log repair reads, after it listed the events, is
 // no gap to repair: repair refuses with VERSION_CONFLICT and writes nothing,
 // and the writer's own event keeps the chain whole.

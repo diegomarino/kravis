@@ -178,6 +178,12 @@ func (ws *Workspace) RepairLog(actorID, id string) ([]View, error) {
 		}
 		_ = json.Unmarshal(data, &holder)
 	}
+	// A work record is its holder's: another holder's does not exist for
+	// the actor, as for every write. People, organizations and users are
+	// shared.
+	if !sharedEvent(storage.Event{Type: typeOf(id), Holder: holder.Holder}) && holder.Holder != actor.Holder {
+		return nil, newError(CodeNotFound, "kravis log --id <id> shows a record's events", "%s does not exist and has no events", id)
+	}
 	since := rec.ID != "" && !start.IsZero() && !rec.CreatedAt.IsZero() && !rec.CreatedAt.Before(start)
 	out := []View{}
 	for _, step := range chainRepairs(chain, rec.Version, since) {
