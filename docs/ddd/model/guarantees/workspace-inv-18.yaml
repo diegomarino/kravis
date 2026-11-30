@@ -5,6 +5,6 @@ model: model:kravis
 ownerDomain: domain:workspace
 classification: invariant
 statement: An actor's log shows only the events of its own holder's records and
-  of the people and organizations every holder shares, as its reads of records
-  do, unless it asks for every holder.
+  of the people, organizations and users every holder shares, as its reads of
+  records do, unless it asks for every holder.
 status: active

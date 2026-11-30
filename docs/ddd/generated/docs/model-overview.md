@@ -220,7 +220,7 @@ Keep the workspace's records, catalogs and holder partition consistent, and expo
 - `WORKSPACE-INV-15` - A tag is lowercase letters and digits, words joined by hyphens; a record keeps its tags sorted without repeats. A tag given in any other form is refused, not rewritten, with a hint that shows the canonical form when there is an obvious one. When the workspace has a tag catalog, every new tag and every tag filter is in it. A repeated create that finds its record is a DEDUP_CONFLICT when the record lacks a tag it was given.
 - `WORKSPACE-INV-16` - Every successful write of a record, a create, an update or a delete, leaves exactly one immutable event in the change log, written after the record as a new object of its own, so concurrent writers never contend for it. An event that cannot be written never undoes the record: the write succeeds with the EVENT_NOT_WRITTEN warning, and check reports the gap. A write that changes nothing leaves no event.
 - `WORKSPACE-INV-17` - A record's events form one chain of versions: from its first event, each starts at the version the previous one left, and the last leaves the record's current version, or 0 once it is deleted. check reports a chain with a gap. A record written before the change log existed has no events, or a first event above version 0, and that is no gap.
-- `WORKSPACE-INV-18` - An actor's log shows only the events of its own holder's records and of the people and organizations every holder shares, as its reads of records do, unless it asks for every holder.
+- `WORKSPACE-INV-18` - An actor's log shows only the events of its own holder's records and of the people, organizations and users every holder shares, as its reads of records do, unless it asks for every holder.
 
 ## Use Cases
 

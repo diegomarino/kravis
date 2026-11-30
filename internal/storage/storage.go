@@ -1,8 +1,8 @@
 // Package storage keeps a workspace's records, as docs/storage.md describes.
 //
 // Every operation goes through a Connector, which has exactly the five calls
-// of an object store, so the same contract can later run on an S3-compatible
-// bucket. Paths are slash-separated and relative to the workspace; nothing
+// of an object store, so the same contract runs on a local folder or an
+// S3-compatible bucket. Paths are slash-separated and relative to the workspace; nothing
 // outside a connector assumes POSIX. On top of the connector, Store holds the
 // record rules: the record format, the update loop, deduplication keys,
 // sidecars and deletes.
