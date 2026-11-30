@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
+	"sync"
 	"testing"
 )
 
@@ -203,5 +205,50 @@ func TestMemoryHookFailsACall(t *testing.T) {
 	}
 	if len(m.Snapshot()) != 0 {
 		t.Error("a failed call wrote something")
+	}
+}
+
+// Two writers, each with its own connector, update one record 50 times each,
+// rereading on a version conflict: no update is lost.
+func TestLocalConcurrentUpdatesLoseNothing(t *testing.T) {
+	root := t.TempDir()
+	const p = "records/x.json"
+	if _, err := NewLocal(root).Create(p, []byte("1")); err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	errs := make(chan error, 2)
+	for range 2 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			l := NewLocal(root)
+			for range 50 {
+				for {
+					data, token, err := l.Get(p)
+					if err != nil {
+						errs <- err
+						return
+					}
+					n, _ := strconv.Atoi(string(data))
+					_, err = l.Replace(p, []byte(strconv.Itoa(n+1)), token)
+					if err == nil {
+						break
+					}
+					if !errors.Is(err, ErrTokenMismatch) {
+						errs <- err
+						return
+					}
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatal(err)
+	}
+	if data, _, _ := NewLocal(root).Get(p); string(data) != "101" {
+		t.Fatalf("version = %s, want 101: an update was lost", data)
 	}
 }

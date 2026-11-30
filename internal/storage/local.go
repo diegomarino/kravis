@@ -18,9 +18,10 @@ import (
 // Local is the connector for a workspace on the local filesystem.
 //
 // It writes to a temporary file next to the target and moves it into place.
-// A conditional write checks the version right before the rename and takes no
-// lock: the window between the check and the rename lasts under a
-// millisecond and is accepted (docs/storage.md, Writes and concurrency).
+// A conditional write holds an exclusive flock on the record's folder while
+// it checks the version and renames or removes, so two writers never both
+// pass the check (docs/storage.md, Writes and concurrency). Reads take no
+// lock: a rename is atomic.
 // The version token is the SHA-256 of the content and the file's
 // modification time, so every write gives a new token, even of the same
 // bytes.
@@ -136,6 +137,11 @@ func (l *Local) Replace(p string, data []byte, token Token) (Token, error) {
 		return "", ioErr("replace", p, err)
 	}
 	defer func() { _ = os.Remove(tmp) }() // a no-op once renamed
+	unlock, err := l.lock(p)
+	if err != nil {
+		return "", ioErr("replace", p, err)
+	}
+	defer unlock()
 	if err := l.check("replace", p, token); err != nil {
 		return "", err
 	}
@@ -150,6 +156,11 @@ func (l *Local) Delete(p string, token Token) error {
 	if err := l.writable("delete", p); err != nil {
 		return err
 	}
+	unlock, err := l.lock(p)
+	if err != nil {
+		return ioErr("delete", p, err)
+	}
+	defer unlock()
 	if err := l.check("delete", p, token); err != nil {
 		return err
 	}
@@ -157,6 +168,21 @@ func (l *Local) Delete(p string, token Token) error {
 		return ioErr("delete", p, err)
 	}
 	return nil
+}
+
+// lock takes an exclusive flock on the folder of p and returns its release.
+// Each call opens its own descriptor, so the lock holds across goroutines
+// and processes, and the workspace gets no lock files.
+func (l *Local) lock(p string) (func(), error) {
+	d, err := os.Open(filepath.Dir(l.file(p)))
+	if err != nil {
+		return nil, err
+	}
+	if err := syscall.Flock(int(d.Fd()), syscall.LOCK_EX); err != nil {
+		_ = d.Close()
+		return nil, err
+	}
+	return func() { _ = d.Close() }, nil
 }
 
 // check reads the current version and compares it with token.
