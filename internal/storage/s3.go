@@ -21,6 +21,7 @@ import (
 	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/smithy-go/middleware"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
@@ -198,6 +199,32 @@ func unmodifiedSince(t time.Time) func(*s3.Options) {
 	return s3.WithAPIOptions(smithyhttp.AddHeaderValue("If-Unmodified-Since", t.Format(http.TimeFormat)))
 }
 
+// countAttempts counts in n the times the SDK sends a request, retries
+// included.
+func countAttempts(n *int) func(*s3.Options) {
+	return func(o *s3.Options) {
+		o.APIOptions = append(o.APIOptions, func(st *middleware.Stack) error {
+			return st.Finalize.Insert(middleware.FinalizeMiddlewareFunc("CountAttempts",
+				func(ctx context.Context, in middleware.FinalizeInput, next middleware.FinalizeHandler) (middleware.FinalizeOutput, middleware.Metadata, error) {
+					*n++
+					return next.HandleFinalize(ctx, in)
+				}), "Retry", middleware.After)
+		})
+	}
+}
+
+// own says whether a conditional PUT that failed its condition failed
+// against itself: it was sent more than once, because a response was lost,
+// and the object holds the bytes it sent. Then the bucket applied an earlier
+// attempt, and own returns the token of that write.
+func (s *S3) own(p string, data []byte, sent int) (Token, bool) {
+	if sent < 2 {
+		return "", false
+	}
+	got, token, err := s.Get(p)
+	return token, err == nil && bytes.Equal(got, data)
+}
+
 // Get implements Connector.
 func (s *S3) Get(p string) ([]byte, Token, error) {
 	if err := validPath("get", p); err != nil {
@@ -220,12 +247,16 @@ func (s *S3) Create(p string, data []byte) (Token, error) {
 	if err := validPath("create", p); err != nil {
 		return "", err
 	}
+	var sent int
 	out, err := s.client.PutObject(context.Background(), &s3.PutObjectInput{
 		Bucket: &s.bucket, Key: aws.String(s.key(p)), Body: bytes.NewReader(data),
 		IfNoneMatch: aws.String("*"),
-	})
+	}, countAttempts(&sent))
 	if err != nil {
 		if st := status(err); st == http.StatusPreconditionFailed || st == http.StatusConflict {
+			if token, ok := s.own(p, data, sent); ok {
+				return token, nil
+			}
 			return "", fail("create", p, ErrExists)
 		}
 		return "", s3Err("create", p, err)
@@ -242,12 +273,16 @@ func (s *S3) Replace(p string, data []byte, token Token) (Token, error) {
 	if !ok {
 		return "", s.mismatch("replace", p)
 	}
+	var sent int
 	out, err := s.client.PutObject(context.Background(), &s3.PutObjectInput{
 		Bucket: &s.bucket, Key: aws.String(s.key(p)), Body: bytes.NewReader(data),
 		IfMatch: aws.String(etag),
-	}, unmodifiedSince(modified))
+	}, unmodifiedSince(modified), countAttempts(&sent))
 	if err != nil {
 		if st := status(err); st == http.StatusPreconditionFailed || st == http.StatusConflict {
+			if token, ok := s.own(p, data, sent); ok {
+				return token, nil
+			}
 			return "", s.mismatch("replace", p)
 		}
 		return "", s3Err("replace", p, err)
