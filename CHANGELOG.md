@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.0](https://github.com/diegomarino/kravis/compare/v0.6.0...v0.7.0) (2026-12-01)
+
+
+### Features
+
+* **cli:** --count on every list returns only the total ([#131](https://github.com/diegomarino/kravis/issues/131)) ([2714467](https://github.com/diegomarino/kravis/commit/27144677cb31ec751ac282b9341229ba1004f55e))
+* **deal:** set a deal's ID with deal create --slug ([#129](https://github.com/diegomarino/kravis/issues/129)) ([be6e97b](https://github.com/diegomarino/kravis/commit/be6e97b02109ae9170202494747c48d2833e593e))
+* **interaction:** the compact view shows an excerpt of the summary ([#132](https://github.com/diegomarino/kravis/issues/132)) ([08fd6d4](https://github.com/diegomarino/kravis/commit/08fd6d41be6e45fbf0c10fe74de320c0a4c4fdbb))
+* **search:** an empty multi-word search counts each word's matches ([#133](https://github.com/diegomarino/kravis/issues/133)) ([d2ecfb4](https://github.com/diegomarino/kravis/commit/d2ecfb4e73c818602585ce77b2225b79d35bef5c))
+
 ## [0.6.0](https://github.com/diegomarino/kravis/compare/v0.5.0...v0.6.0) (2026-12-01)
 
 
