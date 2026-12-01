@@ -1256,3 +1256,40 @@ func TestReferencedInteractionHintNamesTheSteps(t *testing.T) {
 		t.Errorf("hint %q", hint)
 	}
 }
+
+func TestInteractionCompactViewHasTheExcerptOfItsSummary(t *testing.T) {
+	e := world(t)
+	long := strings.Repeat("x", 100)
+	out := e.runWithStdin("The CFO asked for the data room index.\nThen we talked about dates.\n",
+		append(record("Data room", "--ref", "gmail:message:a1@example.com"), "--summary-file", "-")...)
+	id := data(t, out.JSON(t))["id"].(string)
+	e.runWithStdin(long+"\n", append(record("Long one", "--ref", "gmail:message:a2@example.com"), "--summary-file", "-")...)
+	e.ok(record("Without a summary", "--ref", "gmail:message:a3@example.com")...)
+	got := map[string]any{}
+	for _, v := range e.ok("interaction", "list")["data"].([]any) {
+		m := v.(map[string]any)
+		if _, has := m["summary"]; has {
+			t.Errorf("the compact view shows the summary: %v", m)
+		}
+		got[m["subject"].(string)] = m["excerpt"]
+	}
+	if got["Data room"] != "The CFO asked for the data room index." || got["Long one"] != strings.Repeat("x", 80) || got["Without a summary"] != nil {
+		t.Errorf("excerpts %v", got)
+	}
+	if d := data(t, e.ok("interaction", "get", id)); d["excerpt"] != "The CFO asked for the data room index." {
+		t.Errorf("get %v", d)
+	}
+	if d := data(t, e.ok("interaction", "get", id, "--fields", "summary")); d["excerpt"] == nil || !strings.Contains(fmt.Sprint(d["summary"]), "dates") {
+		t.Errorf("get --fields summary %v", d)
+	}
+	// --fields excerpt is accepted, as for a note.
+	if d := data(t, e.ok("interaction", "get", id, "--fields", "excerpt")); d["excerpt"] == nil {
+		t.Errorf("get --fields excerpt %v", d)
+	}
+	e.ok("interaction", "list", "--fields", "excerpt")
+	e.ok("search", "cfo", "--type", "interaction", "--fields", "excerpt")
+	hits := e.ok("search", "cfo")["data"].([]any)
+	if len(hits) != 1 || hits[0].(map[string]any)["excerpt"] != "The CFO asked for the data room index." {
+		t.Errorf("search %v", hits)
+	}
+}

@@ -199,7 +199,9 @@ func (ws *Workspace) Search(o SearchOptions) (*ListResult, error) {
 		"interaction": func() ([]hit, error) {
 			return run(searchKind(ws, interactions, o, folded, true, func(i *Interaction, text string) []searchField {
 				return []searchField{{name: "subject", values: []string{i.Subject}}, {name: "summary", values: []string{text}, long: true}}
-			}, hitText(o.Page.View, "summary")))
+			}, func(v View, text string) (View, error) {
+				return interactionView(v, text, wantsText(o.Page.View, "summary")), nil
+			}))
 		},
 		"task": func() ([]hit, error) {
 			return run(searchKind(ws, tasks, o, folded, true, func(t *Task, text string) []searchField {

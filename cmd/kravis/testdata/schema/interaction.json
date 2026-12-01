@@ -122,6 +122,7 @@
         "compact": [
           "id",
           "subject",
+          "excerpt",
           "live",
           "holder",
           "occurred_at",

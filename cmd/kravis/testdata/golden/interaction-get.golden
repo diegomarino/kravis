@@ -1,13 +1,13 @@
 === dunder: kravis interaction get it_2026-11-10-q4-pipeline-review
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-10-q4-pipeline-review","subject":"Q4 pipeline review","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-10T14:00:00Z","channel":"email","direction":"outbound","participants":["org_michael-scott-paper-company","pe_dwight-schrute","pe_jim-halpert"]},"filters":{"holder":"org_dunder-mifflin-scranton"}}
+{"data":{"id":"it_2026-11-10-q4-pipeline-review","subject":"Q4 pipeline review","excerpt":"Jim and Dwight walked through the Q4 pipeline.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-10T14:00:00Z","channel":"email","direction":"outbound","participants":["org_michael-scott-paper-company","pe_dwight-schrute","pe_jim-halpert"]},"filters":{"holder":"org_dunder-mifflin-scranton"}}
 --- stderr
 
 === dunder: kravis interaction get it_2026-11-10-q4-pipeline-review --full --fields summary
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-10-q4-pipeline-review","holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-10T14:00:00Z","channel":"email","direction":"outbound","subject":"Q4 pipeline review","participants":["org_michael-scott-paper-company","pe_dwight-schrute","pe_jim-halpert"],"initiated_by":"us_pam","references":[{"source":"email","kind":"message","id":"pipeline-review-1@dundermifflin.example"}],"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam","summary":"Jim and Dwight walked through the Q4 pipeline.\nDwight wants the beet account flagged."},"filters":{"holder":"org_dunder-mifflin-scranton"}}
+{"data":{"id":"it_2026-11-10-q4-pipeline-review","holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-10T14:00:00Z","channel":"email","direction":"outbound","subject":"Q4 pipeline review","excerpt":"Jim and Dwight walked through the Q4 pipeline.","participants":["org_michael-scott-paper-company","pe_dwight-schrute","pe_jim-halpert"],"initiated_by":"us_pam","references":[{"source":"email","kind":"message","id":"pipeline-review-1@dundermifflin.example"}],"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam","summary":"Jim and Dwight walked through the Q4 pipeline.\nDwight wants the beet account flagged."},"filters":{"holder":"org_dunder-mifflin-scranton"}}
 --- stderr
 
 === dunder: kravis interaction get it_2026-01-01-nothing
@@ -25,17 +25,17 @@ exit: 3
 === dunder: kravis interaction get it_2026-11-10-q4-pipeline-review --fields live
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-10-q4-pipeline-review","subject":"Q4 pipeline review","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-10T14:00:00Z","channel":"email","direction":"outbound","participants":["org_michael-scott-paper-company","pe_dwight-schrute","pe_jim-halpert"]},"filters":{"holder":"org_dunder-mifflin-scranton"}}
+{"data":{"id":"it_2026-11-10-q4-pipeline-review","subject":"Q4 pipeline review","excerpt":"Jim and Dwight walked through the Q4 pipeline.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-10T14:00:00Z","channel":"email","direction":"outbound","participants":["org_michael-scott-paper-company","pe_dwight-schrute","pe_jim-halpert"]},"filters":{"holder":"org_dunder-mifflin-scranton"}}
 --- stderr
 
 === dunder: kravis interaction get it_2026-11-10-q4-pipeline-review --full
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-10-q4-pipeline-review","holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-10T14:00:00Z","channel":"email","direction":"outbound","subject":"Q4 pipeline review","participants":["org_michael-scott-paper-company","pe_dwight-schrute","pe_jim-halpert"],"initiated_by":"us_pam","references":[{"source":"email","kind":"message","id":"pipeline-review-1@dundermifflin.example"}],"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam","summary":"Jim and Dwight walked through the Q4 pipeline.\nDwight wants the beet account flagged."},"filters":{"holder":"org_dunder-mifflin-scranton"}}
+{"data":{"id":"it_2026-11-10-q4-pipeline-review","holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-10T14:00:00Z","channel":"email","direction":"outbound","subject":"Q4 pipeline review","excerpt":"Jim and Dwight walked through the Q4 pipeline.","participants":["org_michael-scott-paper-company","pe_dwight-schrute","pe_jim-halpert"],"initiated_by":"us_pam","references":[{"source":"email","kind":"message","id":"pipeline-review-1@dundermifflin.example"}],"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam","summary":"Jim and Dwight walked through the Q4 pipeline.\nDwight wants the beet account flagged."},"filters":{"holder":"org_dunder-mifflin-scranton"}}
 --- stderr
 
 === dunder: kravis interaction get it_2026-11-10-q4-pipeline-review --all-holders
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-10-q4-pipeline-review","subject":"Q4 pipeline review","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-10T14:00:00Z","channel":"email","direction":"outbound","participants":["org_michael-scott-paper-company","pe_dwight-schrute","pe_jim-halpert"]}}
+{"data":{"id":"it_2026-11-10-q4-pipeline-review","subject":"Q4 pipeline review","excerpt":"Jim and Dwight walked through the Q4 pipeline.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-10T14:00:00Z","channel":"email","direction":"outbound","participants":["org_michael-scott-paper-company","pe_dwight-schrute","pe_jim-halpert"]}}
 --- stderr

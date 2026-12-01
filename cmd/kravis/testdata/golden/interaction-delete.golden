@@ -1,7 +1,7 @@
 === dunder: kravis interaction delete it_2026-11-12-branch-numbers
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"]},"outcome":"deleted"}
+{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","excerpt":"Jan asked for the Scranton branch numbers.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"]},"outcome":"deleted"}
 --- stderr
 
 === dunder: kravis interaction delete it_2026-11-10-q4-pipeline-review
@@ -19,17 +19,17 @@ exit: 3
 === dunder: kravis interaction delete it_2026-11-12-branch-numbers --fields live
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"]},"outcome":"deleted"}
+{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","excerpt":"Jan asked for the Scranton branch numbers.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"]},"outcome":"deleted"}
 --- stderr
 
 === dunder: kravis interaction delete it_2026-11-12-branch-numbers --full
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-12-branch-numbers","holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","subject":"Branch numbers","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"],"initiated_by":"pe_jan-levinson","references":[{"source":"email","kind":"message","id":"branch-numbers@dundermifflin.example"}],"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam","summary":"Jan asked for the Scranton branch numbers."},"outcome":"deleted"}
+{"data":{"id":"it_2026-11-12-branch-numbers","holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","subject":"Branch numbers","excerpt":"Jan asked for the Scranton branch numbers.","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"],"initiated_by":"pe_jan-levinson","references":[{"source":"email","kind":"message","id":"branch-numbers@dundermifflin.example"}],"live":true,"version":1,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam","summary":"Jan asked for the Scranton branch numbers."},"outcome":"deleted"}
 --- stderr
 
 === dunder: kravis interaction delete it_2026-11-12-branch-numbers --all-holders
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"]},"outcome":"deleted"}
+{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","excerpt":"Jan asked for the Scranton branch numbers.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"]},"outcome":"deleted"}
 --- stderr

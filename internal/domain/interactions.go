@@ -73,7 +73,7 @@ var interactions = newKind(kind[Interaction, *Interaction]{
 			}
 			return id[3:10]
 		}},
-	compact: []compactField{{"id", ""}, {"subject", ""}, {"live", "false"}, {"holder", ""},
+	compact: []compactField{{"id", ""}, {"subject", ""}, {"excerpt", ""}, {"live", "false"}, {"holder", ""},
 		{"occurred_at", ""}, {"channel", ""}, {"direction", ""}, {"participants", "[]"}},
 	sortKey:     func(i *Interaction) string { return i.OccurredAt },
 	holder:      func(i *Interaction) string { return i.Holder },
@@ -82,7 +82,7 @@ var interactions = newKind(kind[Interaction, *Interaction]{
 	live:        func(i *Interaction) bool { return i.Live },
 	refs:        interactionRefs,
 	keyKinds:    []string{KeyInteractionRef},
-	extraFields: []string{"summary"},
+	extraFields: []string{"summary", "excerpt"},
 	keys:        interactionKeys,
 	rules:       interactionRules,
 	tags:        func(i *Interaction) []string { return i.Tags },
@@ -630,20 +630,18 @@ func (ws *Workspace) DeleteInteraction(actorID, id string, opt ViewOptions) (*Re
 	if err != nil {
 		return nil, err
 	}
-	var text string
-	if wantsSummary(opt) {
-		if _, _, err := interactions.loadIn(ws, actor.Holder, id); err != nil {
-			return nil, err
-		}
-		if text, err = ws.Store.Text(interactions.Path(id)); err != nil {
-			return nil, err
-		}
+	if _, _, err := interactions.loadIn(ws, actor.Holder, id); err != nil {
+		return nil, err
+	}
+	text, err := ws.Store.Text(interactions.Path(id))
+	if err != nil {
+		return nil, err
 	}
 	res, err := interactions.removeIn(ws, actor.Holder, actor.ID, id, opt)
 	if err != nil {
 		return nil, err
 	}
-	res.Data = withText(res.Data, text)
+	res.Data = interactionView(res.Data, text, wantsSummary(opt))
 	return res, nil
 }
 
@@ -753,11 +751,9 @@ func (ws *Workspace) ListInteractions(f InteractionFilter, opt ListOptions) (*Li
 	if err != nil {
 		return nil, err
 	}
-	if wantsSummary(opt.View) {
-		for n, v := range res.Data {
-			if res.Data[n], err = ws.addSummary(v); err != nil {
-				return nil, err
-			}
+	for n, v := range res.Data {
+		if res.Data[n], err = ws.interactionShown(v, wantsSummary(opt.View)); err != nil {
+			return nil, err
 		}
 	}
 	return res, nil
@@ -788,8 +784,8 @@ type GetResult struct {
 // holder finds only that holder's interactions.
 func (ws *Workspace) GetInteraction(holder, id string, opt ViewOptions) (*GetResult, error) {
 	v, err := interactions.getIn(ws, holder, id, opt)
-	if err == nil && wantsSummary(opt) {
-		v, err = ws.addSummary(v)
+	if err == nil {
+		v, err = ws.interactionShown(v, wantsSummary(opt))
 	}
 	if err != nil {
 		return nil, err
@@ -801,17 +797,26 @@ func wantsSummary(opt ViewOptions) bool {
 	return opt.Full || slices.Contains(opt.Fields, "summary")
 }
 
-// withText adds the summary to a view, when there is one.
-func withText(v View, text string) View {
+// interactionView adds the excerpt of an interaction's summary right after
+// its subject, and the summary itself when asked; without a summary it adds
+// neither.
+func interactionView(v View, text string, withSummary bool) View {
 	if text == "" {
 		return v
 	}
-	raw, _ := json.Marshal(text)
-	return append(v, storage.Field{Name: "summary", Value: raw})
+	raw, _ := json.Marshal(excerpt(text))
+	i := slices.IndexFunc(v, func(f storage.Field) bool { return f.Name == "subject" })
+	out := slices.Insert(slices.Clone(v), i+1, storage.Field{Name: "excerpt", Value: raw})
+	if withSummary {
+		raw, _ := json.Marshal(text)
+		out = append(out, storage.Field{Name: "summary", Value: raw})
+	}
+	return out
 }
 
-// addSummary reads the summary of the interaction a view shows.
-func (ws *Workspace) addSummary(v View) (View, error) {
+// interactionShown completes the view of an interaction from its summary in
+// the sidecar: the excerpt always, the summary when asked.
+func (ws *Workspace) interactionShown(v View, withSummary bool) (View, error) {
 	for _, f := range v {
 		if f.Name == "id" {
 			var id string
@@ -819,21 +824,21 @@ func (ws *Workspace) addSummary(v View) (View, error) {
 				break
 			}
 			text, err := ws.Store.Text(interactions.Path(id))
-			return withText(v, text), err
+			return interactionView(v, text, withSummary), err
 		}
 	}
 	return v, nil
 }
 
-// finish adds the summary to a write's result when the options ask for it
-// (--fields summary, --full) or the write touched it:
+// finish adds the excerpt to a write's result, and the summary when the
+// options ask for it (--fields summary, --full) or the write touched it:
 // finish(opt, touched)(interactions.result(…)).
 func (ws *Workspace) finish(opt ViewOptions, touched bool) func(*Result, error) (*Result, error) {
 	return func(res *Result, err error) (*Result, error) {
-		if err != nil || (!touched && !wantsSummary(opt)) {
+		if err != nil {
 			return res, err
 		}
-		res.Data, err = ws.addSummary(res.Data)
+		res.Data, err = ws.interactionShown(res.Data, touched || wantsSummary(opt))
 		return res, err
 	}
 }
