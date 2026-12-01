@@ -33,7 +33,7 @@ func listFlags(f *pflag.FlagSet, opt *domain.ListOptions) {
 	f.IntVar(&opt.Limit, "limit", domain.DefaultLimit, "the most records to return; 0 returns them all")
 	f.StringVar(&opt.Cursor, "cursor", "", "continue from the next_cursor of the previous page")
 	f.BoolVar(&opt.All, "all", false, "include records that are not live")
-	f.Bool("count", false, "return no records, only total and filters: how many records the filters let through")
+	f.BoolVar(&opt.Count, "count", false, "return no records, only total and filters: how many records the filters let through")
 	viewFlags(f, &opt.View)
 	c := &opt.Changed
 	f.StringVar(&c.UpdatedSince, "updated-since", "", "only records updated at or after this instant: RFC 3339, a date, or 12h or 7d back from now")
@@ -123,9 +123,6 @@ func (a *app) readLimited(cmd *cobra.Command, allHolders bool, do func(ws *domai
 	}
 	switch d := data.(type) {
 	case *domain.ListResult:
-		if f := cmd.Flags().Lookup("count"); f != nil && f.Value.String() == "true" {
-			d.Data, d.NextCursor = []domain.View{}, nil
-		}
 		return a.emit(cmd, reply{Data: d.Data, Filters: nilIfEmpty(d.Filters), List: true, Total: d.Total, NextCursor: d.NextCursor, Warnings: d.Warnings})
 	case *domain.GetResult:
 		return a.emit(cmd, reply{Data: d.Data, Filters: nilIfEmpty(d.Filters)})
