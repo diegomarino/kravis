@@ -468,3 +468,36 @@ func TestWORKSPACE_AC_14_SearchOnlyReads(t *testing.T) {
 		}
 	}
 }
+
+func TestAnEmptySearchOfSeveralWordsSaysHowManyRecordsEachWordMatches(t *testing.T) {
+	e := searchWorld(t)
+	warning := func(out map[string]any) map[string]any {
+		t.Helper()
+		ws, _ := out["warnings"].([]any)
+		for _, w := range ws {
+			if w := w.(map[string]any); w["code"] == "NO_RECORD_HAS_ALL_WORDS" {
+				return w
+			}
+		}
+		return nil
+	}
+	// Ruiz and Silva are two people: each word matches alone, no record has both.
+	out := e.ok("search", "Ruiz", "silva")
+	w := warning(out)
+	if len(hitsOf(t, out)) != 0 || w == nil || fmt.Sprint(w["details"]) != "map[ruiz:1 silva:1]" || !strings.Contains(w["message"].(string), "one at a time") {
+		t.Errorf("ruiz silva: %v", out)
+	}
+	if w := warning(e.ok("search", "ruiz", "zebra")); w == nil || fmt.Sprint(w["details"]) != "map[ruiz:1 zebra:0]" {
+		t.Errorf("ruiz zebra: %v", w)
+	}
+	// The counts follow --type.
+	if w := warning(e.ok("search", "ruiz", "silva", "--type", "deal")); w == nil || fmt.Sprint(w["details"]) != "map[ruiz:0 silva:0]" {
+		t.Errorf("--type deal: %v", w)
+	}
+	// One word, or a search that finds something, has no such warning.
+	for _, args := range [][]string{{"zebra"}, {"elena", "ruiz"}} {
+		if out := e.ok(append([]string{"search"}, args...)...); out["warnings"] != nil {
+			t.Errorf("%v: %v", args, out["warnings"])
+		}
+	}
+}

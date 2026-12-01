@@ -172,6 +172,7 @@ func contractCases() []contractCase {
 	// --- search --------------------------------------------------------------
 	add(
 		read("search", "halpert"),
+		read("search", "halpert", "vance").warns("NO_RECORD_HAS_ALL_WORDS"),
 		read("search", "vance", "--type", "person", "--type", "organization"),
 		read("search", "dunder", "--all"),
 		read("search", "vance.example", "--type", "organization", "--fields", "domains"),

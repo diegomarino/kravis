@@ -4,6 +4,12 @@ exit: 0
 {"data":[{"type":"person","id":"pe_jim-halpert","name":"Jim Halpert","live":true,"emails":["jim.halpert@dundermifflin.example"],"updated_at":"2026-11-24T09:30:00Z","matches":[{"field":"name","excerpt":"Jim Halpert"},{"field":"emails","excerpt":"jim.halpert@dundermifflin.example"}]}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"text":"halpert"},"total":1,"next_cursor":null}
 --- stderr
 
+=== dunder: kravis search halpert vance
+exit: 0
+--- stdout
+{"data":[],"warnings":[{"code":"NO_RECORD_HAS_ALL_WORDS","message":"no record has all the words: every word must appear in the same record, so search them one at a time","details":{"halpert":1,"vance":3}}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"text":"halpert vance"},"total":0,"next_cursor":null}
+--- stderr
+
 === dunder: kravis search vance --type person --type organization
 exit: 0
 --- stdout

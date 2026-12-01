@@ -157,6 +157,7 @@ Error (stderr):
 | `GLOBAL_BUCKET` | warning | A write went to a workspace in a Global bucket, where conditional writes hold only within one region; with writers in several regions, use a Single-region or Multi-region bucket (`docs/storage.md`, Consistency) |
 | `EVENT_NOT_WRITTEN` | warning | A record was written but its event in the change log was not; the write stands, and `kravis check` reports the gap. `details.id` names the record and `details.event` the event file |
 | `NOT_LIVE_HIDDEN` | warning | A `search` without `--all` left out hits that are not live; `details.count` says how many |
+| `NO_RECORD_HAS_ALL_WORDS` | warning | A `search` of several words found nothing; `details` says how many records each word matches alone, such as `{"carter": 1, "acme": 1}` |
 
 A check finding is data on `kravis check`, with exit code 6, not an error.
 
@@ -274,7 +275,7 @@ Behavior to note:
   - `--all` includes records that are not live. By default only live records are searched and `filters.live` is `true`; with `--all` it is not listed. Notes are always live.
   - `--limit` and `--cursor` work as in lists.
   - `--fields a,b` and `--full` widen each hit's compact view as in lists: a field widens the hits of the types that define it, and a name that none of the searched types defines is `UNKNOWN_FIELD`.
-- **Response.** The list shape: `data`, `filters`, `total` and `next_cursor`. Without `--all`, hits that match but are not live are left out and a `NOT_LIVE_HIDDEN` warning says how many. `filters` holds `holder`, `live`, `type` when given and `text`. Each hit in `data` has:
+- **Response.** The list shape: `data`, `filters`, `total` and `next_cursor`. Without `--all`, hits that match but are not live are left out and a `NOT_LIVE_HIDDEN` warning says how many. A search of several words that finds nothing, not even a record that is not live, has a `NO_RECORD_HAS_ALL_WORDS` warning with how many records each word matches alone, folded as the search folds it, under the same types and `--all`. `filters` holds `holder`, `live`, `type` when given and `text`. Each hit in `data` has:
   - `type`;
   - the compact view of its type;
   - `updated_at`;
