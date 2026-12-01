@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/diegomarino/kravis/compare/v0.5.0...v0.6.0) (2026-12-01)
+
+
+### Features
+
+* **deal:** name a deal's managers, the default assignee of its tasks ([#122](https://github.com/diegomarino/kravis/issues/122)) ([a53a9a7](https://github.com/diegomarino/kravis/commit/a53a9a75553df6091ca29aa8e3c9786efe779eee))
+
 ## [0.5.0](https://github.com/diegomarino/kravis/compare/v0.4.0...v0.5.0) (2026-11-30)
 
 
