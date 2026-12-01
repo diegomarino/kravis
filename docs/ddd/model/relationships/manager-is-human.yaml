@@ -1,0 +1,12 @@
+schemaVersion: "1"
+kind: Relationship
+id: rel:manager-is-human
+model: model:kravis
+from: concept:manager
+to: concept:human
+relationshipType: is-a
+mode: role
+description: "A manager is a human user acting in that role for a deal."
+ownedBy: domain:deals
+constraints:
+  - "Identity owns who users are; Deals owns their role on deals."

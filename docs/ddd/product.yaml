@@ -50,6 +50,8 @@ relationships:
   - rel:note-about-project
   - rel:initiator-is-user
   - rel:initiator-is-participant
+  - rel:deal-managed-by-manager
+  - rel:manager-is-human
 useCases:
   [
     use-case:correct-a-mistake,

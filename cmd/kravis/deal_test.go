@@ -585,3 +585,110 @@ func TestDealCreateRefusesARepeatedParty(t *testing.T) {
 		t.Errorf("parties %s", got)
 	}
 }
+
+func TestDEALS_INV_06_TheManagersOfADealAreHumansOfItsHolder(t *testing.T) {
+	e := taskWorld(t)
+	// The order given is kept, and a repeat is dropped: the first is the main one.
+	d := outcomeOf(t, e.ok(mkDeal("--manager", evaID, "--manager", acmeHuman, "--manager", evaID)...), "created")
+	if fmt.Sprint(d["managers"]) != fmt.Sprintf("[%s %s]", evaID, acmeHuman) {
+		t.Errorf("managers %v", d["managers"])
+	}
+	// An agent, a human of another holder or a user that does not exist is refused.
+	if det := details(t, e.refused("INVALID_VALUE", 2, mkDeal("--manager", acmeAgent)...)); det["field"] != "manager" {
+		t.Errorf("agent %v", det)
+	}
+	e.refused("HOLDER_MISMATCH", 2, mkDeal("--manager", otherHuman)...)
+	e.refused("NOT_FOUND", 3, mkDeal("--manager", "us_ghost")...)
+	// update replaces them all, and "" clears them.
+	if d := data(t, e.ok("deal", "update", sierraDeal, "--managers", acmeHuman+","+evaID)); fmt.Sprint(d["managers"]) != fmt.Sprintf("[%s %s]", acmeHuman, evaID) {
+		t.Errorf("replaced %v", d["managers"])
+	}
+	e.refused("INVALID_VALUE", 2, "deal", "update", sierraDeal, "--managers", acmeAgent)
+	if rec := readRecord(t, sierraFile); rec["managers"] == nil {
+		t.Errorf("a refused update changed the managers: %v", rec)
+	}
+	// The compact view shows them.
+	if d := data(t, e.ok("deal", "get", sierraDeal)); fmt.Sprint(d["managers"]) != fmt.Sprintf("[%s %s]", acmeHuman, evaID) {
+		t.Errorf("compact view %v", d)
+	}
+	// A manager of a live deal stays live; once the deal is closed, it can go.
+	e.ok("user", "update", "us_bot2-acme", "--live=false") // Eva's agent
+	eo := e.refused("REFERENCED", 4, "user", "update", evaID, "--live=false")
+	if fmt.Sprint(details(t, eo)["referrers"]) != "["+sierraDeal+"]" {
+		t.Errorf("referrers %v", details(t, eo))
+	}
+	e.ok("deal", "stage", sierraDeal, "won")
+	e.ok("user", "update", evaID, "--live=false")
+	// The deal cannot become live again until its managers are replaced.
+	if det := details(t, e.refused("INVALID_VALUE", 2, "deal", "stage", sierraDeal, "engaged")); det["field"] != "manager" || det["value"] != evaID {
+		t.Errorf("reopen %v", det)
+	}
+	e.ok("deal", "update", sierraDeal, "--managers", acmeHuman)
+	e.ok("deal", "stage", sierraDeal, "engaged")
+	e.ok("user", "update", evaID, "--live=true")
+	if d := data(t, e.ok("deal", "update", sierraDeal, "--managers", "")); d["managers"] != nil {
+		t.Errorf("cleared %v", d["managers"])
+	}
+	if got := e.findings(); len(got) != 0 {
+		t.Errorf("findings %v", got)
+	}
+	// check reports a manager written by hand that does not exist or is an agent.
+	rec := readRecord(t, sierraFile)
+	rec["managers"] = []string{"us_ghost", acmeAgent}
+	writeRecord(t, sierraFile, rec)
+	got := e.findings()
+	if len(got["BROKEN_REFERENCE"]) != 1 || len(got["INVALID_RECORD"]) != 1 {
+		t.Errorf("findings %v", got)
+	}
+	// ... and a manager who is not live on a live deal.
+	e.ok("deal", "update", sierraDeal, "--managers", evaID)
+	user := readRecord(t, "records/users/"+evaID+".json")
+	user["live"] = false
+	writeRecord(t, "records/users/"+evaID+".json", user)
+	if got := e.findings(); len(got["INVALID_RECORD"]) != 1 {
+		t.Errorf("findings %v", got)
+	}
+}
+
+func TestDEALS_AC_03_ATaskWithoutAssigneeGoesToTheFirstManagerOfItsDeal(t *testing.T) {
+	e := taskWorld(t)
+	e.ok(mkDeal("--manager", evaID, "--manager", acmeHuman)...)
+	assignee := func(args ...string) any {
+		t.Helper()
+		return data(t, e.ok(args...))["assignee"]
+	}
+	// A task of the deal, of a project tied to it, or from an interaction of it.
+	if a := assignee("task", "create", "--title", "Send the NDA", "--deal", sierraDeal); a != evaID {
+		t.Errorf("deal: assignee %v", a)
+	}
+	e.ok("project", "create", "--name", "Due diligence", "--deal", sierraDeal)
+	if a := assignee("task", "create", "--title", "Open the data room", "--project", "pr_due-diligence"); a != evaID {
+		t.Errorf("project: assignee %v", a)
+	}
+	it := data(t, e.ok(record("Kickoff", "--deal", sierraDeal)...))["id"].(string)
+	first := e.ok("task", "create", "--title", "Thank Elena", "--interaction", it)
+	if a := data(t, first)["assignee"]; a != evaID {
+		t.Errorf("interaction: assignee %v", a)
+	}
+	// Repeating the create without an assignee finds the same task.
+	again := outcomeOf(t, e.ok("task", "create", "--title", "Thank Elena", "--interaction", it), "existing")
+	if again["id"] != idOf(t, first) {
+		t.Errorf("repeat %v", again)
+	}
+	// An assignee given wins over the managers.
+	if a := assignee("task", "create", "--title", "Call Marco", "--deal", sierraDeal, "--assignee", acmeHuman); a != acmeHuman {
+		t.Errorf("given: assignee %v", a)
+	}
+	// Changing the managers leaves the tasks already made as they are.
+	e.ok("deal", "update", sierraDeal, "--managers", acmeHuman)
+	if a := readRecord(t, taskFile(t, idOf(t, first)))["assignee"]; a != evaID {
+		t.Errorf("after the change: assignee %v", a)
+	}
+	// Without managers, or without a parent, the assignee is still required.
+	e.ok("deal", "update", sierraDeal, "--managers", "")
+	eo := e.refused("INVALID_VALUE", 2, "task", "create", "--title", "Nobody's", "--deal", sierraDeal)
+	if eo["message"] != "a task needs an assignee" {
+		t.Errorf("no managers %v", eo)
+	}
+	e.refused("INVALID_VALUE", 2, "task", "create", "--title", "Orphan")
+}

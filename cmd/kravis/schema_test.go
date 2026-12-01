@@ -295,7 +295,7 @@ var corpus = map[string][]inputCase{
 var flagOf = map[string]string{
 	"participants": "participant", "deals": "deal", "projects": "project", "refs": "ref", "emails": "email", "domains": "domain",
 	"summary": "summary-file", "description": "description-file", "roles": "role", "subjects": "subject", "text": "text-file",
-	"tags": "tag",
+	"tags": "tag", "managers": "manager",
 }
 
 // cliArgs turns an input document into the arguments of its create command

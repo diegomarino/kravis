@@ -1,0 +1,9 @@
+schemaVersion: "1"
+kind: Concept
+id: concept:manager
+model: model:kravis
+ownerDomain: domain:deals
+name: Manager
+purpose: A human user of a deal's holder who leads the relationship in that
+  deal. A deal may have several, in order; the first is the main one, and the
+  deal's new tasks go to them when no assignee is given.

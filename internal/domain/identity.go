@@ -230,6 +230,13 @@ func (ws *Workspace) UpdateUser(actor, id string, ch UserChange, opt ViewOptions
 			return nil, newError(CodeReferenced, "finish, cancel or reassign the tasks in details.referrers first",
 				"%s is the assignee or agent of live tasks, so it stays live", id).with("referrers", live)
 		}
+		if live, err = ws.liveDealsManagedBy(id); err != nil {
+			return nil, err
+		}
+		if len(live) > 0 {
+			return nil, newError(CodeReferenced, "replace the managers of the deals in details.referrers first",
+				"%s is a manager of live deals, so it stays live", id).with("referrers", live)
+		}
 	}
 	touched := touchedIf("name", ch.Name != nil, "person", ch.Person != nil, "live", ch.Live != nil)
 	rec, changed, err := users.update(ws, actor, id, func(u *User) error {

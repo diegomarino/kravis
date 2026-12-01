@@ -20,7 +20,9 @@ success:
     - DEALS-INV-03
     - DEALS-INV-04
     - DEALS-INV-05
+    - DEALS-INV-06
   establishes:
     - DEALS-AC-01
     - DEALS-AC-02
+    - DEALS-AC-03
     - WORKSPACE-AC-13

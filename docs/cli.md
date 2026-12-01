@@ -165,6 +165,8 @@ A check finding is data on `kravis check`, with exit code 6, not an error.
 - Long text is passed with `--summary-file`, `--description-file` or `--text-file`, or as `-` to read it from stdin. Text from stdin drops one trailing newline (the one a pipe adds); text from a file is kept as is.
 - Repeatable flags (`--email`, `--domain`, `--participant`, `--ref`, `--role`, `--related`, `--subject`, `--deal`, `--project` on interactions) add values, on `create` and on `update`; each has a `--remove-<flag>` counterpart on `update`, except `--role`, which changes through `deal party`. No flag replaces a whole list.
 - `deal create` takes one `--party`, the deal's first party; repeating it is `INVALID_VALUE` with `details.field: "party"` and a hint to add the others with `deal party add`. `--role` repeats for that party. The other parties come with `deal party add` (see the [reference](https://diegomarino.github.io/kravis/reference/deals/)): `kravis deal create --party pe_ben-carter --holder-role advisor`, then `kravis deal party add dl_ben-carter pe_mira-vale --role client`.
+- A deal's managers are live humans of its holder, in order, the main one first: `deal create` takes `--manager`, repeatable, and `deal update --managers <a,b>` replaces them all, while `--managers ""` clears them. A manager that is an agent or works for another holder is refused, as an assignee would be. A manager of a live deal stays live: `user update --live=false` is `REFERENCED` until the deal's managers are replaced, and a deal with a manager who is no longer live returns to an ongoing stage only after they are.
+- `task create` without `--assignee` takes the first manager of the task's deal: its own, its project's or the one its interaction gives. Without a deal or without managers, `--assignee` is still required. Changing a deal's managers leaves its existing tasks with their assignees.
 - An empty value clears an optional field: `--agent ""`, `--due ""`.
 
 ### Compact views
@@ -178,7 +180,7 @@ Every compact view has `id`, the name or title, `live`, and `holder` on work rec
 | Person | `emails` |
 | Interaction | `occurred_at`, `channel`, `direction`, `subject`, `participants` |
 | Task | `status`, `category`, `assignee`, `agent`, `due`, `project`, `deal` |
-| Deal | `name`, `stage`, `category`, `holder_role`, `lost_reason` |
+| Deal | `name`, `stage`, `category`, `holder_role`, `managers`, `lost_reason` |
 | Project | `deal` |
 | Note | `subjects`, `excerpt`, `created_at` |
 

@@ -98,7 +98,7 @@ Required fields are marked; every other field is omitted when empty.
 
 | Type | Fields in order |
 |---|---|
-| Deal | `id`, `holder`, `name`, `pipeline` (required, `default`), `stage` (required), `category` (required), `holder_role` (required), `lost_reason`, `parties`, `live`, then the metadata |
+| Deal | `id`, `holder`, `name`, `pipeline` (required, `default`), `stage` (required), `category` (required), `holder_role` (required), `managers`, `lost_reason`, `parties`, `live`, then the metadata |
 | Project | `id`, `holder`, `name` (required), `deal`, `related`, `live`, then the metadata |
 | Note | `id`, `holder`, `subjects` (at least one), `live` (always `true`), then the metadata |
 

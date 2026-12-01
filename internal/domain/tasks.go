@@ -322,10 +322,9 @@ func (ws *Workspace) CreateTask(actorID string, in TaskInput, opt ViewOptions) (
 	if title == "" {
 		return nil, invalidValue("title", "give --title", "a task needs a title")
 	}
+	// Without an assignee, the task goes to the first manager of its deal,
+	// which is known once the parent is resolved below (DEALS-AC-03).
 	assignee, agent := strings.TrimSpace(in.Assignee), strings.TrimSpace(in.Agent)
-	if assignee == "" {
-		return nil, invalidValue("assignee", "give --assignee <a live human of your holder>", "a task needs an assignee")
-	}
 	due, err := parseDate("due", in.Due)
 	if err != nil {
 		return nil, err
@@ -381,6 +380,15 @@ func (ws *Workspace) CreateTask(actorID string, in TaskInput, opt ViewOptions) (
 	}
 	if err := ws.resolveParent(rec, strings.TrimSpace(in.Interaction)); err != nil {
 		return nil, err
+	}
+	if assignee == "" {
+		if assignee, err = ws.dealManager(rec); err != nil {
+			return nil, err
+		}
+		if assignee == "" {
+			return nil, invalidValue("assignee", "give --assignee <a live human of your holder>", "a task needs an assignee")
+		}
+		rec.Assignee = assignee
 	}
 	if rec.Related, err = ws.checkRelated(holder, "related", in.Related); err != nil {
 		return nil, err
@@ -492,6 +500,27 @@ func (ws *Workspace) resolveParent(rec *Task, interaction string) error {
 	return nil
 }
 
+// dealManager is the first manager of a new task's deal, its own or its
+// project's, or "" when it has none (DEALS-AC-03).
+func (ws *Workspace) dealManager(rec *Task) (string, error) {
+	deal := rec.Deal
+	if rec.Project != "" {
+		p, _, err := projects.load(ws, rec.Project)
+		if err != nil {
+			return "", err
+		}
+		deal = p.Deal
+	}
+	if deal == "" {
+		return "", nil
+	}
+	d, _, err := deals.load(ws, deal)
+	if err != nil || len(d.Managers) == 0 {
+		return "", err
+	}
+	return d.Managers[0], nil
+}
+
 // projectAccepts refuses a closed project: it takes no live tasks
 // (WORK-INV-09).
 func projectAccepts(p *Project) error {
@@ -536,7 +565,7 @@ func (ws *Workspace) originConflict(rec *Task, cause error) error {
 }
 
 // sameTask is DEDUP_CONFLICT when the data a create sent contradicts the task
-// it found: another title or assignee, or an agent or due date it gave that
+// it found: another title, or an assignee, agent or due date it gave that
 // differs. A create never changes a record.
 func sameTask(ex, rec *Task, project, deal string, related []string) error {
 	clashes := []clash{}
@@ -550,7 +579,7 @@ func sameTask(ex, rec *Task, project, deal string, related []string) error {
 		clashing("project", project != "" && ex.Project != project, project, "%s is in the project %q, not %q", ex.ID, ex.Project, project),
 		clashing("deal", deal != "" && ex.Deal != deal, deal, "%s is in the deal %q, not %q", ex.ID, ex.Deal, deal),
 		clashing("title", ex.Title != rec.Title, rec.Title, "%s already exists with the title %q, not %q", ex.ID, ex.Title, rec.Title),
-		clashing("assignee", ex.Assignee != rec.Assignee, rec.Assignee, "%s is assigned to %s, not to %s", ex.ID, ex.Assignee, rec.Assignee),
+		clashing("assignee", rec.Assignee != "" && ex.Assignee != rec.Assignee, rec.Assignee, "%s is assigned to %s, not to %s", ex.ID, ex.Assignee, rec.Assignee),
 		clashing("agent", rec.Agent != "" && ex.Agent != rec.Agent, rec.Agent, "%s has the agent %q, not %q", ex.ID, ex.Agent, rec.Agent),
 		clashing("due", rec.Due != "" && ex.Due != rec.Due, rec.Due, "%s is due %q, not %q", ex.ID, ex.Due, rec.Due),
 		clashing("recurrence", rec.Recurrence != "" && ex.Recurrence != rec.Recurrence, rec.Recurrence, "%s has the recurrence %q, not %q", ex.ID, ex.Recurrence, rec.Recurrence))...)

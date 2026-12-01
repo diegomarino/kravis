@@ -46,7 +46,7 @@ var commandHelp = map[string]struct{ long, example string }{
 	},
 	"user update": {
 		long: "A user is deactivated with --live=false, not deleted. That is refused with REFERENCED while the user " +
-			"is the handler of a live agent, or the assignee or agent of a live task. Deactivating the last live human " +
+			"is the handler of a live agent, the assignee or agent of a live task, or a manager of a live deal. Deactivating the last live human " +
 			"of a holder is refused, so someone can still act for it. The holder, the kind and an agent's handler never change.",
 		example: `  kravis user update us_pam-agent-task-worker \
     --name "Proposal writer"`,
@@ -166,7 +166,8 @@ var commandHelp = map[string]struct{ long, example string }{
 			"the assignee handles. A task created with --interaction has a purpose, follow-up by default, and there " +
 			"is one per interaction and purpose: creating it again returns the existing task. A task has at most one " +
 			"parent, a project or a deal, fixed at creation; with --interaction and no parent it takes the " +
-			"interaction's project or deal when there is exactly one.",
+			"interaction's project or deal when there is exactly one. Without --assignee, a task with a deal, its own " +
+			"or its project's, goes to the deal's first manager; changing the managers later does not reassign it.",
 		example: `  kravis task create \
     --title "Send Laura the proposal" \
     --assignee us_pam \
@@ -207,7 +208,9 @@ var commandHelp = map[string]struct{ long, example string }{
 			"key, so repeating a create makes another deal: if a call times out, list the party's deals before you try again.\n\n" +
 			"The stage defaults to the pipeline's first, prospect. A lost stage is refused here: record a loss with " +
 			"kravis deal stage, which takes the reason. Repeating --party is refused too; add the other parties with " +
-			"kravis deal party add.",
+			"kravis deal party add.\n\n" +
+			"--manager names a human of your holder who leads the relationship; repeat it for several, the main one " +
+			"first. The deal's new tasks go to the first manager when they are created without --assignee.",
 		example: `  kravis deal create \
     --party org_bluefield-foods \
     --role client \

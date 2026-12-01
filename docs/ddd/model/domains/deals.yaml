@@ -12,7 +12,8 @@ concepts:
     concept:stage,
     concept:party,
     concept:party-role,
-    concept:lost-reason
+    concept:lost-reason,
+    concept:manager
   ]
 interfaces: []
 guarantees:
@@ -23,5 +24,7 @@ guarantees:
     DEALS-INV-04,
     DEALS-INV-05,
     DEALS-AC-01,
-    DEALS-AC-02
+    DEALS-AC-02,
+    DEALS-INV-06,
+    DEALS-AC-03
   ]

@@ -1,0 +1,11 @@
+schemaVersion: "1"
+kind: Guarantee
+id: DEALS-INV-06
+model: model:kravis
+ownerDomain: domain:deals
+classification: invariant
+statement: "A deal has any number of managers, each once and in the order given,
+  and each a human of the deal's holder. While the deal is live, every manager
+  is live: a manager of a live deal cannot be deactivated, and a deal with a
+  manager who is not live cannot become live again."
+status: active
