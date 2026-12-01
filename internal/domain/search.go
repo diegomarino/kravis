@@ -31,6 +31,9 @@ type SearchOptions struct {
 	Holder string
 	// Page holds the limit, the cursor and All (records that are not live).
 	Page ListOptions
+	// counts, when set, gets how many records each word matches alone,
+	// during the same scan.
+	counts map[string]int
 }
 
 // searchField is one searched field of a record: its text, or its several
@@ -86,7 +89,15 @@ func searchKind[T any, P interface {
 				return nil, 0, err
 			}
 		}
-		matches, ok := matchFields(fields(r.rec, text), words)
+		folded := foldFields(fields(r.rec, text))
+		if o.counts != nil && !notLive {
+			for w := range o.counts {
+				if hasWord(folded, w) {
+					o.counts[w]++
+				}
+			}
+		}
+		matches, ok := matchFields(folded, words)
 		if !ok {
 			continue
 		}
@@ -182,6 +193,12 @@ func (ws *Workspace) Search(o SearchOptions) (*ListResult, error) {
 		return nil, err
 	}
 
+	if len(folded) > 1 {
+		o.counts = map[string]int{}
+		for _, w := range folded {
+			o.counts[w] = 0
+		}
+	}
 	cache := map[string]string{}
 	hidden := 0
 	run := func(found []hit, n int, err error) ([]hit, error) { hidden += n; return found, err }
@@ -251,12 +268,14 @@ func (ws *Workspace) Search(o SearchOptions) (*ListResult, error) {
 			Message: fmt.Sprintf("hits that are not live were left out (%d): add --all to include them", hidden),
 			Details: map[string]any{"count": hidden}}}
 	}
-	if len(hits) == 0 && hidden == 0 && len(folded) > 1 {
-		w, err := ws.wordCounts(o, folded)
-		if err != nil {
-			return nil, err
+	if len(hits) == 0 && hidden == 0 && o.counts != nil {
+		counts := map[string]any{}
+		for w, n := range o.counts {
+			counts[w] = n
 		}
-		res.Warnings = append(res.Warnings, w)
+		res.Warnings = append(res.Warnings, Warning{Code: WarnNoRecordHasAllWords,
+			Message: "no record has all the words: every word must appear in the same record, so search them one at a time",
+			Details: counts})
 	}
 	start := 0
 	if from != nil {
@@ -275,25 +294,6 @@ func (ws *Workspace) Search(o SearchOptions) (*ListResult, error) {
 		res.Data = append(res.Data, h.view)
 	}
 	return res, nil
-}
-
-// wordCounts is the warning of a search of several words that found
-// nothing: every word must be in the same record, and details holds how
-// many records each word matches alone, with the same types and --all.
-func (ws *Workspace) wordCounts(o SearchOptions, words []string) (Warning, error) {
-	counts := map[string]any{}
-	for _, w := range words {
-		one := o
-		one.Text, one.Page = w, ListOptions{Limit: 1, All: o.Page.All}
-		res, err := ws.Search(one)
-		if err != nil {
-			return Warning{}, err
-		}
-		counts[w] = res.Total
-	}
-	return Warning{Code: WarnNoRecordHasAllWords,
-		Message: "no record has all the words: every word must appear in the same record, so search them one at a time",
-		Details: counts}, nil
 }
 
 // checkSearchFields refuses a --fields name that none of the searched types
@@ -324,23 +324,15 @@ func checkSearchFields(types, fields []string) error {
 
 // matchFields reports whether every word is in some field, and the fields
 // that hold at least one word with their excerpts, in field order.
-func matchFields(fields []searchField, words []string) ([]searchMatch, bool) {
-	folded := make([][]foldedText, len(fields))
-	for i, f := range fields {
-		for _, v := range f.values {
-			folded[i] = append(folded[i], foldText(v))
-		}
-	}
+func matchFields(folded foldedFields, words []string) ([]searchMatch, bool) {
 	for _, w := range words {
-		if !slices.ContainsFunc(folded, func(vs []foldedText) bool {
-			return slices.ContainsFunc(vs, func(v foldedText) bool { return strings.Contains(v.text, w) })
-		}) {
+		if !hasWord(folded, w) {
 			return nil, false
 		}
 	}
 	var matches []searchMatch
-	for i, f := range fields {
-		for j, v := range folded[i] {
+	for i, f := range folded.fields {
+		for j, v := range folded.texts[i] {
 			if at, size := v.first(words); at >= 0 {
 				excerpt := f.values[j]
 				if f.long {
@@ -352,6 +344,29 @@ func matchFields(fields []searchField, words []string) ([]searchMatch, bool) {
 		}
 	}
 	return matches, true
+}
+
+// foldedFields are a record's searched fields with each value folded once.
+type foldedFields struct {
+	fields []searchField
+	texts  [][]foldedText
+}
+
+func foldFields(fields []searchField) foldedFields {
+	out := foldedFields{fields: fields, texts: make([][]foldedText, len(fields))}
+	for i, f := range fields {
+		for _, v := range f.values {
+			out.texts[i] = append(out.texts[i], foldText(v))
+		}
+	}
+	return out
+}
+
+// hasWord says whether some value of some field holds the folded word.
+func hasWord(f foldedFields, w string) bool {
+	return slices.ContainsFunc(f.texts, func(vs []foldedText) bool {
+		return slices.ContainsFunc(vs, func(v foldedText) bool { return strings.Contains(v.text, w) })
+	})
 }
 
 // foldedText is a text folded rune by rune, with the position in the
