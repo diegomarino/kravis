@@ -37,7 +37,8 @@ func TestSearchWarnsOfHitsThatAreNotLive(t *testing.T) {
 		t.Errorf("nothing hidden, yet: %v", ws)
 	}
 	// A hit that matches only a word of the text is not counted: every word must match.
-	if ws := warningsOf(t, e.ok("search", "finch retired zzz")); len(ws) != 0 {
+	// It warns only that no record has all the words.
+	if ws := warningsOf(t, e.ok("search", "finch retired zzz")); len(ws) != 1 || ws[0]["code"] != "NO_RECORD_HAS_ALL_WORDS" {
 		t.Errorf("a partial match counted: %v", ws)
 	}
 }

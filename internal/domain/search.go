@@ -251,6 +251,13 @@ func (ws *Workspace) Search(o SearchOptions) (*ListResult, error) {
 			Message: fmt.Sprintf("hits that are not live were left out (%d): add --all to include them", hidden),
 			Details: map[string]any{"count": hidden}}}
 	}
+	if len(hits) == 0 && hidden == 0 && len(folded) > 1 {
+		w, err := ws.wordCounts(o, folded)
+		if err != nil {
+			return nil, err
+		}
+		res.Warnings = append(res.Warnings, w)
+	}
 	start := 0
 	if from != nil {
 		start = len(hits)
@@ -268,6 +275,25 @@ func (ws *Workspace) Search(o SearchOptions) (*ListResult, error) {
 		res.Data = append(res.Data, h.view)
 	}
 	return res, nil
+}
+
+// wordCounts is the warning of a search of several words that found
+// nothing: every word must be in the same record, and details holds how
+// many records each word matches alone, with the same types and --all.
+func (ws *Workspace) wordCounts(o SearchOptions, words []string) (Warning, error) {
+	counts := map[string]any{}
+	for _, w := range words {
+		one := o
+		one.Text, one.Page = w, ListOptions{Limit: 1, All: o.Page.All}
+		res, err := ws.Search(one)
+		if err != nil {
+			return Warning{}, err
+		}
+		counts[w] = res.Total
+	}
+	return Warning{Code: WarnNoRecordHasAllWords,
+		Message: "no record has all the words: every word must appear in the same record, so search them one at a time",
+		Details: counts}, nil
 }
 
 // checkSearchFields refuses a --fields name that none of the searched types

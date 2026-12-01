@@ -285,6 +285,9 @@ const (
 	WarnSimilarExists  = "SIMILAR_EXISTS"
 	WarnGenericAddress = "GENERIC_ADDRESS"
 	WarnNotLiveHidden  = "NOT_LIVE_HIDDEN"
+	// WarnNoRecordHasAllWords: a search of several words found nothing,
+	// and details says how many records each word matches alone.
+	WarnNoRecordHasAllWords = "NO_RECORD_HAS_ALL_WORDS"
 	// WarnGlobalBucket: a write went to a Global bucket, whose conditions
 	// hold only within one region (docs/storage.md, Consistency).
 	WarnGlobalBucket = "GLOBAL_BUCKET"
