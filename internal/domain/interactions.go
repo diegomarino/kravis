@@ -82,7 +82,7 @@ var interactions = newKind(kind[Interaction, *Interaction]{
 	live:        func(i *Interaction) bool { return i.Live },
 	refs:        interactionRefs,
 	keyKinds:    []string{KeyInteractionRef},
-	extraFields: []string{"summary"},
+	extraFields: []string{"summary", "excerpt"},
 	keys:        interactionKeys,
 	rules:       interactionRules,
 	tags:        func(i *Interaction) []string { return i.Tags },

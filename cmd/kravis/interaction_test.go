@@ -1282,6 +1282,12 @@ func TestInteractionCompactViewHasTheExcerptOfItsSummary(t *testing.T) {
 	if d := data(t, e.ok("interaction", "get", id, "--fields", "summary")); d["excerpt"] == nil || !strings.Contains(fmt.Sprint(d["summary"]), "dates") {
 		t.Errorf("get --fields summary %v", d)
 	}
+	// --fields excerpt is accepted, as for a note.
+	if d := data(t, e.ok("interaction", "get", id, "--fields", "excerpt")); d["excerpt"] == nil {
+		t.Errorf("get --fields excerpt %v", d)
+	}
+	e.ok("interaction", "list", "--fields", "excerpt")
+	e.ok("search", "cfo", "--type", "interaction", "--fields", "excerpt")
 	hits := e.ok("search", "cfo")["data"].([]any)
 	if len(hits) != 1 || hits[0].(map[string]any)["excerpt"] != "The CFO asked for the data room index." {
 		t.Errorf("search %v", hits)
