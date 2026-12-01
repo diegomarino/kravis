@@ -79,6 +79,7 @@ func For(name string, cfg domain.Config) (*jsonschema.Schema, error) {
 	case "task":
 		enum(s, "purpose", cat.Purposes)
 		recurrence(s)
+		assigneeUnlessParent(s)
 	case "deal":
 		var stages []string
 		for _, st := range cat.Pipelines[domain.DefaultPipeline].Stages {
@@ -216,6 +217,18 @@ func recurrence(s *jsonschema.Schema) {
 	if r, ok := s.Properties.Get("recurrence"); ok {
 		r.Pattern = `(^\s*(RRULE:)?|;)FREQ=(SECONDLY|MINUTELY|HOURLY|DAILY|WEEKLY|MONTHLY|YEARLY)(;|\s*$)`
 	}
+}
+
+// assigneeUnlessParent says when a task needs an assignee: when it has no
+// deal, project or interaction to take its deal's first manager from.
+// Whether that deal has managers is known only when the task is created.
+func assigneeUnlessParent(s *jsonschema.Schema) {
+	var parents []*jsonschema.Schema
+	for _, p := range []string{"deal", "project", "interaction"} {
+		parents = append(parents, &jsonschema.Schema{Required: []string{p}})
+	}
+	s.AllOf = append(s.AllOf, &jsonschema.Schema{If: &jsonschema.Schema{Not: &jsonschema.Schema{AnyOf: parents}},
+		Then: &jsonschema.Schema{Required: []string{"assignee"}}})
 }
 
 func items(s *jsonschema.Schema, field string, item *jsonschema.Schema) {

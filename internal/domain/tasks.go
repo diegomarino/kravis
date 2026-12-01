@@ -292,7 +292,7 @@ func (ws *Workspace) checkAssignment(holder, assignee, agent string, newAssignee
 // TaskInput is what task create takes.
 type TaskInput struct {
 	Title       string   `json:"title" jsonschema:"pattern=\\S" jsonschema_extras:"x-cli=--title"`
-	Assignee    string   `json:"assignee" jsonschema:"pattern=^us_[a-z0-9]+(-[a-z0-9]+)*$,description=a live human of your holder" jsonschema_extras:"x-cli=--assignee"`
+	Assignee    string   `json:"assignee,omitempty" jsonschema:"pattern=^us_[a-z0-9]+(-[a-z0-9]+)*$,description=a live human of your holder: required without deal or project or interaction; otherwise the deal's first manager when omitted" jsonschema_extras:"x-cli=--assignee"`
 	Agent       string   `json:"agent,omitempty" jsonschema:"pattern=^us_[a-z0-9]+(-[a-z0-9]+)*$,description=an agent that the assignee handles" jsonschema_extras:"x-cli=--agent"`
 	Due         string   `json:"due,omitempty" jsonschema:"format=date,description=a date in the workspace timezone" jsonschema_extras:"x-cli=--due"`
 	Purpose     string   `json:"purpose,omitempty" jsonschema:"description=a purpose of the catalog: follow-up when an interaction is given and none otherwise" jsonschema_extras:"x-cli=--purpose"`
