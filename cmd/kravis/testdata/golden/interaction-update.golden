@@ -1,56 +1,56 @@
 === dunder: kravis interaction update it_2026-11-12-branch-numbers --subject Branch numbers, again --channel call --direction outbound --initiated-by us_pam
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers, again","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"call","direction":"outbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"],"initiated_by":"us_pam"},"outcome":"updated"}
+{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers, again","excerpt":"Jan asked for the Scranton branch numbers.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"call","direction":"outbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"],"initiated_by":"us_pam"},"outcome":"updated"}
 --- stderr
 
 === dunder: kravis interaction update it_2026-11-17-pitch-to-corporate --participant pe_bob-vance --remove-participant pe_michael-scott
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-17-pitch-to-corporate","subject":"Pitch to Corporate","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-17T15:00:00Z","channel":"meeting","direction":"outbound","participants":["org_vance-refrigeration","pe_bob-vance"]},"outcome":"updated"}
+{"data":{"id":"it_2026-11-17-pitch-to-corporate","subject":"Pitch to Corporate","excerpt":"Michael pitched the buyout in the conference room.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-17T15:00:00Z","channel":"meeting","direction":"outbound","participants":["org_vance-refrigeration","pe_bob-vance"]},"outcome":"updated"}
 --- stderr
 
 === dunder: kravis interaction update it_2026-11-12-branch-numbers --ref email:message:branch-numbers-2@dundermifflin.example --summary-file -
 stdin: "Jan asked again.\n"
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"],"references":[{"source":"email","kind":"message","id":"branch-numbers-2@dundermifflin.example"},{"source":"email","kind":"message","id":"branch-numbers@dundermifflin.example"}],"summary":"Jan asked again."},"outcome":"updated"}
+{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","excerpt":"Jan asked again.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"],"references":[{"source":"email","kind":"message","id":"branch-numbers-2@dundermifflin.example"},{"source":"email","kind":"message","id":"branch-numbers@dundermifflin.example"}],"summary":"Jan asked again."},"outcome":"updated"}
 --- stderr
 
 === dunder: kravis interaction update it_2026-11-12-branch-numbers --remove-ref email:message:branch-numbers@dundermifflin.example
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"]},"outcome":"updated"}
+{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","excerpt":"Jan asked for the Scranton branch numbers.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"]},"outcome":"updated"}
 --- stderr
 
 === dunder: kravis interaction update it_2026-11-12-branch-numbers --deal dl_michael-scott-paper-company --project pr_desk-move
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"],"deals":["dl_michael-scott-paper-company"],"projects":["pr_desk-move"]},"outcome":"updated"}
+{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","excerpt":"Jan asked for the Scranton branch numbers.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"],"deals":["dl_michael-scott-paper-company"],"projects":["pr_desk-move"]},"outcome":"updated"}
 --- stderr
 
 === dunder: kravis interaction update it_2026-11-17-pitch-to-corporate --remove-deal dl_michael-scott-paper-company
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-17-pitch-to-corporate","subject":"Pitch to Corporate","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-17T15:00:00Z","channel":"meeting","direction":"outbound","participants":["pe_michael-scott"]},"outcome":"updated"}
+{"data":{"id":"it_2026-11-17-pitch-to-corporate","subject":"Pitch to Corporate","excerpt":"Michael pitched the buyout in the conference room.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-17T15:00:00Z","channel":"meeting","direction":"outbound","participants":["pe_michael-scott"]},"outcome":"updated"}
 --- stderr
 
 === dunder: kravis interaction update it_2026-11-12-branch-numbers --remove-project pr_desk-move
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"]},"outcome":"updated"}
+{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","excerpt":"Jan asked for the Scranton branch numbers.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"]},"outcome":"updated"}
 --- stderr
 
 === dunder: kravis interaction update it_2026-11-12-branch-numbers --live=false
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","live":false,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"]},"outcome":"updated"}
+{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","excerpt":"Jan asked for the Scranton branch numbers.","live":false,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"]},"outcome":"updated"}
 --- stderr
 
 === dunder: kravis interaction update it_2026-11-12-branch-numbers --subject Branch numbers
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"]},"outcome":"unchanged"}
+{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers","excerpt":"Jan asked for the Scranton branch numbers.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"email","direction":"inbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"]},"outcome":"unchanged"}
 --- stderr
 
 === dunder: kravis interaction update it_2026-11-12-branch-numbers --direction sideways
@@ -62,29 +62,29 @@ exit: 2
 === dunder: kravis interaction update it_2026-11-17-pitch-to-corporate --add-tag recurring --remove-tag one-off
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-17-pitch-to-corporate","subject":"Pitch to Corporate","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-17T15:00:00Z","channel":"meeting","direction":"outbound","participants":["pe_michael-scott"],"tags":["recurring"]},"outcome":"updated"}
+{"data":{"id":"it_2026-11-17-pitch-to-corporate","subject":"Pitch to Corporate","excerpt":"Michael pitched the buyout in the conference room.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-17T15:00:00Z","channel":"meeting","direction":"outbound","participants":["pe_michael-scott"],"tags":["recurring"]},"outcome":"updated"}
 --- stderr
 
 === dunder: kravis interaction update it_2026-11-17-pitch-to-corporate --tags recurring
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-17-pitch-to-corporate","subject":"Pitch to Corporate","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-17T15:00:00Z","channel":"meeting","direction":"outbound","participants":["pe_michael-scott"],"tags":["recurring"]},"outcome":"updated"}
+{"data":{"id":"it_2026-11-17-pitch-to-corporate","subject":"Pitch to Corporate","excerpt":"Michael pitched the buyout in the conference room.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-17T15:00:00Z","channel":"meeting","direction":"outbound","participants":["pe_michael-scott"],"tags":["recurring"]},"outcome":"updated"}
 --- stderr
 
 === dunder: kravis interaction update it_2026-11-12-branch-numbers --subject Branch numbers, again --channel call --direction outbound --initiated-by us_pam --fields live
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers, again","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"call","direction":"outbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"],"initiated_by":"us_pam"},"outcome":"updated"}
+{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers, again","excerpt":"Jan asked for the Scranton branch numbers.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"call","direction":"outbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"],"initiated_by":"us_pam"},"outcome":"updated"}
 --- stderr
 
 === dunder: kravis interaction update it_2026-11-12-branch-numbers --subject Branch numbers, again --channel call --direction outbound --initiated-by us_pam --full
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-12-branch-numbers","holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"call","direction":"outbound","subject":"Branch numbers, again","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"],"initiated_by":"us_pam","references":[{"source":"email","kind":"message","id":"branch-numbers@dundermifflin.example"}],"live":true,"version":2,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam","summary":"Jan asked for the Scranton branch numbers."},"outcome":"updated"}
+{"data":{"id":"it_2026-11-12-branch-numbers","holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"call","direction":"outbound","subject":"Branch numbers, again","excerpt":"Jan asked for the Scranton branch numbers.","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"],"initiated_by":"us_pam","references":[{"source":"email","kind":"message","id":"branch-numbers@dundermifflin.example"}],"live":true,"version":2,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam","summary":"Jan asked for the Scranton branch numbers."},"outcome":"updated"}
 --- stderr
 
 === dunder: kravis interaction update it_2026-11-12-branch-numbers --subject Branch numbers, again --channel call --direction outbound --initiated-by us_pam --all-holders
 exit: 0
 --- stdout
-{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers, again","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"call","direction":"outbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"],"initiated_by":"us_pam"},"outcome":"updated"}
+{"data":{"id":"it_2026-11-12-branch-numbers","subject":"Branch numbers, again","excerpt":"Jan asked for the Scranton branch numbers.","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-12T09:15:00Z","channel":"call","direction":"outbound","participants":["org_dunder-mifflin-corporate","pe_jan-levinson"],"initiated_by":"us_pam"},"outcome":"updated"}
 --- stderr

@@ -178,13 +178,13 @@ Every compact view has `id`, the name or title, `live`, and `holder` on work rec
 | User | `kind`, `holder`, `person` (when linked) |
 | Organization | `domains`, `own` |
 | Person | `emails` |
-| Interaction | `occurred_at`, `channel`, `direction`, `subject`, `participants` |
+| Interaction | `occurred_at`, `channel`, `direction`, `subject`, `excerpt` (when it has a summary), `participants` |
 | Task | `status`, `category`, `assignee`, `agent`, `due`, `project`, `deal` |
 | Deal | `name`, `stage`, `category`, `holder_role`, `managers`, `lost_reason` |
 | Project | `deal` |
 | Note | `subjects`, `excerpt`, `created_at` |
 
-A note has no title, so its view has no name: `excerpt` is the first line of its text, cut at 80 characters. A deal's name is optional and omitted when empty. `--full` adds what the compact view leaves out (`--fields` picks some of it), and plain `get` stays compact: a deal's `pipeline`, `parties` and description; a project's `related` and description; a task's `related` and description; an interaction's `deals` and `projects`; a note's full `text`.
+A note has no title, so its view has no name: `excerpt` is the first line of its text, cut at 80 characters. An interaction's `excerpt` is the first line of its summary, cut the same way, so a list shows what happened without `--fields summary`. A deal's name is optional and omitted when empty. `--full` adds what the compact view leaves out (`--fields` picks some of it), and plain `get` stays compact: a deal's `pipeline`, `parties` and description; a project's `related` and description; a task's `related` and description; an interaction's `deals` and `projects`; a note's full `text`.
 
 ## Discovery
 
