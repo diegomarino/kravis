@@ -22,6 +22,12 @@ exit: 0
 {"data":[],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"stale":7},"total":0,"next_cursor":null}
 --- stderr
 
+=== dunder: kravis deal list --all --count
+exit: 0
+--- stdout
+{"data":[],"filters":{"holder":"org_dunder-mifflin-scranton"},"total":2,"next_cursor":null}
+--- stderr
+
 === dunder: kravis deal list --tag recurring --any-tag one-off
 exit: 0
 --- stdout

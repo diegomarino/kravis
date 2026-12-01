@@ -33,6 +33,7 @@ func listFlags(f *pflag.FlagSet, opt *domain.ListOptions) {
 	f.IntVar(&opt.Limit, "limit", domain.DefaultLimit, "the most records to return; 0 returns them all")
 	f.StringVar(&opt.Cursor, "cursor", "", "continue from the next_cursor of the previous page")
 	f.BoolVar(&opt.All, "all", false, "include records that are not live")
+	f.BoolVar(&opt.Count, "count", false, "return no records, only total and filters: how many records the filters let through")
 	viewFlags(f, &opt.View)
 	c := &opt.Changed
 	f.StringVar(&c.UpdatedSince, "updated-since", "", "only records updated at or after this instant: RFC 3339, a date, or 12h or 7d back from now")

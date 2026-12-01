@@ -10,6 +10,12 @@ exit: 0
 {"data":[{"id":"us_pam","name":"Pam Beesly","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_pam-beesly"},{"id":"us_dwight","live":true,"kind":"human","holder":"org_schrute-farms"},{"id":"us_kevin","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton"},{"id":"us_michael","live":true,"kind":"human","holder":"org_dunder-mifflin-scranton","person":"pe_michael-scott"},{"id":"us_pam-agent","live":true,"kind":"agent","holder":"org_dunder-mifflin-scranton"}],"total":5,"next_cursor":null}
 --- stderr
 
+=== dunder: kravis user list --count
+exit: 0
+--- stdout
+{"data":[],"filters":{"live":true},"total":5,"next_cursor":null}
+--- stderr
+
 === dunder: kravis user list --limit 1
 exit: 0
 --- stdout

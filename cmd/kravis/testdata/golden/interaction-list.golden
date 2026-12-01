@@ -10,6 +10,12 @@ exit: 0
 {"data":[{"id":"it_2026-11-10-q4-pipeline-review","subject":"Q4 pipeline review","live":true,"holder":"org_dunder-mifflin-scranton","occurred_at":"2026-11-10T14:00:00Z","channel":"email","direction":"outbound","participants":["org_michael-scott-paper-company","pe_dwight-schrute","pe_jim-halpert"]}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"participant":"pe_jim-halpert"},"total":1,"next_cursor":null}
 --- stderr
 
+=== dunder: kravis interaction list --participant pe_jim-halpert --count
+exit: 0
+--- stdout
+{"data":[],"filters":{"holder":"org_dunder-mifflin-scranton","live":true,"participant":"pe_jim-halpert"},"total":1,"next_cursor":null}
+--- stderr
+
 === dunder: kravis interaction list --direction inbound
 exit: 0
 --- stdout

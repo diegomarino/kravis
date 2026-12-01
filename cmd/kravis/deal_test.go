@@ -750,3 +750,19 @@ func TestDealCreateWithASlugFixesItsID(t *testing.T) {
 		t.Errorf("findings %v", got)
 	}
 }
+
+func TestListCountReturnsOnlyTheTotal(t *testing.T) {
+	e := world(t)
+	e.ok(mkDeal()...)
+	e.ok(mkDeal()...)
+	e.ok(mkDeal("--stage", "won")...)
+	for args, want := range map[string]float64{"": 2, "--all": 3, "--stage won": 1, "--limit 1": 2} {
+		out := e.ok(slices.Concat([]string{"deal", "list", "--count"}, strings.Fields(args))...)
+		if out["total"] != want || fmt.Sprint(out["data"]) != "[]" || out["next_cursor"] != nil || out["filters"] == nil {
+			t.Errorf("--count %s: %v", args, out)
+		}
+	}
+	if out := e.ok("person", "list", "--count"); out["total"].(float64) == 0 || fmt.Sprint(out["data"]) != "[]" {
+		t.Errorf("person --count %v", out)
+	}
+}

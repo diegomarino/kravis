@@ -577,6 +577,8 @@ type ListOptions struct {
 	Changed ChangeFilter
 	// Tags narrows a list of work records by their tags.
 	Tags TagFilter
+	// Count returns no records, only the total: no view is built.
+	Count bool
 }
 
 // DefaultLimit is how many records a list returns when no limit is given.
@@ -717,6 +719,9 @@ func (k *kind[T, P]) listBy(ws *Workspace, holder string, opt ListOptions, keep 
 	}
 	slices.SortFunc(rows, order)
 	res := &ListResult{Data: []View{}, Total: len(rows), Filters: shown}
+	if opt.Count {
+		return res, nil
+	}
 	start := 0
 	if from != nil {
 		start = len(rows)

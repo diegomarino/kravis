@@ -28,6 +28,12 @@ exit: 0
 {"data":[{"id":"pe_angela-martin","name":"Angela Martin","live":true,"emails":["angela.martin@dundermifflin.example"]},{"id":"pe_bob-vance","name":"Bob Vance","live":true,"emails":["bob.vance@dundermifflin.example"]},{"id":"pe_dwight-schrute","name":"Dwight Schrute","live":true,"emails":["dwight.schrute@dundermifflin.example"]},{"id":"pe_jan-levinson","name":"Jan Levinson","live":true,"emails":["jan.levinson@dundermifflin.example"]},{"id":"pe_jim-halpert","name":"Jim Halpert","live":true,"emails":["jim.halpert@dundermifflin.example"]},{"id":"pe_michael-scott","name":"Michael Scott","live":true,"emails":["michael.scott@dundermifflin.example"]},{"id":"pe_pam-beesly","name":"Pam Beesly","live":true,"emails":["pam.beesly@dundermifflin.example"]},{"id":"pe_toby-flenderson","name":"Toby Flenderson","live":true,"emails":["toby.flenderson@dundermifflin.example"]}],"total":8,"next_cursor":null}
 --- stderr
 
+=== dunder: kravis person list --count
+exit: 0
+--- stdout
+{"data":[],"filters":{"live":true},"total":8,"next_cursor":null}
+--- stderr
+
 === dunder: kravis person list --limit 1
 exit: 0
 --- stdout
