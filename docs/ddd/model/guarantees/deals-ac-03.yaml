@@ -1,0 +1,11 @@
+schemaVersion: "1"
+kind: Guarantee
+id: DEALS-AC-03
+model: model:kravis
+ownerDomain: domain:deals
+classification: acceptance-criterion
+statement: A task created without an assignee, whose deal (its own, its
+  project's or its interaction's) has managers, is assigned to the first of
+  them. Without managers or without a deal, the assignee is still required.
+  Changing a deal's managers leaves its existing tasks as they are.
+status: active

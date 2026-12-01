@@ -13,6 +13,34 @@
             "due"
           ]
         }
+      },
+      {
+        "if": {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "deal"
+                ]
+              },
+              {
+                "required": [
+                  "project"
+                ]
+              },
+              {
+                "required": [
+                  "interaction"
+                ]
+              }
+            ]
+          }
+        },
+        "then": {
+          "required": [
+            "assignee"
+          ]
+        }
       }
     ],
     "properties": {
@@ -24,7 +52,7 @@
       "assignee": {
         "type": "string",
         "pattern": "^us_[a-z0-9]+(-[a-z0-9]+)*$",
-        "description": "a live human of your holder",
+        "description": "a live human of your holder: required without deal or project or interaction; otherwise the deal's first manager when omitted",
         "x-cli": "--assignee"
       },
       "agent": {
@@ -100,8 +128,7 @@
     "additionalProperties": false,
     "type": "object",
     "required": [
-      "title",
-      "assignee"
+      "title"
     ],
     "title": "task",
     "description": "The fields of kravis task create.",

@@ -106,6 +106,10 @@ _Avoid_: Funnel, workflow, process
 A named step of a pipeline. A deal is in exactly one stage at a time. Every stage belongs to a category.
 _Avoid_: Phase, step, status
 
+**Manager**:
+A human user of a deal's holder who leads the relationship in that deal. A deal may have several, in order: the first is the main one, and the deal's new tasks go to them when no assignee is given.
+_Avoid_: Owner, key account manager, account manager, lead, responsible
+
 **Lost reason**:
 Why a deal was lost, chosen from the workspace's catalog, such as price or timing.
 _Avoid_: Loss cause, close reason

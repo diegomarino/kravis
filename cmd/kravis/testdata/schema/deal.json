@@ -38,6 +38,14 @@
         "description": "the holder's own party role: no default",
         "x-cli": "--holder-role"
       },
+      "managers": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "description": "live humans of your holder who lead the relationship: the first is the default assignee of the deal's tasks",
+        "x-cli": "--manager (repeatable)"
+      },
       "name": {
         "type": "string",
         "x-cli": "--name"
@@ -103,6 +111,7 @@
           "stage",
           "category",
           "holder_role",
+          "managers",
           "lost_reason"
         ],
         "default_limit": 50,

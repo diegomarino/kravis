@@ -31,6 +31,9 @@ type Deal struct {
 	// Category and Live follow the stage in the pipeline.
 	Category   string `json:"category" jsonschema:"description=the stage's category: ongoing or won or lost"`
 	HolderRole string `json:"holder_role" jsonschema:"description=the party role your holder plays in the deal"`
+	// Managers are live humans of the holder, in the order given: the first
+	// is the main one, and new tasks of the deal go to them by default.
+	Managers []string `json:"managers,omitempty" jsonschema:"description=the humans of your holder who lead the relationship: the first is the default assignee of the deal's tasks"`
 	// LostReason is set only in the lost category.
 	LostReason string   `json:"lost_reason,omitempty" jsonschema:"description=why the deal was lost: only in the lost category"`
 	Parties    []Party  `json:"parties,omitempty" jsonschema:"description=the people and organizations that take part: each once with its party roles"`
@@ -48,7 +51,7 @@ var deals = newKind(kind[Deal, *Deal]{
 	Type: Type{Name: "deal", Dir: "deals", Prefix: "dl_",
 		Order: "name compared as its slug, else the ID; then the ID"},
 	compact: []compactField{{"id", ""}, {"name", ""}, {"live", "false"}, {"holder", ""},
-		{"stage", ""}, {"category", ""}, {"holder_role", ""}, {"lost_reason", ""}},
+		{"stage", ""}, {"category", ""}, {"holder_role", ""}, {"managers", ""}, {"lost_reason", ""}},
 	sortKey:     func(d *Deal) string { return firstOf(d.Name, d.ID) },
 	holder:      func(d *Deal) string { return d.Holder },
 	live:        func(d *Deal) bool { return d.Live },
@@ -59,7 +62,7 @@ var deals = newKind(kind[Deal, *Deal]{
 })
 
 // dealRules reports what is wrong inside a deal record, whatever else
-// exists (DEALS-INV-01, -03..05, WORKSPACE-INV-06).
+// exists (DEALS-INV-01, -03..06, WORKSPACE-INV-06).
 func dealRules(d *Deal) []string {
 	var out []string
 	if !hasID("org_", d.Holder) {
@@ -87,6 +90,14 @@ func dealRules(d *Deal) []string {
 		out = append(out, "the lost reason "+quote(d.LostReason)+" is set, but the deal is not in the lost category")
 	case d.LostReason != "" && !slugID.MatchString(d.LostReason):
 		out = append(out, "the lost reason "+quote(d.LostReason)+" is not a catalog value (a slug)")
+	}
+	for i, m := range d.Managers {
+		switch {
+		case !hasID("us_", m):
+			out = append(out, "the manager "+quote(m)+" is not a user ID (us_<key>)")
+		case slices.Contains(d.Managers[:i], m):
+			out = append(out, "the manager "+m+" is repeated")
+		}
 	}
 	for n, p := range d.Parties {
 		switch {
@@ -164,6 +175,54 @@ func (ws *Workspace) checkRoles(holder string, roles []string) ([]string, error)
 	return sortedIDs(out), nil
 }
 
+// checkManagers returns the managers given, in their order and without
+// repeats, each a live human of the holder (DEALS-INV-06).
+func (ws *Workspace) checkManagers(holder string, refs []string) ([]string, error) {
+	var out []string
+	for _, ref := range refs {
+		id := strings.TrimSpace(ref)
+		if id == "" || slices.Contains(out, id) {
+			continue
+		}
+		u, err := loadLinked(ws, "manager", users, id)
+		if err != nil {
+			return nil, err
+		}
+		switch {
+		case u.Kind != KindHuman:
+			return nil, invalidValue("manager", "a manager is a human; give the agent's handler", "%s is an agent, and a deal is managed by humans", id).with("value", id)
+		case u.Holder != holder:
+			return nil, newError(CodeHolderMismatch, "choose a human of the deal's holder", "%s works for %s, not for %s", id, u.Holder, holder).
+				with("field", "manager")
+		case !u.Live:
+			return nil, invalidValue("manager", "choose a live human", "%s is not live", id).with("value", id)
+		}
+		out = append(out, id)
+	}
+	return out, nil
+}
+
+// liveManagers refuses to make a deal live again while one of its managers
+// is not live (DEALS-INV-06).
+func (ws *Workspace) liveManagers(d *Deal) error {
+	for _, m := range d.Managers {
+		u, err := loadLinked(ws, "manager", users, m)
+		if err != nil {
+			return err
+		}
+		if !u.Live {
+			return invalidValue("manager", "replace the managers first: kravis deal update "+d.ID+" --managers <live humans>",
+				"%s is not live, and a live deal is managed by live humans", m).with("value", m)
+		}
+	}
+	return nil
+}
+
+// liveDealsManagedBy finds the live deals that user manages.
+func (ws *Workspace) liveDealsManagedBy(user string) ([]string, error) {
+	return scanDeals(ws.strictly(), func(d *Deal) bool { return d.Live && slices.Contains(d.Managers, user) })
+}
+
 // partyOf resolves a party given as a person ID or email, or an
 // organization ID, to an existing record that is not the holder
 // (DEALS-INV-05).
@@ -198,6 +257,7 @@ type DealInput struct {
 	Party       string   `json:"party" jsonschema:"description=the first party: a person (ID or email) or an organization" jsonschema_extras:"x-cli=--party"`
 	Roles       []string `json:"roles,omitempty" jsonschema:"description=party roles of the first party" jsonschema_extras:"x-cli=--role (repeatable)"`
 	HolderRole  string   `json:"holder_role" jsonschema:"description=the holder's own party role: no default" jsonschema_extras:"x-cli=--holder-role"`
+	Managers    []string `json:"managers,omitempty" jsonschema:"description=live humans of your holder who lead the relationship: the first is the default assignee of the deal's tasks" jsonschema_extras:"x-cli=--manager (repeatable)"`
 	Name        string   `json:"name,omitempty" jsonschema_extras:"x-cli=--name"`
 	Stage       string   `json:"stage,omitempty" jsonschema:"description=a stage of the pipeline that is not lost: the first one when omitted" jsonschema_extras:"x-cli=--stage"` // "" is the first stage of the pipeline
 	Tags        []string `json:"tags,omitempty" jsonschema:"description=free tags: lowercase words joined by hyphens" jsonschema_extras:"x-cli=--tag (repeatable)"`
@@ -233,8 +293,12 @@ func (ws *Workspace) CreateDeal(actorID string, in DealInput, opt ViewOptions) (
 	if err := checkCatalog("holder_role", "party role", holderRole, cat.PartyRoles, ""); err != nil {
 		return nil, err
 	}
+	managers, err := ws.checkManagers(holder, in.Managers)
+	if err != nil {
+		return nil, err
+	}
 	rec := &Deal{Holder: holder, Name: strings.TrimSpace(in.Name), Pipeline: DefaultPipeline, HolderRole: holderRole,
-		Parties: []Party{{Party: party, Roles: roles}}}
+		Managers: managers, Parties: []Party{{Party: party, Roles: roles}}}
 	rec.Stage = strings.TrimSpace(in.Stage)
 	if rec.Stage == "" {
 		if stages := ws.stages(holder, DefaultPipeline); len(stages) > 0 {
@@ -258,7 +322,7 @@ func (ws *Workspace) CreateDeal(actorID string, in DealInput, opt ViewOptions) (
 	if _, _, err := deals.create(ws, actorID, rec, strings.TrimPrefix(strings.TrimPrefix(party, "pe_"), "org_")); err != nil {
 		return nil, err
 	}
-	touched := touchedIf("parties", true, "tags", len(rec.Tags) > 0, "description", in.Description != "")
+	touched := touchedIf("parties", true, "managers", len(rec.Managers) > 0, "tags", len(rec.Tags) > 0, "description", in.Description != "")
 	return ws.finishTask(opt, in.Description != "")(deals.result(OutcomeCreated, rec, touched, opt))
 }
 
@@ -267,7 +331,8 @@ func (ws *Workspace) CreateDeal(actorID string, in DealInput, opt ViewOptions) (
 type DealChange struct {
 	Name        *string // "" clears it
 	HolderRole  *string
-	Description *string // "" clears it
+	Managers    *[]string // replaces them all; empty clears them
+	Description *string   // "" clears it
 	Tags        TagChange
 }
 
@@ -304,8 +369,8 @@ func (ws *Workspace) freshDeal(d *Deal, replacesHolderRole bool) error {
 	return nil
 }
 
-// UpdateDeal changes the name, the holder's party role or the description
-// of a deal of the actor's holder; another holder's is NOT_FOUND. It never
+// UpdateDeal changes the name, the holder's party role, the managers or
+// the description of a deal of the actor's holder; another holder's is NOT_FOUND. It never
 // changes the stage (DEALS-INV-02), and a value that left its catalog must
 // be replaced first.
 func (ws *Workspace) UpdateDeal(actorID, id string, ch DealChange, opt ViewOptions) (*Result, error) {
@@ -326,11 +391,18 @@ func (ws *Workspace) UpdateDeal(actorID, id string, ch DealChange, opt ViewOptio
 			return nil, err
 		}
 	}
+	var managers []string
+	if ch.Managers != nil {
+		if managers, err = ws.checkManagers(actor.Holder, *ch.Managers); err != nil {
+			return nil, err
+		}
+	}
 	tags, err := ws.checkTagChange(actor.Holder, ch.Tags)
 	if err != nil {
 		return nil, err
 	}
-	touched := touchedIf("name", ch.Name != nil, "holder_role", ch.HolderRole != nil, "description", ch.Description != nil, "tags", tags.given())
+	touched := touchedIf("name", ch.Name != nil, "holder_role", ch.HolderRole != nil, "managers", ch.Managers != nil,
+		"description", ch.Description != nil, "tags", tags.given())
 	rec, changed, err := deals.updateIn(ws, actor.Holder, actorID, id, func(d *Deal) error {
 		if err := ws.freshDeal(d, ch.HolderRole != nil); err != nil {
 			return err
@@ -341,6 +413,9 @@ func (ws *Workspace) UpdateDeal(actorID, id string, ch DealChange, opt ViewOptio
 		}
 		if ch.HolderRole != nil {
 			d.HolderRole = holderRole
+		}
+		if ch.Managers != nil {
+			d.Managers = managers
 		}
 		if ch.Description != nil {
 			cur, err := ws.Store.Text(deals.Path(id))
@@ -392,6 +467,11 @@ func (ws *Workspace) SetDealStage(actorID, id, stage, reason string, opt ViewOpt
 	case reason != "":
 		return nil, invalidValue("reason", "drop --reason: only a stage of the lost category takes one",
 			"the stage %q is %s, and only a lost stage has a lost reason", stage, cat).with("value", reason)
+	}
+	if !d.Live && cat == stageOngoing {
+		if err := ws.liveManagers(d); err != nil {
+			return nil, err
+		}
 	}
 	rec, changed, err := deals.updateIn(ws, actor.Holder, actorID, id, func(d *Deal) error {
 		d.Stage, d.Category, d.Live, d.LostReason = stage, cat, cat == stageOngoing, reason
@@ -571,9 +651,9 @@ func (ws *Workspace) GetDeal(holder, id string, opt ViewOptions) (*GetResult, er
 	return &GetResult{Data: v, Filters: holderFilter(holder)}, nil
 }
 
-// dealRefs are what a deal refers to: its holder and parties.
+// dealRefs are what a deal refers to: its holder, managers and parties.
 func dealRefs(d *Deal) []string {
-	out := []string{d.Holder}
+	out := append([]string{d.Holder}, d.Managers...)
 	for _, p := range d.Parties {
 		out = append(out, p.Party)
 	}
@@ -600,8 +680,9 @@ func scanDeals(ws *Workspace, match func(*Deal) bool) ([]string, error) {
 	return out, nil
 }
 
-// auditDealLinks reports what deals refer to: a holder or a party that does
-// not exist (BROKEN_REFERENCE), a holder that is not an own organization,
+// auditDealLinks reports what deals refer to: a holder, a manager or a party
+// that does not exist (BROKEN_REFERENCE), a holder that is not an own
+// organization, a manager that is not a human of the holder,
 // and a stage, party role or lost reason that the catalog no longer has, or
 // a category or live flag that the catalog contradicts.
 func auditDealLinks(st *storage.Store, add addFinding) error {
@@ -617,9 +698,26 @@ func auditDealLinks(st *storage.Store, add addFinding) error {
 	if err != nil {
 		return err
 	}
+	us, err := loadForCheck(st, users)
+	if err != nil {
+		return err
+	}
 	cfg := configForCheck(st)
 	for _, id := range slices.Sorted(maps.Keys(ds)) {
 		d := ds[id]
+		for _, m := range d.rec.Managers {
+			switch u, ok := us[m]; {
+			case !hasID("us_", m):
+			case !ok:
+				add(FindingBrokenReference, d.path, "the manager %s does not exist", m)
+			case u.rec.Kind != KindHuman:
+				add(FindingInvalidRecord, d.path, "the manager %s is an agent, and a deal is managed by humans", m)
+			case u.rec.Holder != d.rec.Holder:
+				add(FindingInvalidRecord, d.path, "the manager %s works for %s, not for the holder %s", m, u.rec.Holder, d.rec.Holder)
+			case d.rec.Live && !u.rec.Live:
+				add(FindingInvalidRecord, d.path, "the manager %s is not live, and the deal is", m)
+			}
+		}
 		switch o, ok := orgs[d.rec.Holder]; {
 		case !hasID("org_", d.rec.Holder):
 		case !ok:

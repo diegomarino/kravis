@@ -12,6 +12,7 @@ func (a *app) dealCommand() *cobra.Command {
 		Short: "Deals: transactions your holder follows through the stages of a pipeline",
 		Long: "A deal belongs to the holder of the actor who creates it, records the holder's party role, and has parties: " +
 			"people and organizations, each once, with any number of party roles. The holder is never a party. " +
+			"Its managers are humans of the holder who lead the relationship; the first is the default assignee of its new tasks. " +
 			"An actor reads and writes only its own holder's deals (--all-holders widens reads). " +
 			"The stage changes only with deal stage, and the parties only with deal party.",
 		Args: cobra.NoArgs,
@@ -23,7 +24,7 @@ func (a *app) dealCommand() *cobra.Command {
 	var cv domain.ViewOptions
 	party := &countedString{val: &in.Party}
 	create := &cobra.Command{
-		Use:   "create --party <person or organization> [--role <party role>]... --holder-role <party role> [--name <name>] [--stage <stage>]",
+		Use:   "create --party <person or organization> [--role <party role>]... --holder-role <party role> [--manager <human>]... [--name <name>] [--stage <stage>]",
 		Short: "Create a deal with its first party", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if !cmd.Flags().Changed("party") {
@@ -48,6 +49,7 @@ func (a *app) dealCommand() *cobra.Command {
 	f.Var(party, "party", "the first party: a person (ID or email) or an organization (ID); the deal's ID comes from it")
 	f.StringArrayVar(&in.Roles, "role", nil, "a party role of the first party (repeatable)")
 	f.StringVar(&in.HolderRole, "holder-role", "", "the party role your holder plays in the deal")
+	f.StringArrayVar(&in.Managers, "manager", nil, "a human of your holder who leads the relationship (repeatable); the first is the default assignee of the deal's tasks")
 	f.StringVar(&in.Name, "name", "", "a name for the deal")
 	f.StringVar(&in.Stage, "stage", "", "the first stage (default: the pipeline's first); not a lost one")
 	f.StringVar(&descriptionFile, "description-file", "", "a file with the description, or - for stdin")
@@ -55,12 +57,12 @@ func (a *app) dealCommand() *cobra.Command {
 	viewFlags(f, &cv)
 
 	var ch domain.DealChange
-	var tags []string
+	var tags, managers []string
 	var name, holderRole, stage, updDescription string
 	var allHolders bool
 	var uv domain.ViewOptions
 	update := &cobra.Command{
-		Use: "update <deal>", Short: "Change the name, the holder's party role or the description of a deal of your holder",
+		Use: "update <deal>", Short: "Change the name, the holder's party role, the managers or the description of a deal of your holder",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("stage") {
@@ -69,6 +71,7 @@ func (a *app) dealCommand() *cobra.Command {
 					Details: map[string]any{"field": "stage"}}
 			}
 			ch.Name, ch.HolderRole = changed(cmd, "name", name), changed(cmd, "holder-role", holderRole)
+			ch.Managers = changed(cmd, "managers", managers)
 			ch.Tags.Set = changed(cmd, "tags", tags)
 			return a.write(cmd, func(ws *domain.Workspace, actor string) (*domain.Result, error) {
 				if cmd.Flags().Changed("description-file") {
@@ -85,6 +88,7 @@ func (a *app) dealCommand() *cobra.Command {
 	f = update.Flags()
 	f.StringVar(&name, "name", "", `a new name, or "" to clear it`)
 	f.StringVar(&holderRole, "holder-role", "", "a new party role for your holder")
+	f.StringSliceVar(&managers, "managers", nil, `replace the managers, comma-separated with the main one first, or "" to clear them`)
 	f.StringVar(&updDescription, "description-file", "", `a file with the new description, - for stdin, or "" to clear it`)
 	f.StringVar(&stage, "stage", "", "refused: the stage changes only with kravis deal stage")
 	_ = f.MarkHidden("stage")

@@ -171,6 +171,7 @@ var corpus = map[string][]inputCase{
 		{"a tag with an accent", `{"title":"Bad tag","assignee":"us_ana-acme","tags":["café"]}`, false},
 		{"no title", `{"assignee":"us_ana-acme"}`, false},
 		{"no assignee", `{"title":"Orphan"}`, false},
+		{"no assignee and no parent, with a due date", `{"title":"Orphan","due":"2026-12-01"}`, false},
 		{"a blank title", `{"title":"   ","assignee":"us_ana-acme"}`, false},
 		{"an assignee that is not a user ID", `{"title":"Bad assignee","assignee":"ana"}`, false},
 		{"a date that does not exist", `{"title":"Bad date","assignee":"us_ana-acme","due":"2026-02-30"}`, false},
@@ -295,7 +296,7 @@ var corpus = map[string][]inputCase{
 var flagOf = map[string]string{
 	"participants": "participant", "deals": "deal", "projects": "project", "refs": "ref", "emails": "email", "domains": "domain",
 	"summary": "summary-file", "description": "description-file", "roles": "role", "subjects": "subject", "text": "text-file",
-	"tags": "tag",
+	"tags": "tag", "managers": "manager",
 }
 
 // cliArgs turns an input document into the arguments of its create command

@@ -35,6 +35,24 @@ exit: 0
 {"data":{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20","from":"it_2026-11-10-q4-pipeline-review","purpose":"follow-up"},"outcome":"existing"}
 --- stderr
 
+=== dunder: kravis task create --title Call Corporate about the offer --deal dl_michael-scott-paper-company
+exit: 0
+--- stdout
+{"data":{"id":"tk_<id>","title":"Call Corporate about the offer","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_michael","deal":"dl_michael-scott-paper-company"},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis task create --title Recount the pallets --project pr_paper-stock-audit
+exit: 0
+--- stdout
+{"data":{"id":"tk_<id>","title":"Recount the pallets","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_michael","project":"pr_paper-stock-audit","deal":"dl_michael-scott-paper-company"},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis task create --title Nobody's offer --deal dl_dunder-mifflin-corporate
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"a task needs an assignee","details":{"field":"assignee"},"retryable":false,"hint":"give --assignee <a live human of your holder>"}}
+
 === dunder: kravis task create --title Both parents --assignee us_pam --project pr_paper-stock-audit --deal dl_michael-scott-paper-company
 exit: 2
 --- stdout

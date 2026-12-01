@@ -39,11 +39,12 @@ A `--ref <source>:<kind>:<id>[@<scope>]` ties the interaction to the item it cam
 - `kravis task status <task> <status>` is the only way to change the status. `update` refuses it.
 - `kravis task update <task> --due <date>` changes the rest. An empty value clears a field: `--agent ""`.
 - A task has one assignee, a live human, and may have an agent that the assignee handles: `--agent <agent>`.
+- A task of a deal, or of a project or interaction tied to one, may leave out `--assignee` when the deal has managers: it goes to the first one. `kravis deal get <deal> --fields managers` shows them.
 - A task that repeats (a monthly closing, a weekly report) is one series, not tasks created by hand: `kravis task create --title <title> --assignee <user> --due <first date> --recurrence 'FREQ=MONTHLY;BYMONTHDAY=-1'`. The rule is an RRULE (RFC 5545) without DTSTART: the series starts at `--due`. `BYDAY=MO,TH` gives two weekdays, `BYMONTHDAY=-1` the last day of the month (`BYMONTHDAY=31` skips months without a 31st), and `COUNT` or `UNTIL` ends it. Moving a task of the series to a done or canceled status creates the next one, due from the rule and never from the day of the close: never create it yourself. `kravis task list --series <first task>` lists the series, `--full` shows `next_due`, and `kravis task update <task> --recurrence ""` ends the series with that task.
 
 ## Run a deal
 
-- `kravis deal create --party <person or organization> --holder-role <party role> [--role <party role>] [--name <name>]` opens a deal at the first stage. A deal has no natural key: list with `kravis deal list --party <id>` before you create it again.
+- `kravis deal create --party <person or organization> --holder-role <party role> [--role <party role>] [--name <name>]` opens a deal at the first stage. A deal has no natural key: list with `kravis deal list --party <id>` before you create it again. `--manager <human>`, repeatable, names who leads the relationship, the main one first; `kravis deal update <deal> --managers <a,b>` replaces them.
 - `kravis deal stage <deal> <stage>` is the only way to move it, and a lost stage needs `--reason <lost reason>`. `kravis deal party add <deal> <party> --role <party role>` adds a party.
 - On a sell-side deal the client is the seller and the holder advises: `--party <client> --role client --role seller --holder-role advisor`, then each buyer with `kravis deal party add <deal> <buyer> --role buyer`. Check the roles in `details.allowed`.
 - Add the client's contact person as a party too, `kravis deal party add <deal> <person> --role client`, so that the person's briefing finds the deal.

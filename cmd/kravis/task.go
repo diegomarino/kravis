@@ -22,10 +22,18 @@ func (a *app) taskCommand() *cobra.Command {
 	var descriptionFile string
 	var cv domain.ViewOptions
 	create := &cobra.Command{
-		Use:   "create --title <text> --assignee <human> [--agent <agent>] [--due <date>] [--interaction <interaction>] [--recurrence <rrule>]",
+		Use:   "create --title <text> [--assignee <human>] [--agent <agent>] [--due <date>] [--interaction <interaction>] [--recurrence <rrule>]",
 		Short: "Create a task in todo", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			for _, name := range []string{"title", "assignee"} {
+			// A task with a parent may take its deal's first manager as
+			// the assignee; the domain says when there is none.
+			required := []string{"title", "assignee"}
+			for _, parent := range []string{"deal", "project", "interaction"} {
+				if cmd.Flags().Changed(parent) {
+					required = required[:1]
+				}
+			}
+			for _, name := range required {
 				if !cmd.Flags().Changed(name) {
 					return domain.InvalidFlag(name, nil, "missing required flag: --%s", name)
 				}
@@ -42,7 +50,7 @@ func (a *app) taskCommand() *cobra.Command {
 	}
 	f := create.Flags()
 	f.StringVar(&in.Title, "title", "", "what is to be done")
-	f.StringVar(&in.Assignee, "assignee", "", "the human who answers for it: a live human user of your holder")
+	f.StringVar(&in.Assignee, "assignee", "", "the human who answers for it: a live human user of your holder (default: the first manager of its deal, or of its project's deal)")
 	f.StringVar(&in.Agent, "agent", "", "the agent that carries it out: an agent whose handler is the assignee")
 	f.StringVar(&in.Due, "due", "", "the due date, such as 2026-11-28, in the workspace timezone")
 	f.StringVar(&in.Purpose, "purpose", "", "why it exists: a purpose of the catalog (follow-up when it comes from an interaction)")

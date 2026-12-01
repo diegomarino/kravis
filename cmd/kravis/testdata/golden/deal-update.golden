@@ -17,6 +17,18 @@ exit: 2
 --- stderr
 {"error":{"code":"UNKNOWN_FIELD","message":"unknown flag: --stage","details":{"field":"stage"},"retryable":false,"hint":"update cannot change the stage: run kravis deal stage <deal> <stage>"}}
 
+=== dunder: kravis deal update dl_michael-scott-paper-company --managers us_pam,us_michael
+exit: 0
+--- stdout
+{"data":{"id":"dl_michael-scott-paper-company","name":"Acquisition of Michael Scott Paper Company","live":true,"holder":"org_dunder-mifflin-scranton","stage":"engaged","category":"ongoing","holder_role":"advisor","managers":["us_pam","us_michael"]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis deal update dl_michael-scott-paper-company --managers 
+exit: 0
+--- stdout
+{"data":{"id":"dl_michael-scott-paper-company","name":"Acquisition of Michael Scott Paper Company","live":true,"holder":"org_dunder-mifflin-scranton","stage":"engaged","category":"ongoing","holder_role":"advisor"},"outcome":"updated"}
+--- stderr
+
 === dunder: kravis deal update dl_michael-scott-paper-company --add-tag recurring --remove-tag one-off
 exit: 0
 --- stdout

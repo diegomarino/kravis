@@ -1,0 +1,13 @@
+schemaVersion: "1"
+kind: Relationship
+id: rel:deal-managed-by-manager
+model: model:kravis
+from: concept:deal
+to: concept:manager
+relationshipType: managed-by
+mode: record-reference
+description: "A deal may name the humans who lead the relationship, the main one first."
+ownedBy: domain:deals
+constraints:
+  - "Each manager is a human of the deal's holder, and live while the deal is live."
+  - "The first manager is the default assignee of the deal's new tasks."

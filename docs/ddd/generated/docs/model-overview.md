@@ -14,6 +14,7 @@ Follow each deal through its pipeline with every party involved, the roles each 
 
 - `concept:deal` - Deal
 - `concept:lost-reason` - Lost reason
+- `concept:manager` - Manager
 - `concept:party` - Party
 - `concept:party-role` - Party role
 - `concept:pipeline` - Pipeline
@@ -27,11 +28,13 @@ Follow each deal through its pipeline with every party involved, the roles each 
 
 - `DEALS-AC-01` - A general deal update cannot change the stage, and moving a deal to a lost stage without a lost reason fails with the allowed reasons.
 - `DEALS-AC-02` - A deal list with --stale <days> shows only the live deals whose last activity is before now minus that many days, oldest activity first with its last_activity, combined with AND with the other filters; an interaction touched since keeps its deal out.
+- `DEALS-AC-03` - A task created without an assignee, whose deal (its own, its project's or its interaction's) has managers, is assigned to the first of them. Without managers or without a deal, the assignee is still required. Changing a deal's managers leaves its existing tasks as they are.
 - `DEALS-INV-01` - Every deal is in exactly one pipeline and in exactly one of its stages. The MVP has a single built-in pipeline whose default stages are prospect, engaged and closing (ongoing), won, and lost.
 - `DEALS-INV-02` - A deal changes stage only through its stage transition, which may move it to any stage of its pipeline; a general update cannot change the stage.
 - `DEALS-INV-03` - Moving a deal to a stage of the lost category requires a lost reason from the catalog. Moving it back to an ongoing stage clears the reason.
 - `DEALS-INV-04` - Every deal records its holder's party role from the catalog.
 - `DEALS-INV-05` - Each party of a deal is exactly one person or one organization. Each person or organization appears at most once among a deal's parties, with any number of party roles from the catalog. The deal's holder is never one of its parties.
+- `DEALS-INV-06` - A deal has any number of managers, each once and in the order given, and each a human of the deal's holder. While the deal is live, every manager is live: a manager of a live deal cannot be deactivated, and a deal with a manager who is not live cannot become live again.
 
 ### Directory (`domain:directory`)
 
@@ -311,8 +314,8 @@ An agent records an email or a meeting with its participants and source referenc
 A user creates a deal with its holder's party role, adds the parties and their party roles, moves it through its stages and closes it as won or lost with a lost reason.
 
 - Requires: `IDENTITY-INV-04`, `IDENTITY-INV-05`, `WORKSPACE-INV-14`
-- Preserves: `WORKSPACE-INV-05`, `WORKSPACE-INV-06`, `DEALS-INV-01`, `DEALS-INV-02`, `DEALS-INV-03`, `DEALS-INV-04`, `DEALS-INV-05`
-- Establishes: `DEALS-AC-01`, `DEALS-AC-02`, `WORKSPACE-AC-13`
+- Preserves: `WORKSPACE-INV-05`, `WORKSPACE-INV-06`, `DEALS-INV-01`, `DEALS-INV-02`, `DEALS-INV-03`, `DEALS-INV-04`, `DEALS-INV-05`, `DEALS-INV-06`
+- Establishes: `DEALS-AC-01`, `DEALS-AC-02`, `DEALS-AC-03`, `WORKSPACE-AC-13`
 - Interfaces: none
 
 ### Set up a workspace (`use-case:set-up-a-workspace`)
@@ -334,6 +337,7 @@ A human initializes a workspace with its first own organization and user, then a
 - `rel:assignee-is-human`: `concept:assignee` -> `concept:human` (`is-a`) - An assignee is a human user acting in that role for a task.
 - `rel:deal-held-by-holder`: `concept:deal` -> `concept:holder` (`held-by`) - Every deal is kept in the name of one holder.
 - `rel:deal-in-stage`: `concept:deal` -> `concept:stage` (`is-in`) - A deal is in exactly one stage of its pipeline at a time.
+- `rel:deal-managed-by-manager`: `concept:deal` -> `concept:manager` (`managed-by`) - A deal may name the humans who lead the relationship, the main one first.
 - `rel:holder-is-own-organization`: `concept:holder` -> `concept:own-organization` (`is-a`) - A holder is an organization of the directory that carries the own mark.
 - `rel:human-linked-to-person`: `concept:human` -> `concept:person` (`represented-by`) - A human user may be linked to the person who represents them in the directory, so they can take part in interactions and deals.
 - `rel:initiator-is-participant`: `concept:initiator` -> `concept:participant` (`is-a`) - The initiator of an inbound interaction is one of its participants. Guarantees: `INTERACTIONS-INV-03`.
@@ -341,6 +345,7 @@ A human initializes a workspace with its first own organization and user, then a
 - `rel:interaction-concerns-deal`: `concept:interaction` -> `concept:deal` (`concerns`) - An interaction may concern any number of deals of its holder.
 - `rel:interaction-concerns-project`: `concept:interaction` -> `concept:project` (`concerns`) - An interaction may concern any number of projects of its holder.
 - `rel:interaction-identified-by-source-reference`: `concept:interaction` -> `concept:source-reference` (`identified-by`) - Some source references identify their interaction, and the pair (reference, holder) is unique.
+- `rel:manager-is-human`: `concept:manager` -> `concept:human` (`is-a`) - A manager is a human user acting in that role for a deal.
 - `rel:note-about-deal`: `concept:note` -> `concept:deal` (`about`) - A note may be about deals of its holder. Guarantees: `INTERACTIONS-INV-10`.
 - `rel:note-about-organization`: `concept:note` -> `concept:organization` (`about`) - A note may be about organizations. Guarantees: `INTERACTIONS-INV-10`.
 - `rel:note-about-person`: `concept:note` -> `concept:person` (`about`) - A note may be about people. Guarantees: `INTERACTIONS-INV-10`.

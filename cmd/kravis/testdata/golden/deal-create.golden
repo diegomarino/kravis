@@ -29,6 +29,30 @@ exit: 2
 --- stderr
 {"error":{"code":"INVALID_VALUE","message":"a deal needs its holder's party role","details":{"allowed":["client","counterparty","advisor","lender","investor","buyer","seller"],"field":"holder_role"},"retryable":false,"hint":"give --holder-role <party role>: the part your holder plays in the deal"}}
 
+=== dunder: kravis deal create --party org_vance-refrigeration --holder-role advisor --manager us_michael --manager us_pam
+exit: 0
+--- stdout
+{"data":{"id":"dl_vance-refrigeration","live":true,"holder":"org_dunder-mifflin-scranton","stage":"prospect","category":"ongoing","holder_role":"advisor","managers":["us_michael","us_pam"],"parties":[{"party":"org_vance-refrigeration"}]},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis deal create --party org_vance-refrigeration --holder-role advisor --manager us_pam-agent
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"us_pam-agent is an agent, and a deal is managed by humans","details":{"field":"manager","value":"us_pam-agent"},"retryable":false,"hint":"a manager is a human; give the agent's handler"}}
+
+=== dunder: kravis deal create --party org_vance-refrigeration --holder-role advisor --manager us_dwight
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"HOLDER_MISMATCH","message":"us_dwight works for org_schrute-farms, not for org_dunder-mifflin-scranton","details":{"field":"manager"},"retryable":false,"hint":"choose a human of the deal's holder"}}
+
+=== dunder: kravis deal create --party org_vance-refrigeration --holder-role advisor --manager us_nobody
+exit: 3
+--- stdout
+--- stderr
+{"error":{"code":"NOT_FOUND","message":"user \"us_nobody\" does not exist","details":{"field":"manager","id":"us_nobody"},"retryable":false,"hint":"kravis user list shows what exists"}}
+
 === dunder: kravis deal create --party org_vance-refrigeration --holder-role advisor --tag recurring
 exit: 0
 --- stdout
