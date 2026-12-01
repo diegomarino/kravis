@@ -75,6 +75,7 @@ Success:
 - **Lists** return the compact view of each record in `data`, an array. `total` and `next_cursor` sit beside `data`:
   - `total` counts the filtered set the caller sees, at the time of the call.
   - `next_cursor` is always present, and `null` on the last page. It is an opaque, stateless keyset cursor (the last sort value, the ID, and a fingerprint of the filters and order) that `--cursor <next_cursor>` continues. A cursor that is corrupt, or does not match the filters or order, is `INVALID_VALUE` with `details.field: "cursor"`.
+  - `--count` returns no records: `data` is `[]` and `next_cursor` is `null`, with `total` and `filters` as without it. It answers "how many" without fetching the list.
   - At most 50 records come by default. `--limit <n>` changes it, and `--limit 0` returns them all; there is no maximum. A negative or non-numeric `--limit` is `INVALID_VALUE`, and so is `--limit 0` with `--cursor`.
   - A record whose own sort value crosses the cursor between two pages may be skipped or repeated.
   - Lists show only live records by default; `--all` or an explicit category includes the others.

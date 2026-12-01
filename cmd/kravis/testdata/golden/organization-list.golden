@@ -10,6 +10,12 @@ exit: 0
 {"data":[{"id":"org_dunder-mifflin-corporate","name":"Dunder Mifflin Corporate","live":true,"domains":["corporate.dundermifflin.example"],"own":false},{"id":"org_dunder-mifflin-scranton","name":"Dunder Mifflin Scranton","live":true,"domains":[],"own":true},{"id":"org_michael-scott-paper-company","name":"Michael Scott Paper Company","live":true,"domains":["mspc.example"],"own":false},{"id":"org_prince-family-paper","name":"Prince Family Paper","live":true,"domains":[],"own":false},{"id":"org_sabre","name":"Sabre","live":true,"domains":["sabre.example"],"own":false},{"id":"org_schrute-farms","name":"Schrute Farms","live":true,"domains":["schrute-farms.example"],"own":true},{"id":"org_vance-refrigeration","name":"Vance Refrigeration","live":true,"domains":["vance.example"],"own":false}],"total":7,"next_cursor":null}
 --- stderr
 
+=== dunder: kravis organization list --count
+exit: 0
+--- stdout
+{"data":[],"filters":{"live":true},"total":7,"next_cursor":null}
+--- stderr
+
 === dunder: kravis organization list --limit 1
 exit: 0
 --- stdout

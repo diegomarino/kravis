@@ -232,6 +232,7 @@ func userCases() []contractCase {
 	return []contractCase{
 		read("user", "list"),
 		read("user", "list", "--all"),
+		read("user", "list", "--count"),
 		read("user", "get", "us_pam"),
 		read("user", "get", "us_pam", "--full"),
 		read("user", "get", "us_pam", "--fields", "person"),
@@ -259,6 +260,7 @@ func organizationCases() []contractCase {
 	return []contractCase{
 		read("organization", "list"),
 		read("organization", "list", "--all"),
+		read("organization", "list", "--count"),
 		read("organization", "get", "org_prince-family-paper"),
 		read("organization", "get", "org_vance-refrigeration", "--full", "--fields", "domains"),
 		fail("NOT_FOUND", "organization", "get", "org_nowhere"),
@@ -284,6 +286,7 @@ func personCases() []contractCase {
 	return []contractCase{
 		read("person", "list"),
 		read("person", "list", "--all"),
+		read("person", "list", "--count"),
 		read("person", "get", "pe_jim-halpert"),
 		read("person", "get", "jim.halpert@dundermifflin.example", "--fields", "affiliations"),
 		read("person", "get", "pe_jim-halpert", "--full"),
@@ -312,6 +315,7 @@ func interactionCases() []contractCase {
 	return []contractCase{
 		read("interaction", "list"),
 		read("interaction", "list", "--participant", "pe_jim-halpert"),
+		read("interaction", "list", "--participant", "pe_jim-halpert", "--count"),
 		read("interaction", "list", "--direction", "inbound"),
 		read("interaction", "list", "--initiated-by", "us_pam", "--with-agents"),
 		read("interaction", "list", "--channel", "email", "--from", "2026-11-01", "--to", "2026-11-30"),
@@ -356,6 +360,7 @@ func interactionCases() []contractCase {
 func taskCases() []contractCase {
 	return []contractCase{
 		read("task", "list"),
+		read("task", "list", "--count"),
 		read("task", "list", "--assignee", "us_pam", "--agent", "us_pam-agent"),
 		read("task", "list", "--category", "open", "--overdue"),
 		read("task", "list", "--due-before", "2026-12-31"),
@@ -415,6 +420,7 @@ func dealCases() []contractCase {
 		read("deal", "list", "--party", "org_michael-scott-paper-company", "--stage", "engaged", "--category", "ongoing"),
 		read("deal", "list", "--all", "--all-holders"),
 		read("deal", "list", "--stale", "7"),
+		read("deal", "list", "--all", "--count"),
 		read("deal", "get", msDeal),
 		read("deal", "get", msDeal, "--full", "--fields", "parties"),
 		fail("NOT_FOUND", "deal", "get", "dl_nowhere"),
@@ -462,6 +468,7 @@ func projectCases() []contractCase {
 		read("project", "list", "--deal", msDeal),
 		read("project", "list", "--all", "--all-holders"),
 		read("project", "list", "--stale", "7"),
+		read("project", "list", "--stale", "7", "--count"),
 		read("project", "get", "pr_paper-stock-audit"),
 		read("project", "get", "pr_paper-stock-audit", "--full", "--fields", "related"),
 		fail("NOT_FOUND", "project", "get", "pr_nowhere"),
@@ -486,6 +493,7 @@ func noteCases() []contractCase {
 	return []contractCase{
 		read("note", "list"),
 		read("note", "list", "--related-to", "pe_bob-vance"),
+		read("note", "list", "--related-to", "pe_bob-vance", "--count"),
 		read("note", "list", "--all", "--all-holders"),
 		read("note", "get", "{note}"),
 		read("note", "get", "{note}", "--full", "--fields", "text"),

@@ -10,6 +10,12 @@ exit: 0
 {"data":[{"id":"{task}","title":"Send Dwight the beet account terms","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","agent":"us_pam-agent","due":"2026-11-20"},{"id":"{task3}","title":"Draft the term sheet","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_michael","due":"2026-11-25","deal":"dl_michael-scott-paper-company"},{"id":"{task2}","title":"Count the ream pallets","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","due":"2026-12-01","project":"pr_paper-stock-audit","deal":"dl_michael-scott-paper-company"}],"filters":{"holder":"org_dunder-mifflin-scranton","live":true},"total":3,"next_cursor":null}
 --- stderr
 
+=== dunder: kravis task list --count
+exit: 0
+--- stdout
+{"data":[],"filters":{"holder":"org_dunder-mifflin-scranton","live":true},"total":3,"next_cursor":null}
+--- stderr
+
 === dunder: kravis task list --assignee us_pam --agent us_pam-agent
 exit: 0
 --- stdout
