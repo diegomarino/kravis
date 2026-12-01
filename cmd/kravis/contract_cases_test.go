@@ -425,6 +425,10 @@ func dealCases() []contractCase {
 		fail("INVALID_VALUE", "deal", "create", "--party", "pe_jim-halpert", "--party", "pe_dwight-schrute", "--holder-role", "advisor"),
 		fail("INVALID_VALUE", "deal", "create", "--party", "pe_jim-halpert", "--holder-role", "advisor", "--stage", "lost"),
 		fail("INVALID_VALUE", "deal", "create", "--party", "pe_jim-halpert"),
+		write("created", "deal", "create", "--party", "pe_jim-halpert", "--holder-role", "advisor", "--slug", "jim-referrals"),
+		fail("DEDUP_CONFLICT", "deal", "create", "--party", "pe_jim-halpert", "--holder-role", "advisor", "--slug", "jim-referrals").
+			after([]string{"deal", "create", "--party", "pe_jim-halpert", "--holder-role", "advisor", "--slug", "jim-referrals"}),
+		fail("INVALID_VALUE", "deal", "create", "--party", "pe_jim-halpert", "--holder-role", "advisor", "--slug", "Jim Referrals"),
 		write("updated", "deal", "update", "dl_dunder-mifflin-corporate", "--name", "Corporate buyout", "--holder-role", "advisor", "--description-file", "-").in("Corporate wants the whole branch.\n"),
 		write("unchanged", "deal", "update", "dl_dunder-mifflin-corporate", "--holder-role", "advisor"),
 		fail("UNKNOWN_FIELD", "deal", "update", msDeal, "--stage", "closing"),

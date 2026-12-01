@@ -7,6 +7,12 @@
         "description": "the first party: a person (ID or email) or an organization",
         "x-cli": "--party"
       },
+      "slug": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "description": "lowercase words joined by hyphens: the ID is dl_\u003cslug\u003e; when omitted the ID comes from the first party",
+        "x-cli": "--slug"
+      },
       "roles": {
         "items": {
           "type": "string",

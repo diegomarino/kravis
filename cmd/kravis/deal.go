@@ -24,11 +24,16 @@ func (a *app) dealCommand() *cobra.Command {
 	var cv domain.ViewOptions
 	party := &countedString{val: &in.Party}
 	create := &cobra.Command{
-		Use:   "create --party <person or organization> [--role <party role>]... --holder-role <party role> [--manager <human>]... [--name <name>] [--stage <stage>]",
+		Use:   "create --party <person or organization> [--role <party role>]... --holder-role <party role> [--manager <human>]... [--name <name>] [--stage <stage>] [--slug <slug>]",
 		Short: "Create a deal with its first party", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if !cmd.Flags().Changed("party") {
 				return domain.InvalidFlag("party", nil, "missing required flag: --party")
+			}
+			if cmd.Flags().Changed("slug") && in.Slug == "" {
+				e := domain.InvalidFlag("slug", nil, "--slug needs a value: lowercase words joined by hyphens")
+				e.Hint = "give --slug <slug>, such as acme-series-a, or omit it to take the ID from the first party"
+				return e
 			}
 			if party.n > 1 {
 				e := domain.InvalidFlag("party", nil, "deal create takes one --party, the deal's first party")
@@ -46,7 +51,8 @@ func (a *app) dealCommand() *cobra.Command {
 		},
 	}
 	f := create.Flags()
-	f.Var(party, "party", "the first party: a person (ID or email) or an organization (ID); the deal's ID comes from it")
+	f.Var(party, "party", "the first party: a person (ID or email) or an organization (ID); the deal's ID comes from it unless --slug")
+	f.StringVar(&in.Slug, "slug", "", "the deal's ID is dl_<slug>: lowercase words joined by hyphens, fixed at creation; refused when a deal has it")
 	f.StringArrayVar(&in.Roles, "role", nil, "a party role of the first party (repeatable)")
 	f.StringVar(&in.HolderRole, "holder-role", "", "the party role your holder plays in the deal")
 	f.StringArrayVar(&in.Managers, "manager", nil, "a human of your holder who leads the relationship (repeatable); the first is the default assignee of the deal's tasks")

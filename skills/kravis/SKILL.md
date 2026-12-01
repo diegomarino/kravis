@@ -44,7 +44,7 @@ A `--ref <source>:<kind>:<id>[@<scope>]` ties the interaction to the item it cam
 
 ## Run a deal
 
-- `kravis deal create --party <person or organization> --holder-role <party role> [--role <party role>] [--name <name>]` opens a deal at the first stage. A deal has no natural key: list with `kravis deal list --party <id>` before you create it again. `--manager <human>`, repeatable, names who leads the relationship, the main one first; `kravis deal update <deal> --managers <a,b>` replaces them.
+- `kravis deal create --party <person or organization> --holder-role <party role> [--role <party role>] [--name <name>]` opens a deal at the first stage. A deal has no natural key: list with `kravis deal list --party <id>` before you create it again. Its ID comes from the first party (`dl_<party>`, then `-2`…); optional `--slug <slug>` makes it `dl_<slug>` instead, and fails with `DEDUP_CONFLICT` when that ID is taken, so a repeated create with the same `--slug` makes no second deal. `--manager <human>`, repeatable, names who leads the relationship, the main one first; `kravis deal update <deal> --managers <a,b>` replaces them.
 - `kravis deal stage <deal> <stage>` is the only way to move it, and a lost stage needs `--reason <lost reason>`. `kravis deal party add <deal> <party> --role <party role>` adds a party.
 - On a sell-side deal the client is the seller and the holder advises: `--party <client> --role client --role seller --holder-role advisor`, then each buyer with `kravis deal party add <deal> <buyer> --role buyer`. Check the roles in `details.allowed`.
 - Add the client's contact person as a party too, `kravis deal party add <deal> <person> --role client`, so that the person's briefing finds the deal.

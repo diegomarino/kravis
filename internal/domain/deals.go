@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -255,6 +256,7 @@ func (ws *Workspace) refreshCategory(d *Deal) {
 // DealInput is what deal create takes.
 type DealInput struct {
 	Party       string   `json:"party" jsonschema:"description=the first party: a person (ID or email) or an organization" jsonschema_extras:"x-cli=--party"`
+	Slug        string   `json:"slug,omitempty" jsonschema:"pattern=^[a-z0-9]+(-[a-z0-9]+)*$,description=lowercase words joined by hyphens: the ID is dl_<slug>; when omitted the ID comes from the first party" jsonschema_extras:"x-cli=--slug"`
 	Roles       []string `json:"roles,omitempty" jsonschema:"description=party roles of the first party" jsonschema_extras:"x-cli=--role (repeatable)"`
 	HolderRole  string   `json:"holder_role" jsonschema:"description=the holder's own party role: no default" jsonschema_extras:"x-cli=--holder-role"`
 	Managers    []string `json:"managers,omitempty" jsonschema:"description=live humans of your holder who lead the relationship: the first is the default assignee of the deal's tasks" jsonschema_extras:"x-cli=--manager (repeatable)"`
@@ -266,9 +268,14 @@ type DealInput struct {
 
 // CreateDeal creates a deal of the actor's holder with its first party.
 // A deal has no natural key: each create makes a new one, dl_<party>,
-// then dl_<party>-2… without a warning.
+// then dl_<party>-2… without a warning. With a slug the ID is dl_<slug>,
+// and a deal that already has it, live or not, is DEDUP_CONFLICT: kravis
+// cannot tell a repeat from another deal, and the slug was asked for.
 func (ws *Workspace) CreateDeal(actorID string, in DealInput, opt ViewOptions) (*Result, error) {
 	if err := deals.checkFields(opt); err != nil {
+		return nil, err
+	}
+	if err := checkDealSlug(in.Slug); err != nil {
 		return nil, err
 	}
 	actor, err := ws.Actor(actorID)
@@ -319,11 +326,34 @@ func (ws *Workspace) CreateDeal(actorID string, in DealInput, opt ViewOptions) (
 	if in.Description != "" {
 		rec.Text = &in.Description
 	}
-	if _, _, err := deals.create(ws, actorID, rec, strings.TrimPrefix(strings.TrimPrefix(party, "pe_"), "org_")); err != nil {
+	if in.Slug != "" {
+		rec.ID = deals.Prefix + in.Slug
+		_, _, err := storage.Create(ws.Store, rec, actorID, deals.Path, nil)
+		if errors.Is(err, storage.ErrExists) {
+			return nil, newError(CodeDedupConflict, "choose another --slug, or omit it to take the ID from the first party",
+				"the deal ID %s is taken", rec.ID).with("id", rec.ID).with("field", "slug")
+		}
+		if err != nil {
+			return nil, err
+		}
+	} else if _, _, err := deals.create(ws, actorID, rec, strings.TrimPrefix(strings.TrimPrefix(party, "pe_"), "org_")); err != nil {
 		return nil, err
 	}
 	touched := touchedIf("parties", true, "managers", len(rec.Managers) > 0, "tags", len(rec.Tags) > 0, "description", in.Description != "")
 	return ws.finishTask(opt, in.Description != "")(deals.result(OutcomeCreated, rec, touched, opt))
+}
+
+// checkDealSlug refuses a slug given for a deal's ID that is not
+// lowercase words joined by hyphens; "" is no slug.
+func checkDealSlug(slug string) error {
+	if slug == "" || slugID.MatchString(slug) {
+		return nil
+	}
+	hint := "use lowercase letters, digits and hyphens, such as acme-series-a"
+	if rest, ok := strings.CutPrefix(slug, deals.Prefix); ok && slugID.MatchString(rest) {
+		hint = "give the slug without the dl_ prefix: --slug " + rest
+	}
+	return invalidValue("slug", hint, "%q is not a valid deal slug", slug).with("value", slug)
 }
 
 // DealChange is what deal update takes; nil leaves a field as it is. The
