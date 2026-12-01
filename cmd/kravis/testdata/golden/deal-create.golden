@@ -29,6 +29,24 @@ exit: 2
 --- stderr
 {"error":{"code":"INVALID_VALUE","message":"a deal needs its holder's party role","details":{"allowed":["client","counterparty","advisor","lender","investor","buyer","seller"],"field":"holder_role"},"retryable":false,"hint":"give --holder-role <party role>: the part your holder plays in the deal"}}
 
+=== dunder: kravis deal create --party pe_jim-halpert --holder-role advisor --slug jim-referrals
+exit: 0
+--- stdout
+{"data":{"id":"dl_jim-referrals","live":true,"holder":"org_dunder-mifflin-scranton","stage":"prospect","category":"ongoing","holder_role":"advisor","parties":[{"party":"pe_jim-halpert"}]},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis deal create --party pe_jim-halpert --holder-role advisor --slug jim-referrals
+exit: 4
+--- stdout
+--- stderr
+{"error":{"code":"DEDUP_CONFLICT","message":"the deal ID dl_jim-referrals is taken","details":{"field":"slug","id":"dl_jim-referrals"},"retryable":false,"hint":"choose another --slug, or omit it to take the ID from the first party"}}
+
+=== dunder: kravis deal create --party pe_jim-halpert --holder-role advisor --slug Jim Referrals
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"Jim Referrals\" is not a valid deal slug","details":{"field":"slug","value":"Jim Referrals"},"retryable":false,"hint":"use lowercase letters, digits and hyphens, such as acme-series-a"}}
+
 === dunder: kravis deal create --party org_vance-refrigeration --holder-role advisor --manager us_michael --manager us_pam
 exit: 0
 --- stdout

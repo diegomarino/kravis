@@ -49,7 +49,7 @@ How Kravis keeps a workspace on disk or in a bucket. This document covers increm
 | Person | `pe_<slug>`: from the display name if known, otherwise the local part of the email plus the first label of its domain | `pe_elena-ruiz`, `pe_e-ruiz-gruposierra` |
 | Interaction | `it_<yyyy-mm-dd>-<slug>`: the date it occurred plus the subject, ASCII and truncated to about 40 characters | `it_2026-11-23-documentacion-data-room` |
 | Task | `tk_<typeid>` (prefix + UUIDv7 in base32) | `tk_01jdx…` |
-| Deal | `dl_<slug>`: the slug of the first party's ID, without its prefix; the next deal with that party gets `-2`, `-3`… with no warning | `dl_grupo-sierra`, `dl_grupo-sierra-2` |
+| Deal | `dl_<slug>`: the slug of the first party's ID, without its prefix; the next deal with that party gets `-2`, `-3`… with no warning. `deal create --slug <slug>` sets the slug instead, and an ID that is taken is `DEDUP_CONFLICT`, not `-2` | `dl_grupo-sierra`, `dl_grupo-sierra-2`, `dl_sierra-sale` |
 | Project | `pr_<slug>` from the name | `pr_data-room` |
 | Note | `nt_<typeid>` | `nt_01jdx…` |
 

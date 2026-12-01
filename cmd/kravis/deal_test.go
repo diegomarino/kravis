@@ -692,3 +692,61 @@ func TestDEALS_AC_03_ATaskWithoutAssigneeGoesToTheFirstManagerOfItsDeal(t *testi
 	}
 	e.refused("INVALID_VALUE", 2, "task", "create", "--title", "Orphan")
 }
+
+func TestDealCreateWithASlugFixesItsID(t *testing.T) {
+	e := world(t)
+	// Without --slug the ID still comes from the first party.
+	if d := outcomeOf(t, e.ok(mkDeal()...), "created"); d["id"] != sierraDeal {
+		t.Errorf("without a slug %v", d)
+	}
+	// With --slug it is dl_<slug>, even when the party already has a deal.
+	const slugDeal = "dl_sierra-sale"
+	d := outcomeOf(t, e.ok(mkDeal("--slug", "sierra-sale", "--name", "Sierra sale")...), "created")
+	if d["id"] != slugDeal {
+		t.Errorf("with a slug %v", d)
+	}
+	if rec := readRecord(t, "records/deals/"+slugDeal+".json"); rec["id"] != slugDeal {
+		t.Errorf("record %v", rec)
+	}
+	// An invalid or empty slug, or one with the prefix, is INVALID_VALUE on the field slug.
+	for _, s := range []string{"Sierra Sale", "sierra_sale", "-sierra", "sierra--sale", "", "dl_sierra-sale"} {
+		eo := e.refused("INVALID_VALUE", 2, mkDeal("--slug", s)...)
+		if det := details(t, eo); det["field"] != "slug" || eo["hint"] == "" {
+			t.Errorf("slug %q: %v", s, eo)
+		}
+	}
+	if eo := e.refused("INVALID_VALUE", 2, mkDeal("--slug", "dl_sierra-sale")...); !strings.Contains(fmt.Sprint(eo["hint"]), "--slug sierra-sale") {
+		t.Errorf("prefix hint %v", eo["hint"])
+	}
+	// A slug that a deal has is DEDUP_CONFLICT, live or not, and never becomes -2.
+	for _, s := range []string{"sierra-sale", "grupo-sierra"} {
+		eo := e.refused("DEDUP_CONFLICT", 4, mkDeal("--slug", s)...)
+		if det := details(t, eo); det["field"] != "slug" || det["id"] != "dl_"+s {
+			t.Errorf("taken %q: %v", s, eo)
+		}
+	}
+	e.ok("deal", "stage", slugDeal, "won")
+	e.refused("DEDUP_CONFLICT", 4, mkDeal("--slug", "sierra-sale")...)
+	if _, err := os.Stat("records/deals/" + slugDeal + "-2.json"); !os.IsNotExist(err) {
+		t.Errorf("a -2 deal was written: %v", err)
+	}
+	// The deal works like any other.
+	e.ok("deal", "stage", slugDeal, "closing")
+	e.ok("deal", "update", slugDeal, "--name", "Sierra sale, phase 2")
+	e.ok("deal", "party", "add", slugDeal, elenaID, "--role", "client")
+	e.ok("deal", "get", slugDeal)
+	e.ok("project", "create", "--name", "Sierra diligence", "--deal", slugDeal)
+	e.ok("task", "create", "--title", "Send the NDA", "--deal", slugDeal, "--assignee", acmeHuman)
+	if got := fmt.Sprint(e.ok("deal", "list", "--party", sierraID)); !strings.Contains(got, slugDeal) {
+		t.Errorf("list %s", got)
+	}
+	if got := fmt.Sprint(e.ok("search", "phase 2")); !strings.Contains(got, slugDeal) {
+		t.Errorf("search %s", got)
+	}
+	if got := fmt.Sprint(e.ok("changes", "--since", "1d", "--type", "deal")); !strings.Contains(got, slugDeal) {
+		t.Errorf("changes %s", got)
+	}
+	if got := e.findings(); len(got) != 0 {
+		t.Errorf("findings %v", got)
+	}
+}

@@ -206,6 +206,9 @@ var commandHelp = map[string]struct{ long, example string }{
 		long: "The ID is dl_ and the first party's ID without its prefix: dl_bluefield-foods. A second deal with the same " +
 			"party gets -2, then -3, and the ID never changes, even if that party leaves the deal. A deal has no natural " +
 			"key, so repeating a create makes another deal: if a call times out, list the party's deals before you try again.\n\n" +
+			"--slug <slug> sets the ID instead: dl_ and the slug, lowercase words joined by hyphens, such as " +
+			"dl_bluefield-supply. It is refused with DEDUP_CONFLICT when a deal has that ID, live or not, so a repeated " +
+			"create with the same --slug makes no second deal. The ID never changes after creation.\n\n" +
 			"The stage defaults to the pipeline's first, prospect. A lost stage is refused here: record a loss with " +
 			"kravis deal stage, which takes the reason. Repeating --party is refused too; add the other parties with " +
 			"kravis deal party add.\n\n" +
@@ -215,7 +218,14 @@ var commandHelp = map[string]struct{ long, example string }{
     --party org_bluefield-foods \
     --role client \
     --holder-role seller \
-    --name "Bluefield supply contract"`,
+    --name "Bluefield supply contract"
+
+  # Choose the ID: dl_bluefield-renewal
+  kravis deal create \
+    --party org_bluefield-foods \
+    --role client \
+    --holder-role seller \
+    --slug bluefield-renewal`,
 	},
 	"deal list": {
 		long: "Deals are sorted by name, compared as its slug; a deal without a name sorts by its ID. Only live deals, " +
