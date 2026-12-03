@@ -161,21 +161,23 @@ func trimAll(in []string) []string {
 }
 
 // checkWork checks the deals and projects an interaction is linked to: they
-// exist and belong to its holder (INTERACTIONS-INV-05).
-func (ws *Workspace) checkWork(holder string, dealRefs, projectRefs []string) (ds, ps []string, err error) {
+// exist and belong to its holder (INTERACTIONS-INV-05). tags are theirs.
+func (ws *Workspace) checkWork(holder string, dealRefs, projectRefs []string) (ds, ps, tags []string, err error) {
 	for _, d := range trimAll(dealRefs) {
-		if _, err := ws.holderDeal(holder, "deal", d); err != nil {
-			return nil, nil, err
+		rec, err := ws.holderDeal(holder, "deal", d)
+		if err != nil {
+			return nil, nil, nil, err
 		}
-		ds = append(ds, d)
+		ds, tags = append(ds, d), append(tags, rec.Tags...)
 	}
 	for _, p := range trimAll(projectRefs) {
-		if _, err := ws.holderProject(holder, "project", p); err != nil {
-			return nil, nil, err
+		rec, err := ws.holderProject(holder, "project", p)
+		if err != nil {
+			return nil, nil, nil, err
 		}
-		ps = append(ps, p)
+		ps, tags = append(ps, p), append(tags, rec.Tags...)
 	}
-	return sortedIDs(ds), sortedIDs(ps), nil
+	return sortedIDs(ds), sortedIDs(ps), tags, nil
 }
 
 // checkChannel refuses a channel that is not in the catalog of the
@@ -383,12 +385,15 @@ func (ws *Workspace) CreateInteraction(actorID string, in InteractionInput, opt 
 	}
 	rec.References = refs
 	warnings = append(warnings, refWarnings...)
-	if rec.Deals, rec.Projects, err = ws.checkWork(holder, in.Deals, in.Projects); err != nil {
+	var parentTags []string
+	if rec.Deals, rec.Projects, parentTags, err = ws.checkWork(holder, in.Deals, in.Projects); err != nil {
 		return nil, err
 	}
-	if rec.Tags, err = ws.checkTags(holder, "tag", in.Tags); err != nil {
+	givenTags, err := ws.checkTags(holder, "tag", in.Tags)
+	if err != nil {
 		return nil, err
 	}
+	rec.Tags = ws.inheritTags(holder, givenTags, parentTags)
 	if in.Summary != "" {
 		rec.Text = &in.Summary
 	}
@@ -411,6 +416,7 @@ func (ws *Workspace) CreateInteraction(actorID string, in InteractionInput, opt 
 		return nil, err
 	}
 	if ex != nil {
+		rec.Tags = givenTags // the inherited ones are no data of the caller's
 		if err := sameInteraction(ex, rec, given); err != nil {
 			return nil, err
 		}
@@ -559,7 +565,7 @@ func (ws *Workspace) UpdateInteraction(actorID, id string, ch InteractionChange,
 		return nil, err
 	}
 
-	addDeals, addProjects, err := ws.checkWork(actor.Holder, ch.Deals, ch.Projects)
+	addDeals, addProjects, _, err := ws.checkWork(actor.Holder, ch.Deals, ch.Projects)
 	if err != nil {
 		return nil, err
 	}

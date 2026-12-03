@@ -1,0 +1,12 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-AC-30
+model: model:kravis
+ownerDomain: domain:workspace
+classification: acceptance-criterion
+statement: >-
+  A parent's tag that is malformed or outside the tag catalog is not
+  inherited and does not block the create. Without inherited tag prefixes
+  nothing is inherited, and a prefix that is repeated or not lowercase words
+  with a final hyphen makes config.json invalid.
+status: active

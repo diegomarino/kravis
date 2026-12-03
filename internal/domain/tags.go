@@ -2,6 +2,7 @@ package domain
 
 import (
 	"slices"
+	"strings"
 )
 
 // TagPattern is the form of a tag, for kravis schema: lowercase letters and
@@ -53,6 +54,25 @@ func (ws *Workspace) inTagCatalog(holder, field string, tags []string) error {
 		}
 	}
 	return nil
+}
+
+// inheritTags adds to the tags given for a new record those it inherits from
+// its direct parents' tags: the ones that start with a prefix of the holder's
+// configuration (WORKSPACE-INV-19). A parent's tag that a record could not be
+// given, malformed or outside the catalog, is left out.
+func (ws *Workspace) inheritTags(holder string, given, parents []string) []string {
+	cfg := ws.ConfigFor(holder)
+	out := slices.Clone(given)
+	for _, t := range parents {
+		if slugID.MatchString(t) && (cfg.Catalogs.Tags == nil || slices.Contains(cfg.Catalogs.Tags, t)) &&
+			slices.ContainsFunc(cfg.InheritedTagPrefixes, func(p string) bool { return strings.HasPrefix(t, p) }) {
+			out = append(out, t)
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return sortedIDs(out)
 }
 
 // tagRules reports what is wrong with a record's tags.

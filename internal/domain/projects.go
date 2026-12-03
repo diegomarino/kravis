@@ -110,30 +110,35 @@ func (ws *Workspace) relatedID(field, ref string) (string, error) {
 
 // checkRelated resolves the related records given and checks that they
 // exist and that deals and projects are the holder's (WORK-INV-08). field
-// names the flag in errors.
-func (ws *Workspace) checkRelated(holder, field string, refs []string) ([]string, error) {
-	var out []string
+// names the flag in errors. tags are those of the deals and projects.
+func (ws *Workspace) checkRelated(holder, field string, refs []string) (out, tags []string, err error) {
 	for _, ref := range refs {
 		id, err := ws.relatedID(field, ref)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		switch {
 		case strings.HasPrefix(id, "dl_"):
-			_, err = ws.holderDeal(holder, field, id)
+			var d *Deal
+			if d, err = ws.holderDeal(holder, field, id); err == nil {
+				tags = append(tags, d.Tags...)
+			}
 		case strings.HasPrefix(id, "pr_"):
-			_, err = ws.holderProject(holder, field, id)
+			var p *Project
+			if p, err = ws.holderProject(holder, field, id); err == nil {
+				tags = append(tags, p.Tags...)
+			}
 		case strings.HasPrefix(id, "org_"):
 			_, err = loadLinked(ws, field, organizations, id)
 		default:
 			_, err = loadLinked(ws, field, people, id)
 		}
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		out = append(out, id)
 	}
-	return sortedIDs(out), nil
+	return sortedIDs(out), tags, nil
 }
 
 // relatedToDrop resolves the related records to remove, which need not exist.
@@ -176,18 +181,22 @@ func (ws *Workspace) CreateProject(actorID string, in ProjectInput, opt ViewOpti
 			"%q is not a usable project name", name)
 	}
 	rec := &Project{Holder: holder, Name: name, Live: true}
+	var parentTags []string
 	if deal := strings.TrimSpace(in.Deal); deal != "" {
-		if _, err := ws.holderDeal(holder, "deal", deal); err != nil {
+		d, err := ws.holderDeal(holder, "deal", deal)
+		if err != nil {
 			return nil, err
 		}
-		rec.Deal = deal
+		rec.Deal, parentTags = deal, d.Tags
 	}
-	if rec.Related, err = ws.checkRelated(holder, "related", in.Related); err != nil {
+	if rec.Related, _, err = ws.checkRelated(holder, "related", in.Related); err != nil {
 		return nil, err
 	}
-	if rec.Tags, err = ws.checkTags(holder, "tag", in.Tags); err != nil {
+	tags, err := ws.checkTags(holder, "tag", in.Tags)
+	if err != nil {
 		return nil, err
 	}
+	rec.Tags = ws.inheritTags(holder, tags, parentTags)
 	if in.Description != "" {
 		rec.Text = &in.Description
 	}
@@ -242,7 +251,7 @@ func (ws *Workspace) UpdateProject(actorID, id string, ch ProjectChange, opt Vie
 			}
 		}
 	}
-	add, err := ws.checkRelated(actor.Holder, "related", ch.Related)
+	add, _, err := ws.checkRelated(actor.Holder, "related", ch.Related)
 	if err != nil {
 		return nil, err
 	}

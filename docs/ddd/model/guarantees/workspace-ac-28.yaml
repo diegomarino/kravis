@@ -1,0 +1,12 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-AC-28
+model: model:kravis
+ownerDomain: domain:workspace
+classification: acceptance-criterion
+statement: >-
+  A new project inherits from its deal; a task from its project or deal,
+  or from its interaction when it has no parent; an interaction from its deals
+  and projects; a note from the deals and projects among its subjects. Several
+  parents give the union of their tags, and the tags given are added to it.
+status: active

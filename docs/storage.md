@@ -160,6 +160,7 @@ Required fields are marked; every other field is omitted when empty.
 - Catalog lookups always go through "the configuration for holder H". In the MVP that call returns the workspace configuration, so per-holder configuration can be added later without touching callers.
 - The timezone, the workspace ID and the schema version are always workspace-wide.
 - `catalogs.tags` is optional and `init` does not write it. Absent or null, any tag is allowed; a list, such as `"tags": ["one-off", "recurring"]`, allows only those tags, and an empty list allows none.
+- `inherited_tag_prefixes`, next to `timezone`, is optional and `init` does not write it. It lists the prefixes of the tags that a create copies from the record's parents (see `docs/cli.md`, Tags), such as `"inherited_tag_prefixes": ["ent-"]`; absent, null or empty, nothing is copied. A prefix is lowercase words joined by hyphens with a final hyphen, and is not repeated: any other makes `config.json` invalid. A release older than this key ignores it and copies nothing.
 - A catalog value removed while records still use it stays on those records. `check` reports it, per holder, and the next edit of the record must replace it. A task's purpose is the exception: it never changes, so a purpose in use is grandfathered and `check` does not report it.
 
 ## Writes and concurrency

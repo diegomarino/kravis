@@ -1,0 +1,11 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-AC-29
+model: model:kravis
+ownerDomain: domain:workspace
+classification: acceptance-criterion
+statement: >-
+  A repeated create that finds its record compares only the tags it was
+  given, so a change of the parent's tags, or an inherited tag removed from the
+  record, is not a DEDUP_CONFLICT, and the record stays as it is.
+status: active

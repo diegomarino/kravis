@@ -1,0 +1,13 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-INV-19
+model: model:kravis
+ownerDomain: domain:workspace
+classification: invariant
+statement: >-
+  A create copies from the record's direct parents the tags that start with
+  one of the configured inherited tag prefixes, and only a create does: no
+  update adds or removes an inherited tag, and the next task of a series copies
+  the previous task's tags without inheriting again. An inherited tag is a tag
+  of the record like any other.
+status: active

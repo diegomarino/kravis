@@ -23,6 +23,12 @@ exit: 0
 {"data":{"id":"pr_plant-care","name":"Plant care","live":true,"holder":"org_dunder-mifflin-scranton","tags":["recurring"]},"outcome":"created"}
 --- stderr
 
+=== dunder, inherited tags: kravis project create --name Paper prices --deal dl_michael-scott-paper-company
+exit: 0
+--- stdout
+{"data":{"id":"pr_paper-prices","name":"Paper prices","live":true,"holder":"org_dunder-mifflin-scranton","deal":"dl_michael-scott-paper-company","tags":["ent-paper"]},"outcome":"created"}
+--- stderr
+
 === dunder: kravis project create --name Fire drill --deal dl_michael-scott-paper-company --related pe_dwight-schrute --description-file - --fields live
 stdin: "Dwight runs it.\n"
 exit: 0

@@ -134,7 +134,7 @@ func (ws *Workspace) CreateNote(actorID string, in NoteInput, opt ViewOptions) (
 	if strings.TrimSpace(in.Text) == "" {
 		return nil, invalidValue("text", "give --text-file <file>, or - for stdin", "a note needs text")
 	}
-	subjects, err := ws.checkRelated(actor.Holder, "subject", in.Subjects)
+	subjects, parentTags, err := ws.checkRelated(actor.Holder, "subject", in.Subjects)
 	if err != nil {
 		return nil, err
 	}
@@ -142,6 +142,7 @@ func (ws *Workspace) CreateNote(actorID string, in NoteInput, opt ViewOptions) (
 	if err != nil {
 		return nil, err
 	}
+	tags = ws.inheritTags(actor.Holder, tags, parentTags)
 	tid, err := typeid.WithPrefix(strings.TrimSuffix(notes.Prefix, "_"))
 	if err != nil {
 		return nil, err
@@ -182,7 +183,7 @@ func (ws *Workspace) UpdateNote(actorID, id string, ch NoteChange, opt ViewOptio
 	if ch.Text != nil && strings.TrimSpace(*ch.Text) == "" {
 		return nil, invalidValue("text", "a note needs text: delete it instead", "a note cannot have no text")
 	}
-	add, err := ws.checkRelated(actor.Holder, "subject", ch.Subjects)
+	add, _, err := ws.checkRelated(actor.Holder, "subject", ch.Subjects)
 	if err != nil {
 		return nil, err
 	}
