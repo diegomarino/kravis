@@ -208,6 +208,9 @@ func writeTable(w io.Writer, r reply) error {
 	}
 	switch v := generic.(type) {
 	case map[string]any:
+		if d, ok := r.Data.(*domain.Daily); ok {
+			return writeDaily(w, d)
+		}
 		for _, k := range sortedKeys(v) {
 			_, _ = fmt.Fprintf(tw, "%s\t%s\n", k, cell(v[k]))
 		}
@@ -241,6 +244,33 @@ func writeTable(w io.Writer, r reply) error {
 		_, _ = fmt.Fprintf(tw, "warning\t%s: %s\n", wn.Code, wn.Message)
 	}
 	return tw.Flush()
+}
+
+// writeDaily prints a daily as one table per section.
+func writeDaily(w io.Writer, d *domain.Daily) error {
+	for _, s := range []struct {
+		title string
+		rows  []domain.View
+	}{
+		{fmt.Sprintf("OVERDUE (%d)", len(d.Overdue)), d.Overdue},
+		{fmt.Sprintf("TODAY (%d)", len(d.Today)), d.Today},
+		{fmt.Sprintf("THIS WEEK (%d)", len(d.ThisWeek)), d.ThisWeek},
+		{fmt.Sprintf("UNDATED (%d)", len(d.Undated)), d.Undated},
+		{fmt.Sprintf("DEALS (%d of %d)", len(d.Deals.Data), d.Deals.Total), d.Deals.Data},
+		{fmt.Sprintf("CHANGES (%d)", len(d.Changes)), d.Changes},
+	} {
+		if _, err := fmt.Fprintln(w, s.title); err != nil {
+			return err
+		}
+		if len(s.rows) > 0 {
+			if err := writeTable(w, reply{Data: s.rows}); err != nil {
+				return err
+			}
+		}
+		_, _ = fmt.Fprintln(w)
+	}
+	_, err := fmt.Fprintln(w, "filters  "+filterText(d.Filters))
+	return err
 }
 
 // filterText lists the filters a list applied as key=value pairs.

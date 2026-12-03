@@ -45,6 +45,14 @@ type refPage struct {
 
 var refPages = []refPage{
 	{title: "Workspace", weight: 4, fresh: true, commands: []string{"init", "workspace", "check", "schema", "search", "changes"}},
+	{title: "Daily", weight: 5, commands: []string{"daily"}, setup: [][]string{
+		append(slices.Clone(refDeal), "--manager", "us_pam"),
+		{"task", "create", "--title", "Send the paper samples", "--assignee", "us_pam", "--due", "2026-11-20", "--deal", "dl_bluefield-foods"},
+		{"task", "create", "--title", "Call Laura about delivery dates", "--assignee", "us_pam", "--due", "2026-11-24", "--deal", "dl_bluefield-foods"},
+		{"task", "create", "--title", "Draft the contract", "--assignee", "us_pam", "--due", "2026-11-27", "--deal", "dl_bluefield-foods"},
+		{"task", "create", "--title", "Schedule the first delivery", "--assignee", "us_pam", "--deal", "dl_bluefield-foods"},
+		append(slices.Clone(refCall), "--deal", "dl_bluefield-foods"),
+	}},
 	{group: "user", title: "Users", weight: 10, file: "users/us_<key>.json", anchor: "user-file",
 		record: domain.User{}, recordID: "us_pam-agent-task-worker", snapshotAfter: "user create"},
 	{group: "organization", title: "Organizations", weight: 20, file: "organizations/org_<slug>.json", anchor: "organization-file",
@@ -157,7 +165,9 @@ func renderPage(t *testing.T, p refPage) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "---\ntitle: %s\nweight: %d\n---\n\n# %s\n\n", p.title, p.weight, p.title)
 	if group == nil {
-		b.WriteString("The commands that work on the workspace as a whole.\n")
+		if len(sections) > 1 {
+			b.WriteString("The commands that work on the workspace as a whole.\n")
+		}
 		for _, s := range sections {
 			b.WriteString("\n" + s)
 		}
@@ -497,7 +507,7 @@ var typeID = regexp.MustCompile(`\b(ws|tk|nt)_[0-7][0-9a-hjkmnp-tv-z]{25}\b`)
 // the order they appear.
 var refShownIDs = map[string][]string{
 	"ws": {"ws_01jdx7v3k2f9q8w4e6r5t2y1u9"},
-	"tk": {"tk_01jdx7v3k2f9q8w4e6r5t2y1u0"},
+	"tk": {"tk_01jdx7v3k2f9q8w4e6r5t2y1u0", "tk_01jdx7v3k2f9q8w4e6r5t2y1v1", "tk_01jdx7v3k2f9q8w4e6r5t2y1v2", "tk_01jdx7v3k2f9q8w4e6r5t2y1v3"},
 	"nt": {"nt_01jdx7v3k2f9q8w4e6r5t2y1u1"},
 }
 

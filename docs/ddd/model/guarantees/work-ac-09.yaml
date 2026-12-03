@@ -1,0 +1,10 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORK-AC-09
+model: model:kravis
+ownerDomain: domain:work
+classification: acceptance-criterion
+statement: The daily report puts each live task, with dates in the workspace
+  timezone, in at most one section (overdue, due today, due in the rest of the
+  calendar week up to Sunday, or undated), and leaves out tasks due later.
+status: active

@@ -1,0 +1,10 @@
+schemaVersion: "1"
+kind: Guarantee
+id: DEALS-AC-04
+model: model:kravis
+ownerDomain: domain:deals
+classification: acceptance-criterion
+statement: The daily report lists the live deals, least recent activity first,
+  each with its last activity, up to the limit given, with the total of those
+  it covers.
+status: active

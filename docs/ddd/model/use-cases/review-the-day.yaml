@@ -1,0 +1,18 @@
+schemaVersion: "1"
+kind: UseCase
+id: use-case:review-the-day
+model: model:kravis
+name: Review the day
+goal: A human, or an agent for one human or a whole holder, gets in one read the
+  tasks that need attention today and this week, the deals by how long they have
+  been quiet, and what changed since the last review.
+preconditions:
+  requires: []
+success:
+  preserves:
+    - WORKSPACE-INV-12
+  establishes:
+    - WORK-AC-09
+    - WORK-AC-10
+    - DEALS-AC-04
+    - WORKSPACE-AC-27

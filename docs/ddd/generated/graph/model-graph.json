@@ -411,6 +411,15 @@
       "ownerDomain": "domain:deals"
     },
     {
+      "id": "DEALS-AC-04",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "The daily report lists the live deals, least recent activity first, each with its last activity, up to the limit given, with the total of those it covers.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:deals"
+    },
+    {
       "id": "DEALS-INV-01",
       "kind": "Guarantee",
       "name": null,
@@ -1122,6 +1131,15 @@
       "ownerDomain": null
     },
     {
+      "id": "use-case:review-the-day",
+      "kind": "UseCase",
+      "name": "Review the day",
+      "ownershipKind": null,
+      "purpose": "A human, or an agent for one human or a whole holder, gets in one read the tasks that need attention today and this week, the deals by how long they have been quiet, and what changed since the last review.",
+      "model": "model:kravis",
+      "ownerDomain": null
+    },
+    {
       "id": "use-case:run-a-deal",
       "kind": "UseCase",
       "name": "Run a deal",
@@ -1208,6 +1226,24 @@
       "name": null,
       "ownershipKind": null,
       "purpose": "A close interrupted after the next task was created and before the close was written, when repeated, closes the task and leaves one next task.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:work"
+    },
+    {
+      "id": "WORK-AC-09",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "The daily report puts each live task, with dates in the workspace timezone, in at most one section (overdue, due today, due in the rest of the calendar week up to Sunday, or undated), and leaves out tasks due later.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:work"
+    },
+    {
+      "id": "WORK-AC-10",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "The daily report is of the actor, of the handler when the actor is an agent, or of the human given by --user, who must work for the actor's holder; it shows the tasks they are the assignee of, the deals they manage, and the changes in those and in the projects, tasks, interactions and notes of those deals, by any author. With --team it covers the actor's holder, and it does not go with --user.",
       "model": "model:kravis",
       "ownerDomain": "domain:work"
     },
@@ -1532,6 +1568,15 @@
       "name": null,
       "ownershipKind": null,
       "purpose": "kravis log repair closes the gaps check reports in one record's chain, also once the record is deleted: after an event is lost, it writes one repair event per gap, and check then returns no finding.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
+      "id": "WORKSPACE-AC-27",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "The daily report with tags keeps, in every section, only the records whose own tags match, whatever the tags of their deal or project, so the changes leave out the types without tags.",
       "model": "model:kravis",
       "ownerDomain": "domain:workspace"
     },
@@ -2056,6 +2101,46 @@
       "mode": null
     },
     {
+      "id": "edge:establishes|use-case:review-the-day|DEALS-AC-04",
+      "from": "use-case:review-the-day",
+      "to": "DEALS-AC-04",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:review-the-day",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:establishes|use-case:review-the-day|WORK-AC-09",
+      "from": "use-case:review-the-day",
+      "to": "WORK-AC-09",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:review-the-day",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:establishes|use-case:review-the-day|WORK-AC-10",
+      "from": "use-case:review-the-day",
+      "to": "WORK-AC-10",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:review-the-day",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:establishes|use-case:review-the-day|WORKSPACE-AC-27",
+      "from": "use-case:review-the-day",
+      "to": "WORKSPACE-AC-27",
+      "kind": "establishes",
+      "label": "establishes",
+      "source": "use-case:review-the-day",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
       "id": "edge:establishes|use-case:run-a-deal|DEALS-AC-01",
       "from": "use-case:run-a-deal",
       "to": "DEALS-AC-01",
@@ -2339,6 +2424,16 @@
       "id": "edge:owns|domain:deals|DEALS-AC-03",
       "from": "domain:deals",
       "to": "DEALS-AC-03",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:deals",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:deals|DEALS-AC-04",
+      "from": "domain:deals",
+      "to": "DEALS-AC-04",
       "kind": "owns",
       "label": "owns",
       "source": "domain:deals",
@@ -2996,6 +3091,26 @@
       "mode": null
     },
     {
+      "id": "edge:owns|domain:work|WORK-AC-09",
+      "from": "domain:work",
+      "to": "WORK-AC-09",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:work",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:work|WORK-AC-10",
+      "from": "domain:work",
+      "to": "WORK-AC-10",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:work",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
       "id": "edge:owns|domain:work|WORK-INV-01",
       "from": "domain:work",
       "to": "WORK-INV-01",
@@ -3429,6 +3544,16 @@
       "id": "edge:owns|domain:workspace|WORKSPACE-AC-26",
       "from": "domain:workspace",
       "to": "WORKSPACE-AC-26",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:workspace|WORKSPACE-AC-27",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-AC-27",
       "kind": "owns",
       "label": "owns",
       "source": "domain:workspace",
@@ -4062,6 +4187,16 @@
       "kind": "preserves",
       "label": "preserves",
       "source": "use-case:record-interaction-and-follow-up",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:preserves|use-case:review-the-day|WORKSPACE-INV-12",
+      "from": "use-case:review-the-day",
+      "to": "WORKSPACE-INV-12",
+      "kind": "preserves",
+      "label": "preserves",
+      "source": "use-case:review-the-day",
       "relationshipType": null,
       "mode": null
     },

@@ -234,6 +234,28 @@ type Workspace struct {
 	// strict makes scans fail on a record that does not decode, for the
 	// guards: a referrer that cannot be read must not be skipped.
 	strict bool
+	// memo, when set, keeps what each scan read, for a read that scans the
+	// same types several times.
+	memo map[string][]storage.Object
+}
+
+// remembering is the workspace for one read: it reads each type once.
+func (ws *Workspace) remembering() *Workspace {
+	c := *ws
+	c.memo = map[string][]storage.Object{}
+	return &c
+}
+
+// records are the files under prefix.
+func (ws *Workspace) records(prefix string) ([]storage.Object, error) {
+	if objs, ok := ws.memo[prefix]; ok {
+		return objs, nil
+	}
+	objs, err := ws.Store.GetJSON(prefix)
+	if err == nil && ws.memo != nil {
+		ws.memo[prefix] = objs
+	}
+	return objs, err
 }
 
 // strictly is the workspace with strict scans.

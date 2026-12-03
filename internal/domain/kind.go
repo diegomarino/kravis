@@ -759,15 +759,21 @@ func (k *kind[T, P]) listStale(ws *Workspace, holder string, days *int, opt List
 	if *days < 1 {
 		return nil, InvalidFlag("stale", nil, "--stale must be 1 or more days, not %d", *days)
 	}
+	filters["stale"] = *days
+	return k.listByActivity(ws, holder, ws.clock().AddDate(0, 0, -*days), opt, keep, filters)
+}
+
+// listByActivity is list of the live records, oldest activity first, each
+// view with its last_activity; with before, only those whose last activity
+// is before it.
+func (k *kind[T, P]) listByActivity(ws *Workspace, holder string, before time.Time, opt ListOptions, keep func(P) bool, filters map[string]any) (*ListResult, error) {
 	last, err := ws.lastActivity(holder)
 	if err != nil {
 		return nil, err
 	}
-	before := ws.clock().AddDate(0, 0, -*days)
 	stale := func(rec P) bool {
-		return k.live(rec) && last[rec.Meta().ID].Before(before) && (keep == nil || keep(rec))
+		return k.live(rec) && (before.IsZero() || last[rec.Meta().ID].Before(before)) && (keep == nil || keep(rec))
 	}
-	filters["stale"] = *days
 	res, err := k.listBy(ws, holder, opt, stale, filters, func(rec P) string {
 		return last[rec.Meta().ID].UTC().Format("2006-01-02T15:04:05.000000000") // fixed width: sorts as time does
 	})
@@ -791,7 +797,7 @@ func (k *kind[T, P]) listStale(ws *Workspace, holder string, days *int, opt List
 // out, and so are files that do not decode (kravis check reports them),
 // except in a strict workspace, where they fail the scan with their path.
 func (k *kind[T, P]) scan(ws *Workspace) ([]row[P], error) {
-	objs, err := ws.Store.GetJSON("records/" + k.Dir + "/")
+	objs, err := ws.records("records/" + k.Dir + "/")
 	if err != nil {
 		return nil, err
 	}
