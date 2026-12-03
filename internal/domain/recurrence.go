@@ -112,7 +112,7 @@ func (ws *Workspace) createSuccessor(actorID string, t *Task) error {
 	}
 	rec := &Task{Holder: t.Holder, Title: t.Title, Assignee: t.Assignee, Agent: t.Agent, Due: next,
 		Project: t.Project, Deal: t.Deal, Tags: t.Tags, Recurrence: t.Recurrence, Series: t.Series, SeriesStart: t.SeriesStart}
-	if err := ws.resolveParent(rec, ""); err != nil {
+	if _, err := ws.resolveParent(rec, ""); err != nil {
 		return err
 	}
 	if rec.Category, err = ws.checkStatus(rec.Holder, initialStatus, false); err != nil {

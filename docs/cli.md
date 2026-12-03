@@ -252,6 +252,12 @@ Behavior to note:
 - `create` takes `--tag` (repeatable). A create that finds an existing record (a task by interaction and purpose, an interaction by reference) is `DEDUP_CONFLICT` when that record lacks a tag it was given. `update` takes `--add-tag` and `--remove-tag` (repeatable), applied to the version just read on every attempt, so two agents adding different tags at once keep both; or `--tags <a,b>` to replace the list, where `--tags ""` clears it. `--tags` with `--add-tag` or `--remove-tag` is `INVALID_VALUE`.
 - `list` takes `--tag` (repeatable: records with every one) and `--any-tag` (repeatable: records with at least one). They combine with the other filters and appear in `filters` as `tag` and `any_tag`.
 - `catalogs.tags` in `config.json` is optional. Absent or null, any tag is allowed. When present, a tag outside it is `INVALID_VALUE` on `create`, on `update` (`--add-tag`, `--tags`) and in a list filter; `--remove-tag` takes any value as given, so it still removes a tag the catalog dropped or a malformed one written by hand, and `check` reports a dropped tag as `VALUE_NOT_IN_CATALOG`. A repeated `task create` that finds its task returns it as `existing` even when the catalog has since dropped one of its tags, as with the other catalogs. `kravis schema` lists the catalog as the enumeration of `tags`.
+- A create inherits tags. With `inherited_tag_prefixes` in `config.json`, such as `["ent-"]`, a new record also gets the tags of its direct parents that start with one of those prefixes; without it, nothing is inherited.
+  - A project inherits from its deal; a task from its project or deal, given or taken from its interaction, or from the interaction itself when it has no parent; an interaction from its deals and projects; a note from the deals and projects among its subjects. Several parents give the union. Deals inherit nothing, and `related` is not a parent.
+  - `--tag` adds to the inherited tags. To drop an inherited one, remove it afterwards with `update --remove-tag`.
+  - Only a create inherits: no update copies or removes tags when a link or a parent's tags change, and the next task of a series copies the previous one's tags.
+  - A parent's tag that is malformed or outside `catalogs.tags` is left out, without an error.
+  - A repeated create compares only the tags given with `--tag`: the record it finds stays as it is.
 
 ### Recurring tasks
 

@@ -94,6 +94,17 @@ For "what outreach did Ana do in November": the outbound interactions she starte
 
 Tasks, projects, deals, interactions and notes take tags for what is neither a status nor a holder, such as `recurring`, `one-off` or a topic: `kravis task create --title <text> --assignee <human> --tag recurring`. Change them with `kravis task update <task> --add-tag <tag>` and `--remove-tag <tag>`, which keep tags another agent added meanwhile; `--tags <a,b>` replaces them all and `--tags ""` clears them. Find them with `kravis task list --tag <tag>` (repeat it: every tag) or `--any-tag <tag>` (repeat it: at least one); the other lists take the same flags. A tag is lowercase words joined by hyphens, given exactly so: `Recurring` is refused, and the hint says `use recurring`. When `config.json` has `catalogs.tags`, only those tags are allowed. People, organizations and users have no tags.
 
+When `config.json` has `inherited_tag_prefixes`, such as `["ent-"]`, a create also copies its parents' tags that start with one of them: a task from its project or deal (or, without one, from its interaction), a project from its deal, an interaction from its deals and projects, a note from the deals and projects it is about. Do not repeat those tags; `--tag` adds others, and `--remove-tag` on an update drops an inherited one. Only a create inherits: when you link a record to a deal or project later, add the tag in the same call, `kravis interaction update <interaction> --deal <deal> --add-tag <tag>`.
+
+To tag the records that existed before, once and for each deal with the tag: list its records and add the tag to each with its type's `update <id> --add-tag <tag>`, which can be repeated.
+
+1. `kravis project list --deal <deal> --all --limit 0`
+2. `kravis task list --deal <deal> --all --limit 0` and `kravis interaction list --deal <deal> --all --limit 0`: those of its projects are included.
+3. `kravis note list --related-to <deal> --limit 0`, and the same for each of its projects.
+4. Tasks without a parent that come from an interaction with the tag: find them with `kravis task list --all --limit 0 --fields from`.
+
+Review by hand an interaction or note about two deals with different tags. Each change raises the record's `updated_at`, which counts as activity of its project and deal: it shows in `kravis changes` and `kravis log`, and takes them out of `--stale` lists for a while.
+
 ## Correct a mistake
 
 A wrong initiator, subject, deal or project of an interaction is an `update`: `kravis interaction update <interaction> --initiated-by <participant>`, `--subject`, `--deal` with `--remove-deal`, `--project` with `--remove-project`. A wrong actor cannot be updated: the record is removed and created again, leaving no record behind (the change log keeps both events): `kravis interaction delete <interaction>`, `kravis task delete <task>` or `kravis note delete <note>`, then create it with the right `--actor`. A delete of something other records refer to fails with `REFERENCED` and lists them in `details.referrers`. A delete of an interaction that has a follow-up is refused with `REFERENCED`: delete the tasks listed in `details.referrers` (one per purpose), delete the interaction, then create the interaction and those tasks again. The new task takes the interaction's single deal or project as its parent. Deactivate a user with `kravis user update <user> --live=false`. Run `kravis check` when a workspace seems damaged: it lists findings and exits with code 6.

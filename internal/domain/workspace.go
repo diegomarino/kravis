@@ -59,6 +59,9 @@ type Catalogs struct {
 type Config struct {
 	Timezone string   `json:"timezone"`
 	Catalogs Catalogs `json:"catalogs"`
+	// InheritedTagPrefixes say which tags a create copies from the record's
+	// parents, such as ent-; with none, nothing is inherited.
+	InheritedTagPrefixes []string `json:"inherited_tag_prefixes,omitempty"`
 }
 
 // UnmarshalJSON reads config.json and fills the catalogs that a
@@ -142,6 +145,12 @@ func (c Config) Validate() error {
 	for i, t := range c.Catalogs.Tags {
 		if !slugID.MatchString(t) || slices.Contains(c.Catalogs.Tags[:i], t) {
 			return fmt.Errorf("tag %q is repeated or not lowercase words joined by hyphens", t)
+		}
+	}
+	for i, p := range c.InheritedTagPrefixes {
+		words, ok := strings.CutSuffix(p, "-")
+		if !ok || !slugID.MatchString(words) || slices.Contains(c.InheritedTagPrefixes[:i], p) {
+			return fmt.Errorf("inherited tag prefix %q is repeated or not lowercase words with a final hyphen, such as ent-", p)
 		}
 	}
 	if len(c.Catalogs.Pipelines[DefaultPipeline].Stages) == 0 {

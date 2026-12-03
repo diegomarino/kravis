@@ -119,6 +119,12 @@ exit: 2
 --- stderr
 {"error":{"code":"INVALID_VALUE","message":"\"one off\" is not a tag","details":{"field":"tag","value":"one off"},"retryable":false,"hint":"use one-off: a tag is lowercase letters and digits, words joined by hyphens, such as one-off or recurring"}}
 
+=== dunder, inherited tags: kravis task create --title Price the paper --assignee us_pam --deal dl_michael-scott-paper-company --tag office
+exit: 0
+--- stdout
+{"data":{"id":"tk_<id>","title":"Price the paper","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","deal":"dl_michael-scott-paper-company","tags":["ent-paper","office"]},"outcome":"created"}
+--- stderr
+
 === dunder: kravis task create --title Order toner --assignee us_pam --agent us_pam-agent --due 2026-12-02 --purpose follow-up --related pe_jim-halpert --related dl_michael-scott-paper-company --description-file - --fields live
 stdin: "Ask Dwight for the budget first.\n"
 exit: 0

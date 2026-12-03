@@ -343,7 +343,7 @@
       "kind": "Concept",
       "name": "Tag",
       "ownershipKind": null,
-      "purpose": "A free label on a task, project, deal, interaction or note, for what is neither its status nor its holder, such as recurring, one-off or a topic. People, organizations and users have no tags: every holder shares them.",
+      "purpose": "A free label on a task, project, deal, interaction or note, for what is neither its status nor its holder, such as recurring, one-off or a topic. People, organizations and users have no tags: every holder shares them. A new record inherits its parents' tags that start with a configured prefix.",
       "model": "model:kravis",
       "ownerDomain": "domain:workspace"
     },
@@ -1536,6 +1536,33 @@
       "ownerDomain": "domain:workspace"
     },
     {
+      "id": "WORKSPACE-AC-28",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "A new project inherits from its deal; a task from its project or deal, or from its interaction when it has no parent; an interaction from its deals and projects; a note from the deals and projects among its subjects. Several parents give the union of their tags, and the tags given are added to it.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
+      "id": "WORKSPACE-AC-29",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "A repeated create that finds its record compares only the tags it was given, so a change of the parent's tags, or an inherited tag removed from the record, is not a DEDUP_CONFLICT, and the record stays as it is.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
+      "id": "WORKSPACE-AC-30",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "A parent's tag that is malformed or outside the tag catalog is not inherited and does not block the create. Without inherited tag prefixes nothing is inherited, and a prefix that is repeated or not lowercase words with a final hyphen makes config.json invalid.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
       "id": "WORKSPACE-INV-01",
       "kind": "Guarantee",
       "name": null,
@@ -1694,6 +1721,15 @@
       "name": null,
       "ownershipKind": null,
       "purpose": "An actor's log shows only the events of its own holder's records and of the people, organizations and users every holder shares, as its reads of records do, unless it asks for every holder.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
+      "id": "WORKSPACE-INV-19",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "A create copies from the record's direct parents the tags that start with one of the configured inherited tag prefixes, and only a create does: no update adds or removes an inherited tag, and the next task of a series copies the previous task's tags without inheriting again. An inherited tag is a tag of the record like any other.",
       "model": "model:kravis",
       "ownerDomain": "domain:workspace"
     }
@@ -3400,6 +3436,36 @@
       "mode": null
     },
     {
+      "id": "edge:owns|domain:workspace|WORKSPACE-AC-28",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-AC-28",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:workspace|WORKSPACE-AC-29",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-AC-29",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:workspace|WORKSPACE-AC-30",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-AC-30",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
       "id": "edge:owns|domain:workspace|WORKSPACE-INV-01",
       "from": "domain:workspace",
       "to": "WORKSPACE-INV-01",
@@ -3563,6 +3629,16 @@
       "id": "edge:owns|domain:workspace|WORKSPACE-INV-18",
       "from": "domain:workspace",
       "to": "WORKSPACE-INV-18",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:workspace|WORKSPACE-INV-19",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-INV-19",
       "kind": "owns",
       "label": "owns",
       "source": "domain:workspace",

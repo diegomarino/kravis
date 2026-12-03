@@ -262,6 +262,11 @@ var contractStates = map[string]stateDef{
 			t.Fatal(err)
 		}
 	}},
+	// The deal has the tags ent-paper and one-off, and creates inherit ent-.
+	"dunder, inherited tags": {base: baseDunder, change: func(t *testing.T, e *env, _ vars) {
+		e.setPrefixes([]string{"ent-"})
+		e.ok("deal", "update", msDeal, "--tags", "ent-paper,one-off")
+	}},
 	// Every replace loses to another writer.
 	"dunder, writers keep racing": {base: baseDunder, change: func(_ *testing.T, e *env, _ vars) {
 		e.Connector = conflictConnector{storage.NewLocal(e.Workspace)}

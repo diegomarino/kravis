@@ -589,5 +589,11 @@ func tagCases() []contractCase {
 		write("updated", "note", "update", "{note}", "--add-tag", "recurring", "--remove-tag", "one-off"),
 		write("updated", "note", "update", "{note}", "--tags", "one-off"),
 		read("note", "list", "--tag", "recurring", "--any-tag", "one-off"),
+		// Creates that inherit the deal's tag.
+		write("created", "task", "create", "--title", "Price the paper", "--assignee", "us_pam", "--deal", msDeal, "--tag", "office").inState("dunder, inherited tags"),
+		write("created", "project", "create", "--name", "Paper prices", "--deal", msDeal).inState("dunder, inherited tags"),
+		write("created", "interaction", "create", "--channel", "call", "--occurred-at", "2026-11-23T09:00:00Z",
+			"--subject", "Paper call", "--participant", "pe_jim-halpert", "--deal", msDeal).inState("dunder, inherited tags"),
+		write("created", "note", "create", "--subject", msDeal, "--text-file", "-").in("They want a discount.\n").inState("dunder, inherited tags"),
 	}
 }

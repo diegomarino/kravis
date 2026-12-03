@@ -378,7 +378,8 @@ func (ws *Workspace) CreateTask(actorID string, in TaskInput, opt ViewOptions) (
 			return ws.existingTask(ex, opt)
 		}
 	}
-	if err := ws.resolveParent(rec, strings.TrimSpace(in.Interaction)); err != nil {
+	parentTags, err := ws.resolveParent(rec, strings.TrimSpace(in.Interaction))
+	if err != nil {
 		return nil, err
 	}
 	if assignee == "" {
@@ -390,12 +391,14 @@ func (ws *Workspace) CreateTask(actorID string, in TaskInput, opt ViewOptions) (
 		}
 		rec.Assignee = assignee
 	}
-	if rec.Related, err = ws.checkRelated(holder, "related", in.Related); err != nil {
+	if rec.Related, _, err = ws.checkRelated(holder, "related", in.Related); err != nil {
 		return nil, err
 	}
 	if err := ws.inTagCatalog(holder, "tag", rec.Tags); err != nil {
 		return nil, err
 	}
+	givenTags := rec.Tags
+	rec.Tags = ws.inheritTags(holder, givenTags, parentTags)
 	if rec.Category, err = ws.checkStatus(holder, initialStatus, false); err != nil {
 		return nil, err
 	}
@@ -442,6 +445,7 @@ func (ws *Workspace) CreateTask(actorID string, in TaskInput, opt ViewOptions) (
 		if err != nil {
 			return nil, err
 		}
+		rec.Tags = givenTags // the inherited ones are no data of the caller's
 		if err := sameTask(ex, rec, givenProject, givenDeal, givenRelated); err != nil {
 			return nil, err
 		}
@@ -465,15 +469,17 @@ func (ws *Workspace) existingTask(ex *Task, opt ViewOptions) (*Result, error) {
 // resolveParent checks the parent a new task was given: a live project or a
 // deal of its holder. Without one, a task from an interaction takes the
 // interaction's only project or deal, and with several the parent must be
-// chosen (WORK-INV-06). interaction is the origin given, or "".
-func (ws *Workspace) resolveParent(rec *Task, interaction string) error {
+// chosen (WORK-INV-06). interaction is the origin given, or "". It returns the tags
+// of what the task inherits from: its parent or, without one, its interaction.
+func (ws *Workspace) resolveParent(rec *Task, interaction string) (tags []string, err error) {
 	if rec.Project == "" && rec.Deal == "" && interaction != "" {
 		it, _, err := interactions.load(ws, interaction)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		switch candidates := slices.Concat(it.Projects, it.Deals); len(candidates) {
 		case 0:
+			tags = it.Tags
 		case 1:
 			if strings.HasPrefix(candidates[0], "pr_") {
 				rec.Project = candidates[0]
@@ -481,7 +487,7 @@ func (ws *Workspace) resolveParent(rec *Task, interaction string) error {
 				rec.Deal = candidates[0]
 			}
 		default:
-			return invalidValue("project", "choose one with --project or --deal",
+			return nil, invalidValue("project", "choose one with --project or --deal",
 				"the interaction %s is linked to %d deals and projects, so the task's parent must be chosen", interaction, len(candidates)).
 				with("allowed", candidates)
 		}
@@ -490,14 +496,17 @@ func (ws *Workspace) resolveParent(rec *Task, interaction string) error {
 	case rec.Project != "":
 		p, err := ws.holderProject(rec.Holder, "project", rec.Project)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		return projectAccepts(p)
+		return p.Tags, projectAccepts(p)
 	case rec.Deal != "":
-		_, err := ws.holderDeal(rec.Holder, "deal", rec.Deal)
-		return err
+		d, err := ws.holderDeal(rec.Holder, "deal", rec.Deal)
+		if err != nil {
+			return nil, err
+		}
+		return d.Tags, nil
 	}
-	return nil
+	return tags, nil
 }
 
 // dealManager is the first manager of a new task's deal, its own or its
@@ -628,7 +637,7 @@ func (ws *Workspace) UpdateTask(actorID, id string, ch TaskChange, opt ViewOptio
 			return nil, err
 		}
 	}
-	addRelated, err := ws.checkRelated(actor.Holder, "related", ch.Related)
+	addRelated, _, err := ws.checkRelated(actor.Holder, "related", ch.Related)
 	if err != nil {
 		return nil, err
 	}

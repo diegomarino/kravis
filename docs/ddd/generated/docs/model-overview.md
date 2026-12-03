@@ -208,6 +208,9 @@ Keep the workspace's records, catalogs and holder partition consistent, and expo
 - `WORKSPACE-AC-24` - A list filtered by several tags shows only the records that have all of them; a filter by any of several tags shows those with at least one.
 - `WORKSPACE-AC-25` - With a tag catalog, a tag outside it is refused with INVALID_VALUE on a create, an update and a list filter.
 - `WORKSPACE-AC-26` - kravis log repair closes the gaps check reports in one record's chain, also once the record is deleted: after an event is lost, it writes one repair event per gap, and check then returns no finding.
+- `WORKSPACE-AC-28` - A new project inherits from its deal; a task from its project or deal, or from its interaction when it has no parent; an interaction from its deals and projects; a note from the deals and projects among its subjects. Several parents give the union of their tags, and the tags given are added to it.
+- `WORKSPACE-AC-29` - A repeated create that finds its record compares only the tags it was given, so a change of the parent's tags, or an inherited tag removed from the record, is not a DEDUP_CONFLICT, and the record stays as it is.
+- `WORKSPACE-AC-30` - A parent's tag that is malformed or outside the tag catalog is not inherited and does not block the create. Without inherited tag prefixes nothing is inherited, and a prefix that is repeated or not lowercase words with a final hyphen makes config.json invalid.
 - `WORKSPACE-INV-01` - Every work record (deal, project, task, interaction, note) has exactly one holder, which is an own organization.
 - `WORKSPACE-INV-02` - A work record takes its holder from its actor when it is created, and that holder matches the holder of every record it is structurally linked to.
 - `WORKSPACE-INV-03` - A record's holder never changes.
@@ -225,6 +228,7 @@ Keep the workspace's records, catalogs and holder partition consistent, and expo
 - `WORKSPACE-INV-16` - Every successful write of a record, a create, an update or a delete, leaves exactly one immutable event in the change log, written after the record as a new object of its own, so concurrent writers never contend for it. An event that cannot be written never undoes the record: the write succeeds with the EVENT_NOT_WRITTEN warning, and check reports the gap. A write that changes nothing leaves no event.
 - `WORKSPACE-INV-17` - A record's events form one chain of versions: from its first event, each starts at the version the previous one left, and the last leaves the record's current version, or 0 once it is deleted. check reports a chain with a gap. A record written before the change log existed has no events, or a first event above version 0, and that is no gap.
 - `WORKSPACE-INV-18` - An actor's log shows only the events of its own holder's records and of the people, organizations and users every holder shares, as its reads of records do, unless it asks for every holder.
+- `WORKSPACE-INV-19` - A create copies from the record's direct parents the tags that start with one of the configured inherited tag prefixes, and only a create does: no update adds or removes an inherited tag, and the next task of a series copies the previous task's tags without inheriting again. An inherited tag is a tag of the record like any other.
 
 ## Use Cases
 
