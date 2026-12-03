@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0](https://github.com/diegomarino/kravis/compare/v0.7.0...v0.8.0) (2026-12-03)
+
+
+### Features
+
+* **cli:** kravis daily reports the day of a human or the team ([#134](https://github.com/diegomarino/kravis/issues/134)) ([eff28c3](https://github.com/diegomarino/kravis/commit/eff28c3545a823f48d7da375e1f3c525714524fa))
+* creates inherit their parents' tags by prefix ([#135](https://github.com/diegomarino/kravis/issues/135)) ([1732651](https://github.com/diegomarino/kravis/commit/1732651b9bf479559208d7220099fa2cf9a24dfe))
+
 ## [0.7.0](https://github.com/diegomarino/kravis/compare/v0.6.0...v0.7.0) (2026-12-01)
 
 
