@@ -24,6 +24,7 @@ var commandHelp = map[string]struct{ long, example string }{
 	"schema":    {example: "  kravis schema note"},
 	"search":    {example: "  kravis search bluefield"},
 	"changes":   {example: "  kravis changes --since 2026-11-24"},
+	"daily":     {example: "  kravis daily"},
 
 	// Users.
 	"user create": {

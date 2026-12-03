@@ -44,7 +44,7 @@ type refPage struct {
 }
 
 var refPages = []refPage{
-	{title: "Workspace", weight: 4, fresh: true, commands: []string{"init", "workspace", "check", "schema", "search", "changes"}},
+	{title: "Workspace", weight: 4, fresh: true, commands: []string{"init", "workspace", "check", "schema", "search", "changes", "daily"}},
 	{group: "user", title: "Users", weight: 10, file: "users/us_<key>.json", anchor: "user-file",
 		record: domain.User{}, recordID: "us_pam-agent-task-worker", snapshotAfter: "user create"},
 	{group: "organization", title: "Organizations", weight: 20, file: "organizations/org_<slug>.json", anchor: "organization-file",

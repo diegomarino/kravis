@@ -64,6 +64,7 @@ useCases:
     use-case:set-up-a-workspace,
     use-case:find-a-record,
     use-case:follow-what-changed,
+    use-case:review-the-day,
     use-case:audit-changes
   ]
 decisions:

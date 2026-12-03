@@ -1,0 +1,13 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORK-AC-10
+model: model:kravis
+ownerDomain: domain:work
+classification: acceptance-criterion
+statement: The daily report is of the actor, of the handler when the actor is
+  an agent, or of the human given by --user, who must work for the actor's
+  holder; it shows the tasks they are the assignee of, the deals they manage,
+  and the changes in those and in the projects, tasks, interactions and notes
+  of those deals, by any author. With --team it covers the actor's holder, and
+  it does not go with --user.
+status: active

@@ -113,6 +113,8 @@ type ChangesOptions struct {
 	Types []string
 	// Holder limits work records to one holder's; "" is no limit.
 	Holder string
+	// only, when set, narrows the records further: kravis daily's.
+	only func(*storage.Base) bool
 	// Page holds the limit and the cursor.
 	Page ListOptions
 }
@@ -168,6 +170,10 @@ func (ws *Workspace) Changes(o ChangesOptions) (*ListResult, error) {
 	keep, given, shown, err := ws.changeKeep(ChangeFilter{UpdatedSince: o.Since, UpdatedBy: o.By})
 	if err != nil {
 		return nil, err
+	}
+	if o.only != nil {
+		updated := keep
+		keep = func(m *storage.Base) bool { return updated(m) && o.only(m) }
 	}
 	echo := func(m map[string]any) map[string]any {
 		out := applied("holder", o.Holder, "since", m["updated_since"], "by", m["updated_by"])

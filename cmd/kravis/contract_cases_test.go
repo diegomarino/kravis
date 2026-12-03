@@ -200,6 +200,19 @@ func contractCases() []contractCase {
 		fail("UNKNOWN_FIELD", "search", "vance", "--fields", "wizardry"),
 	)
 
+	// --- daily ---------------------------------------------------------------
+	add(
+		read("daily"),
+		read("daily", "--team", "--since", "3d", "--deals-limit", "1"),
+		read("daily", "--user", "us_pam", "--since", "2026-11-24"),
+		read("daily", "--team", "--tag", "one-off", "--any-tag", "recurring"),
+		fail("INVALID_VALUE", "daily", "--team", "--user", "us_pam"),
+		fail("INVALID_VALUE", "daily", "--since", "yesterday"),
+		fail("INVALID_VALUE", "daily", "--deals-limit", "-1"),
+		fail("NOT_FOUND", "daily", "--user", "us_creed-nobody"),
+		fail("MISSING_ACTOR", "daily").inState("dunder, no default actor"),
+	)
+
 	// --- log -------------------------------------------------------------------
 	add(
 		read("log", "--limit", "3"),
