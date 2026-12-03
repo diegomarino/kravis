@@ -13,7 +13,7 @@ func (a *app) dailyCommand() *cobra.Command {
 		Use:   "daily",
 		Short: "Report the day of one human or, with --team, of the holder: tasks, deals and changes",
 		Long: "One response with the live tasks that are overdue, due today, due in the rest of this week (up to Sunday) and undated, each in one section; " +
-			"the live deals, least recent activity first; and the records updated since --since, as kravis changes shows them. " +
+			"the live deals, least recent activity first; and the records updated since --since, one row each (see kravis changes). " +
 			"Dates are in the workspace timezone. It is the day of the actor, or of the handler when the actor is an agent, or of --user: the tasks they " +
 			"are the assignee of and the deals they manage, live; its changes also cover their closed tasks and deals, and the projects, tasks, interactions and notes of those deals, by any author. " +
 			"--team covers everything of the actor's holder. --tag and --any-tag look at each record's own tags, " +
