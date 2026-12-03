@@ -1,0 +1,10 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-AC-27
+model: model:kravis
+ownerDomain: domain:workspace
+classification: acceptance-criterion
+statement: The daily report with tags keeps, in every section, only the records
+  whose own tags match, whatever the tags of their deal or project, so the
+  changes leave out the types without tags.
+status: active

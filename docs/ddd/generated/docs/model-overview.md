@@ -29,6 +29,7 @@ Follow each deal through its pipeline with every party involved, the roles each 
 - `DEALS-AC-01` - A general deal update cannot change the stage, and moving a deal to a lost stage without a lost reason fails with the allowed reasons.
 - `DEALS-AC-02` - A deal list with --stale <days> shows only the live deals whose last activity is before now minus that many days, oldest activity first with its last_activity, combined with AND with the other filters; an interaction touched since keeps its deal out.
 - `DEALS-AC-03` - A task created without an assignee, whose deal (its own, its project's or its interaction's) has managers, is assigned to the first of them. Without managers or without a deal, the assignee is still required. Changing a deal's managers leaves its existing tasks as they are.
+- `DEALS-AC-04` - The daily report lists the live deals, least recent activity first, each with its last activity, up to the limit given, with the total of those it covers.
 - `DEALS-INV-01` - Every deal is in exactly one pipeline and in exactly one of its stages. The MVP has a single built-in pipeline whose default stages are prospect, engaged and closing (ongoing), won, and lost.
 - `DEALS-INV-02` - A deal changes stage only through its stage transition, which may move it to any stage of its pipeline; a general update cannot change the stage.
 - `DEALS-INV-03` - Moving a deal to a stage of the lost category requires a lost reason from the catalog. Moving it back to an ongoing stage clears the reason.
@@ -150,6 +151,8 @@ Track the projects and tasks that holders' humans and agents must get done.
 - `WORK-AC-06` - A series whose rule has COUNT=3 ends at its third task, counted from the series' start even when the first task was deleted: closing the third creates nothing.
 - `WORK-AC-07` - A task closed after its due date gives a next due date counted from the due date, not from the day of the close.
 - `WORK-AC-08` - A close interrupted after the next task was created and before the close was written, when repeated, closes the task and leaves one next task.
+- `WORK-AC-09` - The daily report puts each live task, with dates in the workspace timezone, in at most one section (overdue, due today, due in the rest of the calendar week up to Sunday, or undated), and leaves out tasks due later.
+- `WORK-AC-10` - The daily report is of the actor, of the handler when the actor is an agent, or of the human given by --user, who must work for the actor's holder; it shows the tasks they are the assignee of, the deals they manage, and the changes in those and in the projects, tasks, interactions and notes of those deals, by any author. With --team it covers the actor's holder, and it does not go with --user.
 - `WORK-INV-01` - A task has at most one work parent, a project or a deal. A task in a project belongs to that project's deal, if it has one. A task without a parent is an internal task of its holder.
 - `WORK-INV-02` - A project is tied to at most one deal, and a deal may have any number of projects.
 - `WORK-INV-03` - Every task has exactly one assignee: a live human of the task's holder.
@@ -208,6 +211,7 @@ Keep the workspace's records, catalogs and holder partition consistent, and expo
 - `WORKSPACE-AC-24` - A list filtered by several tags shows only the records that have all of them; a filter by any of several tags shows those with at least one.
 - `WORKSPACE-AC-25` - With a tag catalog, a tag outside it is refused with INVALID_VALUE on a create, an update and a list filter.
 - `WORKSPACE-AC-26` - kravis log repair closes the gaps check reports in one record's chain, also once the record is deleted: after an event is lost, it writes one repair event per gap, and check then returns no finding.
+- `WORKSPACE-AC-27` - The daily report with tags keeps, in every section, only the records whose own tags match, whatever the tags of their deal or project, so the changes leave out the types without tags.
 - `WORKSPACE-INV-01` - Every work record (deal, project, task, interaction, note) has exactly one holder, which is an own organization.
 - `WORKSPACE-INV-02` - A work record takes its holder from its actor when it is created, and that holder matches the holder of every record it is structurally linked to.
 - `WORKSPACE-INV-03` - A record's holder never changes.
@@ -307,6 +311,15 @@ An agent records an email or a meeting with its participants and source referenc
 - Requires: `IDENTITY-INV-04`, `IDENTITY-INV-05`, `WORKSPACE-INV-14`
 - Preserves: `WORKSPACE-INV-01`, `WORKSPACE-INV-02`, `INTERACTIONS-INV-01`, `INTERACTIONS-INV-02`, `INTERACTIONS-INV-03`, `INTERACTIONS-INV-04`, `INTERACTIONS-INV-05`, `INTERACTIONS-INV-06`, `INTERACTIONS-INV-07`, `INTERACTIONS-INV-08`, `INTERACTIONS-INV-09`, `WORK-INV-05`, `WORK-INV-06`
 - Establishes: `INTERACTIONS-AC-01`, `WORKSPACE-AC-01`, `WORKSPACE-AC-02`, `WORKSPACE-AC-03`, `WORKSPACE-AC-04`, `WORKSPACE-AC-07`, `WORKSPACE-AC-08`
+- Interfaces: none
+
+### Review the day (`use-case:review-the-day`)
+
+A human, or an agent for one human or a whole holder, gets in one read the tasks that need attention today and this week, the deals by how long they have been quiet, and what changed since the last review.
+
+- Requires: none
+- Preserves: `WORKSPACE-INV-12`
+- Establishes: `WORK-AC-09`, `WORK-AC-10`, `DEALS-AC-04`, `WORKSPACE-AC-27`
 - Interfaces: none
 
 ### Run a deal (`use-case:run-a-deal`)

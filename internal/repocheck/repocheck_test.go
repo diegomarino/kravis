@@ -252,7 +252,8 @@ func TestModelIDsAreReadable(t *testing.T) {
 // WORKSPACE-AC-23..25 and WORKSPACE-INV-15, then stale lists: WORK-AC-03 and DEALS-AC-02,
 // then the change log: WORKSPACE-AC-19..22 and WORKSPACE-INV-16..18, then recurring tasks: WORK-INV-10 and WORK-AC-04..08, then the repair of
 // a gap in the change log: WORKSPACE-AC-26, then deal managers: DEALS-INV-06
-// and DEALS-AC-03.
+// and DEALS-AC-03, then the daily report: WORK-AC-09 and -10, DEALS-AC-04 and
+// WORKSPACE-AC-27.
 func expectedScope() []string {
 	var ids []string
 	add := func(prefix string, from, to int, skip ...int) {
@@ -262,16 +263,16 @@ func expectedScope() []string {
 			}
 		}
 	}
-	add("WORKSPACE-AC", 1, 26)
+	add("WORKSPACE-AC", 1, 27)
 	add("IDENTITY-AC", 1, 1)
 	add("INTERACTIONS-AC", 1, 2)
-	add("WORK-AC", 1, 8)
+	add("WORK-AC", 1, 10)
 	add("WORKSPACE-INV", 1, 18)
 	add("IDENTITY-INV", 1, 6)
 	add("DIRECTORY-INV", 1, 4)
 	add("INTERACTIONS-INV", 1, 10)
 	add("WORK-INV", 1, 10)
-	add("DEALS-AC", 1, 3)
+	add("DEALS-AC", 1, 4)
 	add("DEALS-INV", 1, 6)
 	return ids
 }
@@ -283,8 +284,8 @@ func TestScopeIsExactlyTheIncrement(t *testing.T) {
 	}
 	got := readScope(string(data))
 	want := expectedScope()
-	if len(want) != 94 {
-		t.Fatalf("the expected scope has %d IDs, want 40 criteria and 54 invariants", len(want))
+	if len(want) != 98 {
+		t.Fatalf("the expected scope has %d IDs, want 44 criteria and 54 invariants", len(want))
 	}
 	slices.Sort(got)
 	slices.Sort(want)

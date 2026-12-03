@@ -222,6 +222,7 @@ Every command, with its flags, the values they accept and examples of its output
 | `kravis schema [type]` | See Discovery |
 | `kravis search <text> [--type <type>]… [--all] [--fields <a,b>] [--full] [--limit <n>] [--cursor <c>]` | Finds records by their own text, without knowing their type or ID. See [Search](#search) |
 | `kravis changes --since <instant> [--by <user>]… [--type <type>]… [--all-holders] [--limit <n>] [--cursor <c>]` | Lists the records of every type updated since an instant. See [Changes](#changes) |
+| `kravis daily [--user <human> \| --team] [--since <instant>] [--deals-limit <n>] [--tag <tag>]… [--any-tag <tag>]…` | The day of one human or of the holder: tasks, deals and changes. See [Daily](#daily) |
 | `kravis log [--since <instant>] [--until <instant>] [--by <user>]… [--type <type>]… [--id <id>]… [--holder <holder>] [--limit <n>] [--cursor <c>]` | Lists the change log, oldest first. See [Log](#log) |
 | `kravis log repair <id>` | Closes the gaps of one record's change log that `check` reports as `EVENT_MISSING`, also once the record is gone. See [Log](#log) |
 | `kravis check` | Prints its findings (`code`, record, `message`) on stdout as `data` and exits 6 if there are any. They are data, not a failure of the command. It never writes |
@@ -295,6 +296,17 @@ For example, `kravis search "ruiz acme"` has `"filters": {"holder": "org_acme-ex
 - **Scope.** The records of the actor's holder plus users, people and organizations, stated in `filters.holder`; `--all-holders` removes the limit, as in a `list`.
 - **Response.** The list shape: `data`, `filters` (`holder`, `since` as an instant in UTC, `by` and `type` when given), `total` and `next_cursor`.
 - **Order.** By `updated_at`, oldest first, with the ID breaking ties.
+
+## Daily
+
+`kravis daily` reports the day of one human, or of the whole holder with `--team`, in one response. It reads each type once and never writes.
+
+- **Whose day.** The actor's, or the handler's when the actor is an agent. `--user <human>` gives another human of the actor's holder, without changing the actor. Without an actor, `--user` gives the holder too, `--team` has no holder limit, and neither is `MISSING_ACTOR`. `--user` with `--team`, an agent or a human of another holder is `INVALID_VALUE` with `details.field: "user"`; a user that does not exist is `NOT_FOUND`.
+- **Tasks.** `overdue`, `today`, `this_week` and `undated` are arrays of live tasks (open or waiting) in their compact view: due before today, today, from tomorrow to this week's Sunday, and without a due date. Each task is in one section at most: those due after Sunday are in none. All are complete, in the order of `task list`. Dates are in the workspace timezone. A human's are the tasks they are the assignee of.
+- **Deals.** `deals` has `data`, the live deals with their `last_activity` (as `--stale` defines it), least recent first, and `total`. A human's are those they manage. `--deals-limit <n>` (50 by default, 0 for all) limits only this section, and there is no cursor.
+- **Changes.** `changes` holds every row `kravis changes` gives since `--since` (24h by default, any instant `kravis changes` takes). A human's are their tasks and the deals they manage, live or not, and the projects, tasks, interactions and notes of those deals, by any author. People, organizations and users appear only with `--team`. As in `kravis changes`, deletes do not show, nor which fields changed: `kravis log` has them.
+- **Tags.** `--tag` and `--any-tag` work as in lists, on every section and on each record's own tags, whatever those of its deal or project. With them the changes leave out people, organizations and users, which have no tags.
+- **Response.** `data` with the six sections and `filters` (`holder`, `user`, `today`, `week_end`, `since`, `deals_limit`, and `tag` and `any_tag` when given). It has no `total` or `next_cursor` of its own. On a terminal, one table per section.
 
 ## Log
 

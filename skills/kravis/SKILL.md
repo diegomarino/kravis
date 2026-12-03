@@ -82,6 +82,17 @@ For a routine summary ("what changed since this morning", "what did each agent d
 
 Every list takes the same filters for its own type: `--updated-since`, `--updated-before` and `--created-since`, and `--updated-by` and `--created-by` (repeatable), for example `kravis task list --updated-since 2026-11-30 --updated-by <agent>`. An instant is an RFC 3339 time (`2026-11-30T08:30:00+01:00`; without the offset it is in the workspace timezone), a date (its midnight in the workspace timezone) or hours or days back from now (`12h`, `7d`). Save the time of a run and pass it as `--since` next time.
 
+## Report the day
+
+`kravis daily` gives in one response a human's live tasks (`overdue`, `today`, `this_week`, `undated`), the live deals they manage, least recent activity first, and `changes` in their work. It is the day of the actor, or of your handler when you are the actor.
+
+- For another human of your holder, without changing the actor: `kravis daily --user <user>`.
+- For the whole team: `kravis daily --team`.
+- Changes cover the last 24 hours. On a Monday use `kravis daily --since 3d`, which reaches the same hour on Friday (`64h` does not). After a holiday pass the date of the last working day: `kravis daily --since 2026-11-27`.
+- Deals stop at 50 and `deals.total` says how many there are: `--deals-limit 0` gives them all. The other sections are always complete.
+- `kravis daily --team --tag <tag>` narrows every section to records with that tag of their own, whatever the tags of their deal or project: a record without the tag does not show.
+- A change says that a record changed, not what: `kravis log --id <id> --since 24h` names the fields.
+
 ## Measure outreach
 
 For "what outreach did Ana do in November": the outbound interactions she started, in the month.
