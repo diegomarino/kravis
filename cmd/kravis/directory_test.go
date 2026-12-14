@@ -522,9 +522,18 @@ func TestDIRECTORY_INV_05_APersonHasPhonesThatNeverIdentifyThem(t *testing.T) {
 	if d := data(t, e.ok("person", "get", elenaID, "--fields", "phones")); fmt.Sprint(d["phones"]) != want {
 		t.Errorf("after the updates: %v", d["phones"])
 	}
+	// A member Kravis does not know, written by hand into a phone, survives a rewrite of the person.
+	rec := readRecord(t, path)
+	rec["phones"].([]any)[1].(map[string]any)["label"] = "front desk"
+	raw, _ = json.Marshal(rec)
+	must(t, os.WriteFile(path, raw, 0o600))
+	e.ok("person", "update", elenaID, "--name", "Elena Ruiz Soto", "--phone", "home:+1 202 555 0143;ext=12")
+	if p := readRecord(t, path)["phones"].([]any)[1].(map[string]any); p["label"] != "front desk" || fmt.Sprint(p["types"]) != "[home]" {
+		t.Errorf("the unknown member of a phone is lost: %v", p)
+	}
 	// The same number with another extension is another phone; the number alone matches none of them.
 	outcomeOf(t, e.ok("person", "update", elenaID, "--remove-phone", "+1 202 555 0143"), "unchanged")
-	out = e.ok("person", "update", elenaID, "--remove-phone", " +1  202 555 0143 ;ext=12", "--remove-phone", "+1 202 555 0178")
+	out = e.ok("person", "update", elenaID, "--remove-phone", " +1  202 555 0143 ;ext=12", "--remove-phone", "work,cell:+1 202 555 0178")
 	want = "[map[number:+34 600 123 456 types:[work]] map[extension:34 number:+1 202 555 0143]]"
 	if d := outcomeOf(t, out, "updated"); fmt.Sprint(d["phones"]) != want {
 		t.Errorf("after the removals: %v", d["phones"])

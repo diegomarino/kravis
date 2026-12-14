@@ -14,16 +14,17 @@ import (
 type Phone struct {
 	Number    string   `json:"number" jsonschema:"description=the number as typed: an optional + then digits with spaces or - . ( ) / between them"`
 	Extension string   `json:"extension,omitempty" jsonschema:"description=the extension: digits only"`
-	Types     []string `json:"types,omitempty" jsonschema:"description=vCard 4.0 TEL types (RFC 6350): work home text voice fax cell video pager textphone"`
+	Types     []string `json:"types,omitempty" jsonschema:"description=vCard 4.0 types (RFC 6350): the general work and home and the TEL types text voice fax cell video pager textphone"`
 }
+
+// Identity is what identifies a phone within its person, so the unknown
+// members found on disk follow it when the list is rewritten.
+func (p Phone) Identity() string { return p.key() }
 
 // phoneTypes are the labels a phone may carry, in the order a phone keeps
 // them: the general TYPE values work and home of vCard 4.0 (RFC 6350 §5.6),
 // then the TEL types (§6.4.1).
 var phoneTypes = []string{"work", "home", "text", "voice", "fax", "cell", "video", "pager", "textphone"}
-
-// PhoneTypes lists the labels a phone may carry.
-func PhoneTypes() []string { return slices.Clone(phoneTypes) }
 
 // The limits of a phone: the digits of its number and of its extension.
 const (
@@ -33,34 +34,49 @@ const (
 	extensionMark      = ";ext="
 )
 
+// space is the whitespace a phone may carry: ASCII only, written so that Go
+// and JSON Schema (ECMA-262) patterns read it the same way.
+const space = `[ \t\n\v\f\r]`
+
+func isSpace(r rune) bool { return strings.ContainsRune(" \t\n\v\f\r", r) }
+
+// trimSpace trims the whitespace of space.
+func trimSpace(s string) string { return strings.TrimFunc(s, isSpace) }
+
+// normalPhone is how phone numbers are compared: trimmed, with inner
+// whitespace collapsed to one space.
+func normalPhone(s string) string { return strings.Join(strings.FieldsFunc(s, isSpace), " ") }
+
 // phoneNumberShape is the shape of a phone number, with sep the class of
 // characters allowed between its digits.
-func phoneNumberShape(sep string) string { return `\+?\(?[0-9](?:[` + sep + `().\-/]*[0-9])*` }
+func phoneNumberShape(sep string) string { return `\+?\(?[0-9](?:(?:` + sep + `|[().\-/])*[0-9])*` }
+
+// extensionShape is the shape of an extension.
+var extensionShape = fmt.Sprintf(`[0-9]{1,%d}`, extensionMaxDigits)
 
 var (
 	phoneNumberForm = regexp.MustCompile(`^` + phoneNumberShape(" ") + `$`)
-	extensionForm   = regexp.MustCompile(`^[0-9]{1,10}$`)
+	extensionForm   = regexp.MustCompile(`^` + extensionShape + `$`)
 )
 
 // PhoneInputPattern is the shape of a phone as the flags take it, before
-// it is trimmed: [type[,type…]:]number[;ext=N]. PhoneDigitsPattern counts
-// the digits of its number. Together they accept what ParsePhone accepts.
+// it is trimmed: [type[,type…]:]number[;ext=N]. With PhoneDigitsPattern it
+// accepts what parsePhone accepts.
 func PhoneInputPattern() string {
-	t := `\s*(?:` + strings.Join(phoneTypes, "|") + `)\s*`
-	return `^(?:` + t + `(?:,` + t + `)*:)?\s*` + phoneNumberShape(`\s`) + `\s*(?:;ext=\s*[0-9]{1,10}\s*)?$`
+	t := space + `*(?:` + strings.Join(phoneTypes, "|") + `)` + space + `*`
+	return `^(?:` + t + `(?:,` + t + `)*:)?` + space + `*` + phoneNumberShape(space) + space +
+		`*(?:;ext=` + space + `*` + extensionShape + space + `*)?$`
 }
 
 // PhoneDigitsPattern says that the number of a phone, up to its extension,
-// has 3 to 20 digits.
-const PhoneDigitsPattern = `^[^0-9;]*(?:[0-9][^0-9;]*){3,20}(?:;.*)?$`
+// has as many digits as a phone may have.
+func PhoneDigitsPattern() string {
+	return fmt.Sprintf(`^[^0-9;]*(?:[0-9][^0-9;]*){%d,%d}(?:;[\s\S]*)?$`, phoneMinDigits, phoneMaxDigits)
+}
 
-// NormalPhone is how phone numbers are compared: trimmed, with inner
-// whitespace collapsed to one space.
-func NormalPhone(s string) string { return strings.Join(strings.Fields(s), " ") }
-
-// Key is what identifies a phone within one person: its number and its
+// key is what identifies a phone within one person: its number and its
 // extension, written as the flags take them.
-func (p Phone) Key() string {
+func (p Phone) key() string {
 	if p.Extension == "" {
 		return p.Number
 	}
@@ -74,7 +90,7 @@ func phoneNumberProblem(n string) string {
 			digits++
 		}
 	}
-	if n != NormalPhone(n) || !phoneNumberForm.MatchString(n) || digits < phoneMinDigits || digits > phoneMaxDigits {
+	if n != normalPhone(n) || !phoneNumberForm.MatchString(n) || digits < phoneMinDigits || digits > phoneMaxDigits {
 		return fmt.Sprintf("%q is not a phone number such as +1 202 555 0143", n)
 	}
 	return ""
@@ -98,42 +114,49 @@ func phoneTypeProblem(t string) string {
 // whether it has the extension mark.
 func splitKey(s string) (number, ext string, hasExt bool) {
 	number, ext, hasExt = strings.Cut(s, extensionMark)
-	return NormalPhone(number), strings.TrimSpace(ext), hasExt
+	return normalPhone(number), trimSpace(ext), hasExt
 }
 
-// ParsePhone reads a phone as the flags take it: [type[,type…]:]number[;ext=N].
-// Types are kept in the order of PhoneTypes, without repeats.
-func ParsePhone(s string) (Phone, error) {
-	refuse := func(hint, problem string) *Error {
-		return invalidValue("phone", hint, "%s", problem).with("value", strings.TrimSpace(s))
-	}
-	labels, rest, typed := strings.Cut(s, ":")
+// typePrefix splits the types off a phone written as
+// [type[,type…]:]number[;ext=N]; typed says whether it has the colon.
+func typePrefix(s string) (labels []string, rest string, typed bool) {
+	before, rest, typed := strings.Cut(s, ":")
 	if !typed {
-		labels, rest = "", s
+		return nil, s, false
 	}
-	var p Phone
+	for _, t := range strings.Split(before, ",") {
+		labels = append(labels, trimSpace(t))
+	}
+	return labels, rest, true
+}
+
+// parsePhone reads a phone as the flags take it: [type[,type…]:]number[;ext=N].
+// Types are kept in the order of phoneTypes, without repeats.
+func parsePhone(s string) (Phone, error) {
+	refuse := func(hint, problem string) *Error {
+		return invalidValue("phone", hint, "%s", problem).with("value", trimSpace(s))
+	}
+	labels, rest, _ := typePrefix(s)
 	number, ext, hasExt := splitKey(rest)
+	for _, t := range labels {
+		if pr := phoneTypeProblem(t); pr != "" {
+			hint := ""
+			if strings.EqualFold(t, "tel") {
+				hint = "drop tel: and give [type[,type…]:]number[;ext=N], such as work:+1 202 555 0143;ext=12"
+			}
+			return Phone{}, refuse(hint, pr).with("allowed", slices.Clone(phoneTypes))
+		}
+	}
 	if pr := phoneNumberProblem(number); pr != "" {
-		return p, refuse("write it as [type[,type…]:]number[;ext=N], such as work,cell:+1 202 555 0143;ext=12", pr)
+		return Phone{}, refuse("write it as [type[,type…]:]number[;ext=N], such as work,cell:+1 202 555 0143;ext=12", pr)
 	}
 	if pr := extensionProblem(ext); hasExt && pr != "" {
-		return p, refuse("an extension is digits only, after ;ext=", pr)
+		return Phone{}, refuse("an extension is digits only, after ;ext=", pr)
 	}
-	p.Number, p.Extension = number, ext
-	if typed {
-		for _, t := range strings.Split(labels, ",") {
-			t = strings.TrimSpace(t)
-			if pr := phoneTypeProblem(t); pr != "" {
-				return Phone{}, refuse("", pr).with("allowed", PhoneTypes())
-			}
-			p.Types = append(p.Types, t)
-		}
-		p.Types = sortedTypes(p.Types)
-	}
-	return p, nil
+	return Phone{Number: number, Extension: ext, Types: sortedTypes(labels)}, nil
 }
 
-// sortedTypes puts types in the order of PhoneTypes, without repeats.
+// sortedTypes puts types in the order of phoneTypes, without repeats.
 func sortedTypes(types []string) []string {
 	var out []string
 	for _, t := range phoneTypes {
@@ -144,51 +167,65 @@ func sortedTypes(types []string) []string {
 	return out
 }
 
+// sameTypes says whether two lists of types hold the same types, in any
+// order: a phone written by hand may keep them in another order.
+func sameTypes(a, b []string) bool {
+	set := func(l []string) []string { return slices.Compact(slices.Sorted(slices.Values(l))) }
+	return slices.Equal(set(a), set(b))
+}
+
 // parsePhones reads the phones of a write, in the order given. A phone given
 // twice with the same types counts once; with other types it is refused.
 func parsePhones(values []string) ([]Phone, error) {
 	var out []Phone
 	for _, v := range values {
-		p, err := ParsePhone(v)
+		p, err := parsePhone(v)
 		if err != nil {
 			return nil, err
 		}
-		i := slices.IndexFunc(out, func(q Phone) bool { return q.Key() == p.Key() })
+		i := slices.IndexFunc(out, func(q Phone) bool { return q.key() == p.key() })
 		switch {
 		case i < 0:
 			out = append(out, p)
-		case !slices.Equal(out[i].Types, p.Types):
+		case !sameTypes(out[i].Types, p.Types):
 			return nil, invalidValue("phone", "give each phone once, with all its types",
-				"the phone %q is given twice with different types", p.Key()).with("value", p.Key())
+				"the phone %q is given twice with different types", p.key()).with("value", p.key())
 		}
 	}
 	return out, nil
 }
 
 // addPhones adds phones to a list, in order: a phone the list has keeps its
-// position and takes the new types.
+// position and takes the new types, unless it has them already.
 func addPhones(list, add []Phone) []Phone {
 	for _, p := range add {
-		if i := slices.IndexFunc(list, func(q Phone) bool { return q.Key() == p.Key() }); i >= 0 {
-			list[i].Types = p.Types
-		} else {
+		i := slices.IndexFunc(list, func(q Phone) bool { return q.key() == p.key() })
+		switch {
+		case i < 0:
 			list = append(list, p)
+		case !sameTypes(list[i].Types, p.Types):
+			list[i].Types = p.Types
 		}
 	}
 	return list
 }
 
 // removePhones drops the phones whose number[;ext=N] is one of keys, both
-// sides normalized the same way. The keys are not validated, so a stored
-// value that is not a valid phone, written by hand, can still be removed.
+// sides normalized the same way. A key may carry the types of the --phone
+// form, which are ignored. The keys are not validated otherwise, so a
+// stored value that is not a valid phone, written by hand, can still be
+// removed.
 func removePhones(list []Phone, keys []string) []Phone {
 	var drop []string
 	for _, k := range keys {
+		if labels, rest, typed := typePrefix(k); typed && !slices.ContainsFunc(labels, func(t string) bool { return phoneTypeProblem(t) != "" }) {
+			k = rest
+		}
 		n, e, _ := splitKey(k)
-		drop = append(drop, Phone{Number: n, Extension: e}.Key())
+		drop = append(drop, Phone{Number: n, Extension: e}.key())
 	}
 	return slices.DeleteFunc(list, func(p Phone) bool {
-		return slices.Contains(drop, Phone{Number: NormalPhone(p.Number), Extension: strings.TrimSpace(p.Extension)}.Key())
+		return slices.Contains(drop, Phone{Number: normalPhone(p.Number), Extension: trimSpace(p.Extension)}.key())
 	})
 }
 
@@ -197,9 +234,9 @@ func removePhones(list []Phone, keys []string) []Phone {
 func phoneClashes(ex *Person, phones []Phone) []clash {
 	var out []clash
 	for _, p := range phones {
-		i := slices.IndexFunc(ex.Phones, func(q Phone) bool { return q.Key() == p.Key() })
-		out = append(out, clashing("phone", i < 0 || !slices.Equal(ex.Phones[i].Types, p.Types), p.Key(),
-			"an email given belongs to %s, which does not have the phone %q with these types", ex.ID, p.Key()))
+		i := slices.IndexFunc(ex.Phones, func(q Phone) bool { return q.key() == p.key() })
+		out = append(out, clashing("phone", i < 0 || !sameTypes(ex.Phones[i].Types, p.Types), p.key(),
+			"an email given belongs to %s, which does not have the phone %q with these types", ex.ID, p.key()))
 	}
 	return out
 }
@@ -230,11 +267,11 @@ func phoneRules(p *Person) []string {
 				out = append(out, pr)
 			}
 			if slices.Contains(ph.Types[:j], t) {
-				out = append(out, fmt.Sprintf("the phone %q has the type %q twice", ph.Key(), t))
+				out = append(out, fmt.Sprintf("the phone %q has the type %q twice", ph.key(), t))
 			}
 		}
-		if slices.ContainsFunc(p.Phones[:i], func(q Phone) bool { return q.Key() == ph.Key() }) {
-			out = append(out, fmt.Sprintf("phone %q is repeated", ph.Key()))
+		if slices.ContainsFunc(p.Phones[:i], func(q Phone) bool { return q.key() == ph.key() }) {
+			out = append(out, fmt.Sprintf("the phone %q is repeated", ph.key()))
 		}
 	}
 	return out

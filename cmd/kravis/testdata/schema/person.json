@@ -44,14 +44,14 @@
         "items": {
           "allOf": [
             {
-              "pattern": "^[^0-9;]*(?:[0-9][^0-9;]*){3,20}(?:;.*)?$"
+              "pattern": "^[^0-9;]*(?:[0-9][^0-9;]*){3,20}(?:;[\\s\\S]*)?$"
             }
           ],
           "type": "string",
-          "pattern": "^(?:\\s*(?:work|home|text|voice|fax|cell|video|pager|textphone)\\s*(?:,\\s*(?:work|home|text|voice|fax|cell|video|pager|textphone)\\s*)*:)?\\s*\\+?\\(?[0-9](?:[\\s().\\-/]*[0-9])*\\s*(?:;ext=\\s*[0-9]{1,10}\\s*)?$"
+          "pattern": "^(?:[ \\t\\n\\v\\f\\r]*(?:work|home|text|voice|fax|cell|video|pager|textphone)[ \\t\\n\\v\\f\\r]*(?:,[ \\t\\n\\v\\f\\r]*(?:work|home|text|voice|fax|cell|video|pager|textphone)[ \\t\\n\\v\\f\\r]*)*:)?[ \\t\\n\\v\\f\\r]*\\+?\\(?[0-9](?:(?:[ \\t\\n\\v\\f\\r]|[().\\-/])*[0-9])*[ \\t\\n\\v\\f\\r]*(?:;ext=[ \\t\\n\\v\\f\\r]*[0-9]{1,10}[ \\t\\n\\v\\f\\r]*)?$"
         },
         "type": "array",
-        "description": "types:number;ext=N with the types and the extension optional: types are vCard 4.0 TEL types separated by commas; phones keep the order given and the first is the main one; a phone never identifies a person",
+        "description": "[type[,type…]:]number[;ext=N]: types are vCard 4.0 types; phones keep the order given and the first is the main one; a phone never identifies a person",
         "x-cli": "--phone (repeatable)"
       }
     },

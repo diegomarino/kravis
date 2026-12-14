@@ -199,7 +199,7 @@ func sameData(name, id string, clashes ...clash) error {
 type PersonInput struct {
 	Name   string   `json:"name,omitempty" jsonschema:"description=a person needs a name or an email: the name may not be blank when there is no email" jsonschema_extras:"x-cli=--name"`
 	Emails []string `json:"emails,omitempty" jsonschema:"description=lowercase addresses" jsonschema_extras:"x-cli=--email (repeatable)"`
-	Phones []string `json:"phones,omitempty" jsonschema:"description=types:number;ext=N with the types and the extension optional: types are vCard 4.0 TEL types separated by commas; phones keep the order given and the first is the main one; a phone never identifies a person" jsonschema_extras:"x-cli=--phone (repeatable)"`
+	Phones []string `json:"phones,omitempty" jsonschema:"description=[type[\\,type…]:]number[;ext=N]: types are vCard 4.0 types; phones keep the order given and the first is the main one; a phone never identifies a person" jsonschema_extras:"x-cli=--phone (repeatable)"`
 }
 
 // CreatePerson creates a person, or returns the person that already has one
