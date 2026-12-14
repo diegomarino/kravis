@@ -116,6 +116,7 @@ var people = newKind(kind[Person, *Person]{
 			out = append(out, "a person needs a name, an email or both")
 		}
 		out = append(out, listRules("email", p.Emails, emailProblem)...)
+		out = append(out, phoneRules(p)...)
 		return append(out, affiliationRules(p)...)
 	},
 })
@@ -173,10 +174,14 @@ type clash struct {
 	value  any
 	format string
 	args   []any
+	// hint and details, when set, replace the generic hint and add to the
+	// details of the DEDUP_CONFLICT.
+	hint    string
+	details map[string]any
 }
 
 func clashing(field string, when bool, value any, format string, args ...any) clash {
-	return clash{field, when, value, format, args}
+	return clash{field: field, when: when, value: value, format: format, args: args}
 }
 
 // sameData is nil when the data a create sent does not contradict the
@@ -188,6 +193,12 @@ func sameData(name, id string, clashes ...clash) error {
 			if c.value != nil {
 				_ = e.with("value", c.value)
 			}
+			if c.hint != "" {
+				e.Hint = c.hint
+			}
+			for k, v := range c.details {
+				_ = e.with(k, v)
+			}
 			return e
 		}
 	}
@@ -198,6 +209,7 @@ func sameData(name, id string, clashes ...clash) error {
 type PersonInput struct {
 	Name   string   `json:"name,omitempty" jsonschema:"description=a person needs a name or an email: the name may not be blank when there is no email" jsonschema_extras:"x-cli=--name"`
 	Emails []string `json:"emails,omitempty" jsonschema:"description=lowercase addresses" jsonschema_extras:"x-cli=--email (repeatable)"`
+	Phones []string `json:"phones,omitempty" jsonschema:"description=[type[\\,type…]:]number[;ext=N]: types are the vCard 4.0 ones work home text voice fax cell video pager textphone; phones keep the order given and the first is the main one; a phone never identifies a person" jsonschema_extras:"x-cli=--phone (repeatable)"`
 }
 
 // CreatePerson creates a person, or returns the person that already has one
@@ -213,6 +225,10 @@ func (ws *Workspace) CreatePerson(actor string, in PersonInput, opt ViewOptions)
 	if err != nil {
 		return nil, err
 	}
+	phones, err := parsePhones(in.Phones)
+	if err != nil {
+		return nil, err
+	}
 	if name == "" && len(emails) == 0 {
 		return nil, invalidValue("name", "give --name, --email or both", "a person needs a name, an email or both")
 	}
@@ -221,8 +237,8 @@ func (ws *Workspace) CreatePerson(actor string, in PersonInput, opt ViewOptions)
 		return nil, invalidValue("name", "give an --email too, so the ID can come from it",
 			"%q has no letter or digit with an ASCII form for the ID", name)
 	}
-	touched := touchedIf("name", name != "", "emails", len(emails) > 0)
-	rec := &Person{Name: name, Emails: emails, Live: true}
+	touched := touchedIf("name", name != "", "emails", len(emails) > 0, "phones", len(phones) > 0)
+	rec := &Person{Name: name, Emails: emails, Phones: phones, Live: true}
 	ex, similar, err := people.create(ws, actor, rec, base)
 	if err != nil {
 		return nil, err
@@ -234,6 +250,7 @@ func (ws *Workspace) CreatePerson(actor string, in PersonInput, opt ViewOptions)
 			clashes = append(clashes, clashing("email", !slices.Contains(ex.Emails, e), e,
 				"an email given belongs to %s, which does not have %q", ex.ID, e))
 		}
+		clashes = append(clashes, phoneClashes(ex, phones)...)
 		if err := sameData("person", ex.ID, clashes...); err != nil {
 			return nil, err
 		}
@@ -261,6 +278,13 @@ func similarExists(name, id, existing string) Warning {
 
 // ResolvePerson turns a person ID or one of their emails into the ID.
 func (ws *Workspace) ResolvePerson(ref string) (string, error) {
+	if number, ok := phoneIn(ref); ok {
+		// The command shows only the validated number: the rest of ref, such
+		// as an extension, may hold anything, and search ignores extensions.
+		e := people.notFound(ref)
+		e.Hint = fmt.Sprintf("a phone is not a person reference; kravis search %q --type person finds who has it", number)
+		return "", e
+	}
 	if !strings.Contains(ref, "@") {
 		return ref, nil
 	}
@@ -276,6 +300,10 @@ type PersonChange struct {
 	Name         *string
 	Emails       []string
 	RemoveEmails []string
+	// Phones are [type[,type…]:]number[;ext=N]; RemovePhones are
+	// number[;ext=N].
+	Phones       []string
+	RemovePhones []string
 	Live         *bool
 }
 
@@ -297,13 +325,22 @@ func (ws *Workspace) UpdatePerson(actor, ref string, ch PersonChange, opt ViewOp
 	if err != nil {
 		return nil, err
 	}
-	touched := touchedIf("name", ch.Name != nil, "emails", len(add)+len(drop) > 0, "live", ch.Live != nil)
+	phones, err := parsePhones(ch.Phones)
+	if err != nil {
+		return nil, err
+	}
+	touched := touchedIf("name", ch.Name != nil, "emails", len(add)+len(drop) > 0,
+		"phones", len(phones)+len(ch.RemovePhones) > 0, "live", ch.Live != nil)
 	rec, changed, err := people.update(ws, actor, id, func(p *Person) error {
 		if ch.Name != nil {
 			p.Name = strings.TrimSpace(*ch.Name)
 		}
 		p.Emails = slices.Compact(slices.Sorted(slices.Values(slices.Concat(p.Emails, add))))
 		p.Emails = slices.DeleteFunc(p.Emails, func(e string) bool { return slices.Contains(drop, e) })
+		p.Phones = removePhones(addPhones(p.Phones, phones), ch.RemovePhones)
+		if bad, problem := firstBadPhone(p.Phones); problem != "" {
+			return invalidValue("phones", removeHint(id, bad), "the person would be invalid: %s", problem).with("value", bad.key())
+		}
 		if ch.Live != nil {
 			p.Live = *ch.Live
 		}
@@ -316,6 +353,17 @@ func (ws *Workspace) UpdatePerson(actor, ref string, ch PersonChange, opt ViewOp
 		return nil, err
 	}
 	return people.result(outcome(changed), rec, touched, opt)
+}
+
+// removeHint says how to remove a phone written by hand that breaks the
+// rules. It shows a command only when the value cannot mean anything to a
+// shell: a value on disk was never validated.
+func removeHint(id string, bad Phone) string {
+	if hintSafe.MatchString(bad.key()) {
+		return fmt.Sprintf("kravis person update %s --remove-phone %q removes it; or repair %s by hand", id, bad.key(), people.Path(id))
+	}
+	return fmt.Sprintf("give details.value as the single argument of --remove-phone on kravis person update %s, "+
+		"never pasted into a shell line; or repair %s by hand", id, people.Path(id))
 }
 
 // keyConflict names the value of values whose key belongs to a record

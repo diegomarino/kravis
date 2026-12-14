@@ -58,6 +58,7 @@ How Kravis keeps a workspace on disk or in a bucket. This document covers increm
 - Each type has exactly one ID form.
 - A person can also be addressed by any of their emails wherever a person ID is accepted.
 - Emails are compared trimmed and lowercased as a whole; domains lowercased, without a leading `www.`. Nothing else is rewritten (no removal of dots or `+tags`).
+- Phone numbers are compared trimmed and with inner whitespace collapsed to one space, and stored that way; nothing else is rewritten, so `+1 202-555-0143` and `+1 202 555 0143` are two numbers. A person's phones have no key: two people may share a number, and a phone never stands for a person.
 - Generic addresses and domains are a list in code: local parts such as `info`, `hello`, `contact`, `noreply`, `no-reply`, `support`, `sales`, `admin`, `team`, `office`; email providers such as `gmail.com`, `googlemail.com`, `outlook.com`, `hotmail.com`, `live.com`, `yahoo.com`, `icloud.com`, `me.com`, `proton.me`, `protonmail.com`, `gmx.com`. A generic address gives `GENERIC_ADDRESS`; a provider domain is never an organization's domain.
 - Catalog values (statuses, party roles, purposes, lost reasons, channels, stages) are slugs: they are configuration, not records.
 
@@ -108,6 +109,7 @@ Required fields are marked; every other field is omitted when empty.
 - A recurring task adds `recurrence`, an RRULE of RFC 5545 without `DTSTART` such as `FREQ=MONTHLY;BYMONTHDAY=-1`, then `series`, the ID of the series' first task, and `series_start`, that task's due date and the rule's `DTSTART` in the workspace timezone, after `due`. Every task of the series stores both, so deleting any task, the first included, leaves the series computable.
 - An interaction adds `deals` and `projects`.
 - `related` and `subjects` hold person, organization, deal or project IDs, sorted.
+- A person may add `phones`, after `emails`: a list of `{"number": "+1 202 555 0143", "extension": "12", "types": ["work", "cell"]}`, kept in the order given, the first being the main one. `extension` (1 to 10 digits) and `types` are omitted when empty. `types` are vCard 4.0 TEL types (RFC 6350): `work`, `home`, `text`, `voice`, `fax`, `cell`, `video`, `pager`, `textphone`, stored in that order without repeats; a phone with none gets no default. The number and the extension together identify a phone within the person, so a person has each pair at most once.
 - A task, project, deal, interaction or note may add `tags`, a sorted list without repeats of lowercase words joined by hyphens. It comes right before `live`, and in a task last, after `related`. People, organizations and users have no tags.
 
 ### Sidecars
@@ -228,6 +230,8 @@ A natural key is stored as a file that points to the record holding it:
 
 Increment 2 adds no key: deals, projects and notes have no natural key.
 
+A person's phones add no key: they never deduplicate.
+
 ### Sources
 
 The catalog of sources lives in code, because each source has its own behavior: the shape of its references, how they are made canonical, and which of them identify an interaction.
@@ -328,6 +332,12 @@ When something fails:
 | `STORAGE_UNAVAILABLE`, exit 5, not retryable, hint about credentials | The bucket refused the key (401 or 403) | Fix the credentials or the key's permissions |
 | `STORAGE_UNAVAILABLE`, exit 5, hint about a mounted bucket | A write to a mounted bucket (on macOS, to any FUSE mount), or to a folder without hard links | Use the `s3://` URL from the hint |
 | `GLOBAL_BUCKET` warning | The write went to a Global bucket | Move the workspace to a Single-region or Multi-region bucket |
+
+### Personal data
+
+- Removing a value, such as `--remove-phone` or `--remove-email`, rewrites the record, and `person delete` deletes it. Kravis keeps no other copy of the value in the workspace: the change log holds field names, never values.
+- Copies outside the workspace's current files are not Kravis's to manage. A bucket with object versioning keeps the earlier versions of a record as noncurrent versions, and backups, synced copies and the git history of a workspace folder keep the files they captured, with the values removed since. Removing a value from them is up to whoever runs them.
+- Kravis passes the endpoint (`KRAVIS_S3_ENDPOINT` or `AWS_ENDPOINT_URL_S3`) to the S3 client as given and does not check its scheme: an `http://` endpoint carries records unencrypted.
 
 ## Recovery
 

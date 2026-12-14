@@ -60,6 +60,8 @@ func For(name string, cfg domain.Config) (*jsonschema.Schema, error) {
 		}
 	case "person":
 		items(s, "emails", &jsonschema.Schema{Type: "string", Pattern: emailPattern})
+		items(s, "phones", &jsonschema.Schema{Type: "string", Pattern: domain.PhoneInputPattern(),
+			AllOf: []*jsonschema.Schema{{Pattern: domain.PhoneDigitsPattern()}}})
 		// A person has a name that is not blank, or an email.
 		// Without an email, the ID comes from the name, so it needs a letter or digit with an ASCII form.
 		nameSet := with(&jsonschema.Schema{Required: []string{"name"}}, "name", &jsonschema.Schema{Type: "string", Pattern: domain.SlugPattern})

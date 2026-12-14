@@ -22,6 +22,24 @@ exit: 3
 --- stderr
 {"error":{"code":"NOT_FOUND","message":"person \"pe_nobody\" does not exist","details":{"id":"pe_nobody"},"retryable":false,"hint":"kravis person list shows what exists"}}
 
+=== dunder: kravis person get pe_jim-halpert --fields phones
+exit: 0
+--- stdout
+{"data":{"id":"pe_jim-halpert","name":"Jim Halpert","live":true,"emails":["jim.halpert@dundermifflin.example"],"phones":[{"number":"+1 570 555 0190","types":["home","cell"]},{"number":"+1 570 555 0100","extension":"12","types":["work"]}]}}
+--- stderr
+
+=== dunder: kravis person get pe_jim-halpert --full
+exit: 0
+--- stdout
+{"data":{"id":"pe_jim-halpert","name":"Jim Halpert","emails":["jim.halpert@dundermifflin.example"],"phones":[{"number":"+1 570 555 0190","types":["home","cell"]},{"number":"+1 570 555 0100","extension":"12","types":["work"]}],"affiliations":[{"organization":"org_michael-scott-paper-company","title":"Salesman"}],"live":true,"version":3,"created_at":"2026-11-24T09:30:00Z","created_by":"us_pam","updated_at":"2026-11-24T09:30:00Z","updated_by":"us_pam"}}
+--- stderr
+
+=== dunder: kravis person get +1 570 555 0190
+exit: 3
+--- stdout
+--- stderr
+{"error":{"code":"NOT_FOUND","message":"person \"+1 570 555 0190\" does not exist","details":{"id":"+1 570 555 0190"},"retryable":false,"hint":"a phone is not a person reference; kravis search \"+1 570 555 0190\" --type person finds who has it"}}
+
 === dunder: kravis person get pe_jim-halpert --fields live
 exit: 0
 --- stdout

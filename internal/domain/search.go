@@ -50,10 +50,12 @@ type searchMatch struct {
 	Excerpt string `json:"excerpt"`
 }
 
-// hit is a record that matched, with what the CLI shows of it.
+// hit is a record that matched, with what the CLI shows of it: its view,
+// or build, which makes the view only for the hits of the page returned.
 type hit struct {
 	key, id string
 	view    View
+	build   func() (View, error)
 }
 
 // searchKind finds the records of one type that match. fields lists a
@@ -105,22 +107,25 @@ func searchKind[T any, P interface {
 			hidden++
 			continue
 		}
-		v, err := k.view(r.rec, nil, vo)
-		if err == nil {
-			v, err = finish(v, text)
-		}
-		if err != nil {
-			return nil, 0, err
-		}
 		meta := r.rec.Meta()
 		updated := meta.UpdatedAt
 		if updated.IsZero() {
 			updated = meta.CreatedAt
 		}
 		updated = updated.UTC()
+		rec, text := r.rec, text
 		out = append(out, hit{
 			key: updated.Format("2006-01-02T15:04:05.000000000"), id: r.id,
-			view: searchView(k.Name, v, updated, matches),
+			build: func() (View, error) {
+				v, err := k.view(rec, nil, vo)
+				if err == nil {
+					v, err = finish(v, text)
+				}
+				if err != nil {
+					return nil, err
+				}
+				return searchView(k.Name, v, updated, matches), nil
+			},
 		})
 	}
 	return out, hidden, nil
@@ -205,7 +210,7 @@ func (ws *Workspace) Search(o SearchOptions) (*ListResult, error) {
 	sources := map[string]func() ([]hit, error){
 		"person": func() ([]hit, error) {
 			return run(searchKind(ws, people, o, folded, false, func(p *Person, _ string) []searchField {
-				return []searchField{{name: "name", values: []string{p.Name}}, {name: "emails", values: p.Emails}}
+				return []searchField{{name: "name", values: []string{p.Name}}, {name: "emails", values: p.Emails}, {name: "phones", values: phoneNumbers(p.Phones)}}
 			}, plain))
 		},
 		"organization": func() ([]hit, error) {
@@ -293,7 +298,11 @@ func (ws *Workspace) Search(o SearchOptions) (*ListResult, error) {
 		res.NextCursor = &next
 	}
 	for _, h := range hits[start:end] {
-		res.Data = append(res.Data, h.view)
+		v, err := h.build()
+		if err != nil {
+			return nil, err
+		}
+		res.Data = append(res.Data, v)
 	}
 	return res, nil
 }
@@ -383,6 +392,15 @@ func foldText(s string) foldedText {
 	var origin []int
 	n := 0
 	for _, r := range s {
+		if r < utf8.RuneSelf { // fold lowercases ASCII and changes nothing else: TestFoldTextASCIIFastPath
+			if 'A' <= r && r <= 'Z' {
+				r += 'a' - 'A'
+			}
+			b.WriteByte(byte(r))
+			origin = append(origin, n)
+			n++
+			continue
+		}
 		f := fold(string(r))
 		b.WriteString(f)
 		for range utf8.RuneCountInString(f) {

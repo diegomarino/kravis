@@ -235,7 +235,8 @@ func (a *app) personCommand() *cobra.Command {
 		Use:   "person",
 		Short: "People: individuals with whom a relationship is kept, shared by every holder",
 		Long: "People are shared by every holder. A person has a name, an email or both; every email deduplicates " +
-			"and works as an alias of the person wherever a person ID is accepted.",
+			"and works as an alias of the person wherever a person ID is accepted. A person may also have phones, " +
+			"which never deduplicate or stand for the person.",
 		Args: cobra.NoArgs,
 		RunE: groupUsage,
 	}
@@ -243,7 +244,7 @@ func (a *app) personCommand() *cobra.Command {
 	var in domain.PersonInput
 	var cv domain.ViewOptions
 	create := &cobra.Command{
-		Use: "create [--name <name>] [--email <email>]…", Short: "Create a person, from a name, an email or both", Args: cobra.NoArgs,
+		Use: "create [--name <name>] [--email <email>]… [--phone <phone>]…", Short: "Create a person, from a name, an email or both", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return a.write(cmd, func(ws *domain.Workspace, actor string) (*domain.Result, error) {
 				return ws.CreatePerson(actor, in, cv)
@@ -253,6 +254,7 @@ func (a *app) personCommand() *cobra.Command {
 	f := create.Flags()
 	f.StringVar(&in.Name, "name", "", "the person's name")
 	f.StringArrayVar(&in.Emails, "email", nil, "an email of the person (repeatable)")
+	f.StringArrayVar(&in.Phones, "phone", nil, "a phone, as [type[,type…]:]number[;ext=N]; the first is the main one (repeatable)")
 	viewFlags(f, &cv)
 
 	var ch domain.PersonChange
@@ -273,6 +275,8 @@ func (a *app) personCommand() *cobra.Command {
 	f.BoolVar(&live, "live", true, "whether the person is still in use (--live=false)")
 	f.StringArrayVar(&ch.Emails, "email", nil, "add an email (repeatable)")
 	f.StringArrayVar(&ch.RemoveEmails, "remove-email", nil, "remove an email (repeatable)")
+	f.StringArrayVar(&ch.Phones, "phone", nil, "add a phone, as [type[,type…]:]number[;ext=N], at the end (repeatable); one the person has keeps its place and takes these types")
+	f.StringArrayVar(&ch.RemovePhones, "remove-phone", nil, "remove a phone, as number[;ext=N] (repeatable)")
 	viewFlags(f, &uv)
 
 	cmd.AddCommand(create, update, a.affiliationCommand())

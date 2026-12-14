@@ -34,6 +34,24 @@ exit: 2
 --- stderr
 {"error":{"code":"INVALID_VALUE","message":"a person needs a name, an email or both","details":{"field":"name"},"retryable":false,"hint":"give --name, --email or both"}}
 
+=== dunder: kravis person create --name Kelly Kapoor --phone work,cell:+1 570 555 0147 --phone +1 570 555 0100;ext=12
+exit: 0
+--- stdout
+{"data":{"id":"pe_kelly-kapoor","name":"Kelly Kapoor","live":true,"emails":[],"phones":[{"number":"+1 570 555 0147","types":["work","cell"]},{"number":"+1 570 555 0100","extension":"12"}]},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis person create --name Kelly Kapoor --phone call me
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"call me\" is not a phone number such as +1 202 555 0143","details":{"field":"phone","value":"call me"},"retryable":false,"hint":"write it as [type[,type…]:]number[;ext=N], such as work,cell:+1 202 555 0143;ext=12"}}
+
+=== dunder: kravis person create --email jim.halpert@dundermifflin.example --phone +1 570 555 0190 --phone +1 570 555 0111
+exit: 4
+--- stdout
+--- stderr
+{"error":{"code":"DEDUP_CONFLICT","message":"an email given belongs to pe_jim-halpert, which has the phone \"+1 570 555 0190\" with the types home, cell, not none","details":{"field":"phone","id":"pe_jim-halpert","value":"+1 570 555 0190","values":["+1 570 555 0190","+1 570 555 0111"]},"retryable":false,"hint":"kravis person get pe_jim-halpert --fields phones shows its phones; change them with kravis person update pe_jim-halpert --phone <phone>"}}
+
 === dunder: kravis person create --name Kelly Kapoor --email kelly.kapoor@dundermifflin.example --email kelly@kapoor.example --fields live
 exit: 0
 --- stdout

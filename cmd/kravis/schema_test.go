@@ -255,7 +255,24 @@ var corpus = map[string][]inputCase{
 		{"a name of punctuation", `{"name":"!!!"}`, false},
 		{"a non-Latin name with an email", `{"name":"東京","emails":["tokyo@example.com"]}`, true},
 		{"a name of punctuation with an email", `{"name":"!!!","emails":["bang@example.com"]}`, true},
-		{"an unknown field", `{"name":"Zoe Three","phone":"123"}`, false},
+		{"a phone", `{"name":"Zoe Five","phones":["+1 202 555 0143"]}`, true},
+		{"typed phones with an extension", `{"name":"Zoe Six","phones":["work,cell:+1 (202) 555-0143","home:+1 202 555 0100;ext=12"]}`, true},
+		{"a phone with spaces around it and inside", `{"name":"Zoe Seven","phones":["  work , cell :  +1  202 555 0156 ;ext= 7 "]}`, true},
+		{"a phone alone", `{"phones":["+1 202 555 0143"]}`, false},
+		{"a phone that is not one", `{"name":"Zoe Eight","phones":["call me"]}`, false},
+		{"a phone with a letter", `{"name":"Zoe Eight","phones":["+1 202 555 CALL"]}`, false},
+		{"a phone with too few digits", `{"name":"Zoe Eight","phones":["12"]}`, false},
+		{"a phone with four separators between two digits", `{"name":"Zoe Eight","phones":["1 - - - - 23"]}`, false},
+		{"a phone with three separators between two digits", `{"name":"Zoe Nine","phones":["1 - ( ) 23"]}`, true},
+		{"a phone with too many digits", `{"name":"Zoe Eight","phones":["123456789012345678901"]}`, false},
+		{"a phone with ext. written out", `{"name":"Zoe Eight","phones":["+1 202 555 0143 ext. 12"]}`, false},
+		{"an extension that is not digits", `{"name":"Zoe Eight","phones":["+1 202 555 0143;ext=12a"]}`, false},
+		{"an empty extension", `{"name":"Zoe Eight","phones":["+1 202 555 0143;ext="]}`, false},
+		{"an extension too long", `{"name":"Zoe Eight","phones":["+1 202 555 0143;ext=12345678901"]}`, false},
+		{"a phone type outside vCard", `{"name":"Zoe Eight","phones":["mobile:+1 202 555 0143"]}`, false},
+		{"a phone type in capitals", `{"name":"Zoe Eight","phones":["WORK:+1 202 555 0143"]}`, false},
+		{"an empty list of types", `{"name":"Zoe Eight","phones":[":+1 202 555 0143"]}`, false},
+		{"an unknown field", `{"name":"Zoe Three","fax":"123"}`, false},
 	},
 	"organization": {
 		{"a name", `{"name":"Zeta Example"}`, true},
@@ -294,7 +311,7 @@ var corpus = map[string][]inputCase{
 // flagOf is the CLI flag of an input field, where it is not the field's
 // name with hyphens.
 var flagOf = map[string]string{
-	"participants": "participant", "deals": "deal", "projects": "project", "refs": "ref", "emails": "email", "domains": "domain",
+	"participants": "participant", "deals": "deal", "projects": "project", "refs": "ref", "emails": "email", "phones": "phone", "domains": "domain",
 	"summary": "summary-file", "description": "description-file", "roles": "role", "subjects": "subject", "text": "text-file",
 	"tags": "tag", "managers": "manager",
 }

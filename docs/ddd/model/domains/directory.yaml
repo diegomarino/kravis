@@ -11,7 +11,8 @@ concepts:
     concept:organization,
     concept:own-organization,
     concept:affiliation,
-    concept:title
+    concept:title,
+    concept:phone
   ]
 interfaces: []
-guarantees: [ DIRECTORY-INV-01, DIRECTORY-INV-02, DIRECTORY-INV-03, DIRECTORY-INV-04 ]
+guarantees: [ DIRECTORY-INV-01, DIRECTORY-INV-02, DIRECTORY-INV-03, DIRECTORY-INV-04, DIRECTORY-INV-05 ]
