@@ -34,6 +34,10 @@ _Avoid_: Last touched, last modified, freshness
 An individual with whom a relationship is kept.
 _Avoid_: Contact, lead
 
+**Phone**:
+A number at which a person can be reached, with an optional extension and the vCard types that say what it is for, such as work or cell. A person's first phone is their main one. A phone never identifies a person: two people may share one.
+_Avoid_: Telephone, mobile (for the phone itself), contact number
+
 **User**:
 Someone who operates Kravis on behalf of one holder: writes records and can receive work. A user is either a human or an agent.
 _Avoid_: Operator, account, member

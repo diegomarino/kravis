@@ -1,0 +1,13 @@
+schemaVersion: "1"
+kind: Guarantee
+id: DIRECTORY-INV-05
+model: model:kravis
+ownerDomain: domain:directory
+classification: invariant
+statement: A person has any number of phones, kept in the order given, the
+  first being the main one. Each phone is a number with an optional extension
+  of digits and optional vCard 4.0 types (work, home, text, voice, fax, cell,
+  video, pager, textphone); a person has each number and extension at most
+  once. A phone never identifies a person, never deduplicates and is no alias
+  of the person, so two people may share one.
+status: active

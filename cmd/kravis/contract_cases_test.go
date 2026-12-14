@@ -322,8 +322,18 @@ func personCases() []contractCase {
 		write("updated", "person", "affiliation", "add", "pe_bob-vance", "org_vance-refrigeration", "--title", "Founder"),
 		write("deleted", "person", "affiliation", "remove", "pe_bob-vance", "org_vance-refrigeration"),
 		fail("NOT_FOUND", "person", "affiliation", "remove", "pe_toby-flenderson", "org_sabre"),
+		write("created", "person", "create", "--name", "Kelly Kapoor", "--phone", "work,cell:+1 570 555 0147", "--phone", "+1 570 555 0100;ext=12"),
+		write("updated", "person", "update", "pe_jim-halpert", "--phone", "home:+1 570 555 0190"),
+		read("person", "get", "pe_jim-halpert", "--fields", "phones").after(jimPhones),
+		write("updated", "person", "update", "pe_jim-halpert", "--phone", "work:+1 570 555 0190", "--remove-phone", "+1 570 555 0100;ext=12").after(jimPhones),
+		write("unchanged", "person", "update", "pe_jim-halpert", "--phone", "home,cell:+1 570 555 0190").after(jimPhones),
+		fail("INVALID_VALUE", "person", "create", "--name", "Kelly Kapoor", "--phone", "call me"),
+		fail("INVALID_VALUE", "person", "update", "pe_jim-halpert", "--phone", "mobile:+1 570 555 0190"),
 	}
 }
+
+// jimPhones gives Jim two phones, the main one first.
+var jimPhones = []string{"person", "update", "pe_jim-halpert", "--phone", "cell,home:+1 570 555 0190", "--phone", "work:+1 570 555 0100;ext=12"}
 
 func interactionCases() []contractCase {
 	return []contractCase{

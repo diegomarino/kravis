@@ -34,6 +34,18 @@ exit: 2
 --- stderr
 {"error":{"code":"INVALID_VALUE","message":"a person needs a name, an email or both","details":{"field":"name"},"retryable":false,"hint":"give --name, --email or both"}}
 
+=== dunder: kravis person create --name Kelly Kapoor --phone work,cell:+1 570 555 0147 --phone +1 570 555 0100;ext=12
+exit: 0
+--- stdout
+{"data":{"id":"pe_kelly-kapoor","name":"Kelly Kapoor","live":true,"emails":[],"phones":[{"number":"+1 570 555 0147","types":["work","cell"]},{"number":"+1 570 555 0100","extension":"12"}]},"outcome":"created"}
+--- stderr
+
+=== dunder: kravis person create --name Kelly Kapoor --phone call me
+exit: 2
+--- stdout
+--- stderr
+{"error":{"code":"INVALID_VALUE","message":"\"call me\" is not a phone number such as +1 202 555 0143","details":{"field":"phone","value":"call me"},"retryable":false,"hint":"write it as [type[,type…]:]number[;ext=N], such as work,cell:+1 202 555 0143;ext=12"}}
+
 === dunder: kravis person create --name Kelly Kapoor --email kelly.kapoor@dundermifflin.example --email kelly@kapoor.example --fields live
 exit: 0
 --- stdout

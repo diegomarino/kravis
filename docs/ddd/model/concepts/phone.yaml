@@ -1,0 +1,8 @@
+schemaVersion: "1"
+kind: Concept
+id: concept:phone
+model: model:kravis
+ownerDomain: domain:directory
+name: Phone
+purpose: A number at which a person can be reached, with an optional extension
+  and the vCard types that say what it is for, such as work or cell.

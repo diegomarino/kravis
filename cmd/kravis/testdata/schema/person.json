@@ -39,6 +39,20 @@
         "type": "array",
         "description": "lowercase addresses",
         "x-cli": "--email (repeatable)"
+      },
+      "phones": {
+        "items": {
+          "allOf": [
+            {
+              "pattern": "^[^0-9;]*(?:[0-9][^0-9;]*){3,20}(?:;.*)?$"
+            }
+          ],
+          "type": "string",
+          "pattern": "^(?:\\s*(?:work|home|text|voice|fax|cell|video|pager|textphone)\\s*(?:,\\s*(?:work|home|text|voice|fax|cell|video|pager|textphone)\\s*)*:)?\\s*\\+?\\(?[0-9](?:[\\s().\\-/]*[0-9])*\\s*(?:;ext=\\s*[0-9]{1,10}\\s*)?$"
+        },
+        "type": "array",
+        "description": "types:number;ext=N with the types and the extension optional: types are vCard 4.0 TEL types separated by commas; phones keep the order given and the first is the main one; a phone never identifies a person",
+        "x-cli": "--phone (repeatable)"
       }
     },
     "additionalProperties": false,

@@ -97,7 +97,7 @@ func TestWORKSPACE_AC_14_WordsAreSubstringsWithoutCaseOrAccents(t *testing.T) {
 
 func TestWORKSPACE_AC_14_EachSearchedFieldOfEachTypeIsSearched(t *testing.T) {
 	e := searchWorld(t)
-	e.ok("person", "create", "--name", "Quillon Vask", "--email", "zq.contact@example.com")
+	e.ok("person", "create", "--name", "Quillon Vask", "--email", "zq.contact@example.com", "--phone", "work:+1 202-555-0187;ext=46")
 	e.ok("organization", "create", "--name", "Tarnby Works", "--domain", "orlop.example.com")
 	e.ok(record("Wexford audit", "--ref", msgRef, "--summary-file", textFile(t, "Plumbline checklist agreed.\n"))...)
 	e.ok(mkTask("Yarrow call", "--description-file", textFile(t, "Bring the zinnia deck.\n"))...)
@@ -107,6 +107,7 @@ func TestWORKSPACE_AC_14_EachSearchedFieldOfEachTypeIsSearched(t *testing.T) {
 	for _, tc := range []struct{ text, typ, field string }{
 		{"quillon", "person", "name"},
 		{"zq.contact", "person", "emails"},
+		{"555-0187", "person", "phones"},
 		{"tarnby", "organization", "name"},
 		{"orlop.example", "organization", "domains"},
 		{"wexford", "interaction", "subject"},

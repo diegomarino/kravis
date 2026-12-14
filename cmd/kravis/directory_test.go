@@ -265,8 +265,8 @@ func TestWORKSPACE_AC_07_StrictInputAndUnknownFieldsKeptOnDisk(t *testing.T) {
 			t.Errorf("%v: hint %q, want it to point to %s", tt.args, h, tt.hint)
 		}
 	}
-	eo := e.refused("UNKNOWN_FIELD", 2, "person", "get", elenaID, "--fields", "phone")
-	if d := obj(t, eo, "details"); d["field"] != "phone" || d["allowed"] == nil {
+	eo := e.refused("UNKNOWN_FIELD", 2, "person", "get", elenaID, "--fields", "fax")
+	if d := obj(t, eo, "details"); d["field"] != "fax" || d["allowed"] == nil {
 		t.Errorf("details %v", d)
 	}
 
@@ -474,6 +474,91 @@ func TestDIRECTORY_INV_02_AnEmailOrADomainFindsTheExistingRecord(t *testing.T) {
 	if n := len(e.ok("person", "list")["data"].([]any)); n != 1 {
 		t.Errorf("%d people", n)
 	}
+	// A phone she lacks, or has with other types, is data that contradicts her: a create never changes a record.
+	e.ok("person", "update", elenaID, "--phone", "work:+1 202 555 0143")
+	outcomeOf(t, e.ok("person", "create", "--email", elenaEmail, "--phone", "work:+1  202 555 0143"), "existing")
+	for _, phone := range []string{"+1 202 555 0199", "cell:+1 202 555 0143", "work:+1 202 555 0143;ext=7"} {
+		eo := e.refused("DEDUP_CONFLICT", 4, "person", "create", "--email", elenaEmail, "--phone", phone)
+		if d := obj(t, eo, "details"); d["id"] != elenaID || d["field"] != "phone" {
+			t.Errorf("%s: details %v", phone, d)
+		}
+	}
+	if d := data(t, e.ok("person", "get", elenaID, "--fields", "phones")); fmt.Sprint(d["phones"]) != "[map[number:+1 202 555 0143 types:[work]]]" {
+		t.Errorf("a create changed her phones: %v", d["phones"])
+	}
+}
+
+func TestDIRECTORY_INV_05_APersonHasPhonesThatNeverIdentifyThem(t *testing.T) {
+	e := newEnv(t)
+	e.mustInit()
+	path := "records/people/" + elenaID + ".json"
+
+	// Phones keep the order given; types follow the vCard order without repeats; an untyped phone has no types.
+	out := e.ok("person", "create", "--name", "Elena Ruiz", "--email", elenaEmail,
+		"--phone", " cell , work,cell : +34  600 123 456 ", "--phone", "+1 202 555 0143;ext=12")
+	want := "[map[number:+34 600 123 456 types:[work cell]] map[extension:12 number:+1 202 555 0143]]"
+	if d := outcomeOf(t, out, "created"); fmt.Sprint(d["phones"]) != want {
+		t.Errorf("the reply of the create shows its phones: %v", d)
+	}
+	if d := data(t, e.ok("person", "get", elenaID)); d["phones"] != nil {
+		t.Errorf("phones are not in the compact view: %v", d)
+	}
+	if d := data(t, e.ok("person", "get", elenaID, "--fields", "phones")); fmt.Sprint(d["phones"]) != want {
+		t.Errorf("--fields phones: %v", d)
+	}
+	raw, err := os.ReadFile(path)
+	must(t, err)
+	if i, j, k := strings.Index(string(raw), `"emails"`), strings.Index(string(raw), `"phones"`), strings.Index(string(raw), `"live"`); i < 0 || j < i || k < j {
+		t.Errorf("phones are stored after emails and before live:\n%s", raw)
+	}
+
+	// Update: adds at the end, retypes in place, removes by number and extension.
+	same := e.ok("person", "update", elenaID, "--phone", "work,cell:+34 600 123 456")
+	outcomeOf(t, same, "unchanged")
+	e.ok("person", "update", elenaID, "--phone", "home:+1 202 555 0178", "--phone", "+1 202 555 0143;ext=34")
+	e.ok("person", "update", elenaID, "--phone", "work:+34 600 123 456")
+	want = "[map[number:+34 600 123 456 types:[work]] map[extension:12 number:+1 202 555 0143] " +
+		"map[number:+1 202 555 0178 types:[home]] map[extension:34 number:+1 202 555 0143]]"
+	if d := data(t, e.ok("person", "get", elenaID, "--fields", "phones")); fmt.Sprint(d["phones"]) != want {
+		t.Errorf("after the updates: %v", d["phones"])
+	}
+	// The same number with another extension is another phone; the number alone matches none of them.
+	outcomeOf(t, e.ok("person", "update", elenaID, "--remove-phone", "+1 202 555 0143"), "unchanged")
+	out = e.ok("person", "update", elenaID, "--remove-phone", " +1  202 555 0143 ;ext=12", "--remove-phone", "+1 202 555 0178")
+	want = "[map[number:+34 600 123 456 types:[work]] map[extension:34 number:+1 202 555 0143]]"
+	if d := outcomeOf(t, out, "updated"); fmt.Sprint(d["phones"]) != want {
+		t.Errorf("after the removals: %v", d["phones"])
+	}
+	if got := e.logOf("--id", elenaID); got[len(got)-1] != userID+" update "+elenaID+" [phones]" {
+		t.Errorf("the event names the field, not the numbers: %v", got)
+	}
+
+	// Two people may share a number, with no conflict and no warning; a phone is never a person reference.
+	out = e.ok("person", "create", "--name", "Bruno Diaz", "--phone", "+34 600 123 456")
+	if outcomeOf(t, out, "created"); out["warnings"] != nil {
+		t.Errorf("a shared number warns of nothing: %v", out)
+	}
+	e.refused("NOT_FOUND", 3, "person", "get", "+34 600 123 456")
+	e.refused("NOT_FOUND", 3, "person", "update", "+34 600 123 456", "--name", "Who")
+	// A phone written by hand that is not valid blocks other changes, yet can be removed as it is.
+	bruno := readRecord(t, "records/people/pe_bruno-diaz.json")
+	bruno["phones"] = []map[string]any{{"number": "call  me", "types": []string{"mobile"}}}
+	raw, _ = json.Marshal(bruno)
+	must(t, os.WriteFile("records/people/pe_bruno-diaz.json", raw, 0o600))
+	e.refused("INVALID_VALUE", 2, "person", "update", "pe_bruno-diaz", "--name", "Bruno Díaz")
+	outcomeOf(t, e.ok("person", "update", "pe_bruno-diaz", "--remove-phone", "call  me"), "updated")
+	if _, ok := readRecord(t, "records/people/pe_bruno-diaz.json")["phones"]; ok {
+		t.Error("a person without phones stores no phones")
+	}
+
+	// A phone alone is no person.
+	eo := e.refused("INVALID_VALUE", 2, "person", "create", "--phone", "+1 202 555 0111")
+	if d := obj(t, eo, "details"); d["field"] != "name" {
+		t.Errorf("details %v", d)
+	}
+	// The same phone twice in one write counts once, but not with other types.
+	e.ok("person", "create", "--name", "Carla Soto", "--phone", "+1 202 555 0122", "--phone", "+1  202 555 0122")
+	e.refused("INVALID_VALUE", 2, "person", "update", "pe_carla-soto", "--phone", "work:+1 202 555 0122", "--phone", "home:+1 202 555 0122")
 }
 
 func TestDIRECTORY_INV_03_AGenericAddressCreatesAPersonWithAWarning(t *testing.T) {
@@ -606,15 +691,30 @@ func TestInvalidInputIsRefusedBeforeWriting(t *testing.T) {
 	e := newEnv(t)
 	e.mustInit()
 	for name, args := range map[string][]string{
-		"no name or email":    {"person", "create"},
-		"bad email":           {"person", "create", "--email", "not-an-email"},
-		"name without ascii":  {"person", "create", "--name", "Ελένη"},
-		"organization noname": {"organization", "create"},
-		"organization blank":  {"organization", "create", "--name", "  "},
-		"bad domain":          {"organization", "create", "--name", "X", "--domain", "https://x.example.com/"},
-		"extra argument":      {"person", "get"},
+		"no name or email":     {"person", "create"},
+		"bad email":            {"person", "create", "--email", "not-an-email"},
+		"name without ascii":   {"person", "create", "--name", "Ελένη"},
+		"organization noname":  {"organization", "create"},
+		"organization blank":   {"organization", "create", "--name", "  "},
+		"bad domain":           {"organization", "create", "--name", "X", "--domain", "https://x.example.com/"},
+		"bad phone":            {"person", "create", "--name", "X", "--phone", "+1 202 555 0143 ext. 12"},
+		"bad phone type":       {"person", "create", "--name", "X", "--phone", "mobile:+1 202 555 0143"},
+		"bad extension":        {"person", "create", "--name", "X", "--phone", "+1 202 555 0143;ext=x1"},
+		"empty extension":      {"person", "create", "--name", "X", "--phone", "+1 202 555 0143;ext="},
+		"no type before colon": {"person", "create", "--name", "X", "--phone", ":+1 202 555 0143"},
+		"phone too short":      {"person", "create", "--name", "X", "--phone", "12"},
+		"extra argument":       {"person", "get"},
 	} {
-		t.Run(name, func(t *testing.T) { e.refused("INVALID_VALUE", 2, args...) })
+		t.Run(name, func(t *testing.T) {
+			before := e.Files()
+			eo := e.refused("INVALID_VALUE", 2, args...)
+			if slices.Contains(args, "--phone") && obj(t, eo, "details")["field"] != "phone" {
+				t.Errorf("details %v", eo)
+			}
+			if !maps.Equal(before, e.Files()) {
+				t.Error("a refused write wrote")
+			}
+		})
 	}
 	// A Greek name with an email takes its ID from the email.
 	if d := data(t, e.ok("person", "create", "--name", "Ελένη", "--email", "eleni@example.com")); d["id"] != "pe_eleni-example" {
@@ -695,6 +795,12 @@ func TestCheckReportsBrokenPeopleAndOrganizations(t *testing.T) {
 	must(t, os.WriteFile("records/people/pe_typed.json", withMeta(`{"id":"pe_typed","name":123,"live":true}`), 0o600))
 	must(t, os.WriteFile("records/people/pe_nolive.json", withMeta(`{"id":"pe_nolive","name":"No Live"}`), 0o600))
 	must(t, os.WriteFile("records/people/pe_nulllive.json", withMeta(`{"id":"pe_nulllive","name":"Null Live","live":null}`), 0o600))
+	must(t, os.WriteFile("records/people/pe_badphone.json", withMeta(`{"id":"pe_badphone","name":"Bad Phone","phones":[{"number":"call me"}],"live":true}`), 0o600))
+	must(t, os.WriteFile("records/people/pe_twophones.json", withMeta(`{"id":"pe_twophones","name":"Two Phones","phones":[{"number":"+1 202 555 0143","extension":"1"},{"number":"+1 202 555 0143","extension":"1"}],"live":true}`), 0o600))
+	must(t, os.WriteFile("records/people/pe_phonetype.json", withMeta(`{"id":"pe_phonetype","name":"Phone Type","phones":[{"number":"+1 202 555 0143","types":["mobile"]}],"live":true}`), 0o600))
+	must(t, os.WriteFile("records/people/pe_typetwice.json", withMeta(`{"id":"pe_typetwice","name":"Type Twice","phones":[{"number":"+1 202 555 0143","types":["work","work"]}],"live":true}`), 0o600))
+	must(t, os.WriteFile("records/people/pe_badext.json", withMeta(`{"id":"pe_badext","name":"Bad Ext","phones":[{"number":"+1 202 555 0143","extension":"x12"}],"live":true}`), 0o600))
+	must(t, os.WriteFile("records/people/pe_spaced.json", withMeta(`{"id":"pe_spaced","name":"Spaced","phones":[{"number":" +1 202 555 0143"}],"live":true}`), 0o600))
 	// A key whose record is gone.
 	must(t, os.Remove("records/people/"+elenaID+".json"))
 
@@ -716,11 +822,17 @@ func TestCheckReportsBrokenPeopleAndOrganizations(t *testing.T) {
 	want := []string{
 		"EVENT_MISSING records/people/" + elenaID + ".json", // deleted by hand, with no event
 		"INVALID_RECORD records/organizations/org_mail.json",
+		"INVALID_RECORD records/people/pe_badext.json",
+		"INVALID_RECORD records/people/pe_badphone.json",
 		"INVALID_RECORD records/people/pe_moved.json",
 		"INVALID_RECORD records/people/pe_nobody.json",
 		"INVALID_RECORD records/people/pe_nolive.json",
 		"INVALID_RECORD records/people/pe_nulllive.json",
+		"INVALID_RECORD records/people/pe_phonetype.json",
+		"INVALID_RECORD records/people/pe_spaced.json",
+		"INVALID_RECORD records/people/pe_twophones.json",
 		"INVALID_RECORD records/people/pe_typed.json",
+		"INVALID_RECORD records/people/pe_typetwice.json",
 		"KEY_WITHOUT_VALUE keys/organization-domain",
 		"KEY_WITHOUT_VALUE keys/person-email",
 		"VALUE_WITHOUT_KEY records/organizations/org_mail.json",

@@ -42,6 +42,8 @@ type Person struct {
 	storage.Base
 	Name   string   `json:"name,omitempty" jsonschema:"description=the person's name"`
 	Emails []string `json:"emails,omitempty" jsonschema:"description=the person's emails: each one deduplicates and works as an alias"`
+	// Phones are kept in the order given: the first is the main one.
+	Phones []Phone `json:"phones,omitempty" jsonschema:"description=the person's phone numbers in the order given: the first is the main one; a phone never identifies a person"`
 	// Affiliations are sorted by organization, at most one per organization.
 	Affiliations []Affiliation `json:"affiliations,omitempty" jsonschema:"description=the organizations the person belongs to: at most one affiliation per organization"`
 	Live         bool          `json:"live" jsonschema:"description=whether the person is still in use"`

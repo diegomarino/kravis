@@ -47,6 +47,7 @@ Keep one shared record of the people and organizations Kravis deals with, and of
 - `concept:organization` - Organization
 - `concept:own-organization` - Own organization
 - `concept:person` - Person
+- `concept:phone` - Phone
 - `concept:title` - Title
 
 #### Interfaces
@@ -59,6 +60,7 @@ Keep one shared record of the people and organizations Kravis deals with, and of
 - `DIRECTORY-INV-02` - Creating a person with an email that already belongs to a person returns that person, and creating an organization with a domain that already belongs to an organization returns that organization.
 - `DIRECTORY-INV-03` - Creating a person from a generic address, such as info@ or noreply@, succeeds with a warning, because such addresses do not belong to people.
 - `DIRECTORY-INV-04` - A person has any number of affiliations, at most one per organization, each with a free-text title. An affiliation that ends is removed.
+- `DIRECTORY-INV-05` - A person has any number of phones, kept in the order given, the first being the main one. Each phone is a number with an optional extension of digits and optional vCard 4.0 types (work, home, text, voice, fax, cell, video, pager, textphone); a person has each number and extension at most once. A phone never identifies a person, never deduplicates and is no alias of the person, so two people may share one.
 
 ### Identity (`domain:identity`)
 
@@ -198,7 +200,7 @@ Keep the workspace's records, catalogs and holder partition consistent, and expo
 - `WORKSPACE-AC-11` - check reports its findings as JSON with a code, the affected record and a message, exits with code 6 when there are findings, and never changes a file.
 - `WORKSPACE-AC-12` - init validates every input before writing. On an initialized workspace it returns existing when the organization and user match and fails with a hint otherwise. Rerunning an interrupted init completes what is missing, because kravis.json is written last.
 - `WORKSPACE-AC-13` - A value outside its catalog (status, party role, purpose, lost reason or channel) is refused with INVALID_VALUE and the list of values allowed for the record's holder.
-- `WORKSPACE-AC-14` - By default, searching a text returns the live records of the actor's holder, or of every holder when no actor is declared, and the shared directory (other holders with --all-holders, not-live records with --all) in which every word of the text appears, as a substring and ignoring case and accents, in the record's own text (names, emails, domains, subjects, summaries, titles, descriptions, note text), newest update first, each hit with the matching field and an excerpt.
+- `WORKSPACE-AC-14` - By default, searching a text returns the live records of the actor's holder, or of every holder when no actor is declared, and the shared directory (other holders with --all-holders, not-live records with --all) in which every word of the text appears, as a substring and ignoring case and accents, in the record's own text (names, emails, phone numbers, domains, subjects, summaries, titles, descriptions, note text), newest update first, each hit with the matching field and an excerpt.
 - `WORKSPACE-AC-15` - Every list keeps, with --updated-since, --updated-before and --created-since, only the records whose updated_at is at or after, or before, the instant, or whose created_at is at or after it, combined with AND with its other filters and echoed as instants in UTC; an instant is an RFC 3339 time, the same without its offset (in the workspace timezone), a date (its midnight in the workspace timezone) or a number of hours or days back from now (12h, 7d).
 - `WORKSPACE-AC-16` - Every list keeps, with --updated-by or --created-by, each repeatable with OR between its users, only the records whose last author, or whose creator, is one of those users; updated_by names only the last author, not every one.
 - `WORKSPACE-AC-17` - Listing the changes since an instant returns one row per record of any type, live or not, whose updated_at is at or after it, as the record is now (type, ID, version, updated_at, updated_by and title or name), oldest update first, limited to the actor's holder and the shared records unless --all-holders, and narrowed by --by and --type.

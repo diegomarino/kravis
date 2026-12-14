@@ -89,10 +89,15 @@ var commandHelp = map[string]struct{ long, example string }{
 	"person create": {
 		long: "A person has a name, an email or both. The ID is pe_ and the name as a slug, or the email when there " +
 			"is no name. Each email deduplicates: a create with a known email returns that person, with outcome " +
-			"existing, or DEDUP_CONFLICT when the name differs. An email works as an alias wherever a person ID is accepted.",
+			"existing, or DEDUP_CONFLICT when the name differs. An email works as an alias wherever a person ID is accepted. " +
+			"--phone takes [type[,type…]:]number[;ext=N], kept in the order given: the first is the main one. Types are " +
+			"the vCard 4.0 ones: work, home, text, voice, fax, cell, video, pager, textphone; a phone may have none. A " +
+			"phone never deduplicates nor works as an alias: two people may share one.",
 		example: `  kravis person create \
     --name "Marco Silva" \
-    --email marco.silva@bluefield.example`,
+    --email marco.silva@bluefield.example \
+    --phone "work,cell:+1 202 555 0143" \
+    --phone "work:+1 202 555 0100;ext=12"`,
 	},
 	"person list": {
 		long:    "People are sorted by name, compared as its slug; a person without a name sorts by their smallest email.",
@@ -104,9 +109,12 @@ var commandHelp = map[string]struct{ long, example string }{
 	},
 	"person update": {
 		long: "--email and --remove-email add and remove emails; no flag replaces the whole list. The ID never " +
-			"changes, even with a new name.",
+			"changes, even with a new name. --phone adds a phone at the end of the list; a phone the person has, the " +
+			"same number and extension, keeps its place and takes the types given. --remove-phone takes number[;ext=N].",
 		example: `  kravis person update pe_marco-silva \
-    --email marco@bluefield.example`,
+    --email marco@bluefield.example \
+    --phone "home:+1 202 555 0178" \
+    --remove-phone "+1 202 555 0100;ext=12"`,
 	},
 	"person delete": {
 		long:    "A person that a record refers to, as a participant, a party, a subject or a related record, cannot be deleted: that is REFERENCED.",

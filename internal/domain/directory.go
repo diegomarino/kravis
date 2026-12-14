@@ -116,6 +116,7 @@ var people = newKind(kind[Person, *Person]{
 			out = append(out, "a person needs a name, an email or both")
 		}
 		out = append(out, listRules("email", p.Emails, emailProblem)...)
+		out = append(out, phoneRules(p)...)
 		return append(out, affiliationRules(p)...)
 	},
 })
@@ -198,6 +199,7 @@ func sameData(name, id string, clashes ...clash) error {
 type PersonInput struct {
 	Name   string   `json:"name,omitempty" jsonschema:"description=a person needs a name or an email: the name may not be blank when there is no email" jsonschema_extras:"x-cli=--name"`
 	Emails []string `json:"emails,omitempty" jsonschema:"description=lowercase addresses" jsonschema_extras:"x-cli=--email (repeatable)"`
+	Phones []string `json:"phones,omitempty" jsonschema:"description=types:number;ext=N with the types and the extension optional: types are vCard 4.0 TEL types separated by commas; phones keep the order given and the first is the main one; a phone never identifies a person" jsonschema_extras:"x-cli=--phone (repeatable)"`
 }
 
 // CreatePerson creates a person, or returns the person that already has one
@@ -213,6 +215,10 @@ func (ws *Workspace) CreatePerson(actor string, in PersonInput, opt ViewOptions)
 	if err != nil {
 		return nil, err
 	}
+	phones, err := parsePhones(in.Phones)
+	if err != nil {
+		return nil, err
+	}
 	if name == "" && len(emails) == 0 {
 		return nil, invalidValue("name", "give --name, --email or both", "a person needs a name, an email or both")
 	}
@@ -221,8 +227,8 @@ func (ws *Workspace) CreatePerson(actor string, in PersonInput, opt ViewOptions)
 		return nil, invalidValue("name", "give an --email too, so the ID can come from it",
 			"%q has no letter or digit with an ASCII form for the ID", name)
 	}
-	touched := touchedIf("name", name != "", "emails", len(emails) > 0)
-	rec := &Person{Name: name, Emails: emails, Live: true}
+	touched := touchedIf("name", name != "", "emails", len(emails) > 0, "phones", len(phones) > 0)
+	rec := &Person{Name: name, Emails: emails, Phones: phones, Live: true}
 	ex, similar, err := people.create(ws, actor, rec, base)
 	if err != nil {
 		return nil, err
@@ -234,6 +240,7 @@ func (ws *Workspace) CreatePerson(actor string, in PersonInput, opt ViewOptions)
 			clashes = append(clashes, clashing("email", !slices.Contains(ex.Emails, e), e,
 				"an email given belongs to %s, which does not have %q", ex.ID, e))
 		}
+		clashes = append(clashes, phoneClashes(ex, phones)...)
 		if err := sameData("person", ex.ID, clashes...); err != nil {
 			return nil, err
 		}
@@ -276,6 +283,10 @@ type PersonChange struct {
 	Name         *string
 	Emails       []string
 	RemoveEmails []string
+	// Phones are [type[,type…]:]number[;ext=N]; RemovePhones are
+	// number[;ext=N].
+	Phones       []string
+	RemovePhones []string
 	Live         *bool
 }
 
@@ -297,13 +308,19 @@ func (ws *Workspace) UpdatePerson(actor, ref string, ch PersonChange, opt ViewOp
 	if err != nil {
 		return nil, err
 	}
-	touched := touchedIf("name", ch.Name != nil, "emails", len(add)+len(drop) > 0, "live", ch.Live != nil)
+	phones, err := parsePhones(ch.Phones)
+	if err != nil {
+		return nil, err
+	}
+	touched := touchedIf("name", ch.Name != nil, "emails", len(add)+len(drop) > 0,
+		"phones", len(phones)+len(ch.RemovePhones) > 0, "live", ch.Live != nil)
 	rec, changed, err := people.update(ws, actor, id, func(p *Person) error {
 		if ch.Name != nil {
 			p.Name = strings.TrimSpace(*ch.Name)
 		}
 		p.Emails = slices.Compact(slices.Sorted(slices.Values(slices.Concat(p.Emails, add))))
 		p.Emails = slices.DeleteFunc(p.Emails, func(e string) bool { return slices.Contains(drop, e) })
+		p.Phones = removePhones(addPhones(p.Phones, phones), ch.RemovePhones)
 		if ch.Live != nil {
 			p.Live = *ch.Live
 		}

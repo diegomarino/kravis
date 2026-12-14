@@ -205,7 +205,7 @@ func (ws *Workspace) Search(o SearchOptions) (*ListResult, error) {
 	sources := map[string]func() ([]hit, error){
 		"person": func() ([]hit, error) {
 			return run(searchKind(ws, people, o, folded, false, func(p *Person, _ string) []searchField {
-				return []searchField{{name: "name", values: []string{p.Name}}, {name: "emails", values: p.Emails}}
+				return []searchField{{name: "name", values: []string{p.Name}}, {name: "emails", values: p.Emails}, {name: "phones", values: phoneNumbers(p.Phones)}}
 			}, plain))
 		},
 		"organization": func() ([]hit, error) {
