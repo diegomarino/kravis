@@ -51,7 +51,7 @@
           "pattern": "^(?:[ \\t\\n\\v\\f\\r]*(?:work|home|text|voice|fax|cell|video|pager|textphone)[ \\t\\n\\v\\f\\r]*(?:,[ \\t\\n\\v\\f\\r]*(?:work|home|text|voice|fax|cell|video|pager|textphone)[ \\t\\n\\v\\f\\r]*)*:)?[ \\t\\n\\v\\f\\r]*\\+?\\(?[0-9](?:(?:[ \\t\\n\\v\\f\\r]|[().\\-/])*[0-9])*[ \\t\\n\\v\\f\\r]*(?:;ext=[ \\t\\n\\v\\f\\r]*[0-9]{1,10}[ \\t\\n\\v\\f\\r]*)?$"
         },
         "type": "array",
-        "description": "[type[,type…]:]number[;ext=N]: types are vCard 4.0 types; phones keep the order given and the first is the main one; a phone never identifies a person",
+        "description": "[type[,type…]:]number[;ext=N]: types are the vCard 4.0 ones work home text voice fax cell video pager textphone; phones keep the order given and the first is the main one; a phone never identifies a person",
         "x-cli": "--phone (repeatable)"
       }
     },

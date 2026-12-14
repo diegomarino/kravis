@@ -479,8 +479,12 @@ func TestDIRECTORY_INV_02_AnEmailOrADomainFindsTheExistingRecord(t *testing.T) {
 	outcomeOf(t, e.ok("person", "create", "--email", elenaEmail, "--phone", "work:+1  202 555 0143"), "existing")
 	for _, phone := range []string{"+1 202 555 0199", "cell:+1 202 555 0143", "work:+1 202 555 0143;ext=7"} {
 		eo := e.refused("DEDUP_CONFLICT", 4, "person", "create", "--email", elenaEmail, "--phone", phone)
-		if d := obj(t, eo, "details"); d["id"] != elenaID || d["field"] != "phone" {
+		if d := obj(t, eo, "details"); d["id"] != elenaID || d["field"] != "phone" ||
+			fmt.Sprint(d["existing"]) != "[map[number:+1 202 555 0143 types:[work]]]" || len(d["values"].([]any)) != 1 {
 			t.Errorf("%s: details %v", phone, d)
+		}
+		if h := eo["hint"].(string); !strings.Contains(h, "--fields phones") {
+			t.Errorf("%s: hint %q", phone, h)
 		}
 	}
 	if d := data(t, e.ok("person", "get", elenaID, "--fields", "phones")); fmt.Sprint(d["phones"]) != "[map[number:+1 202 555 0143 types:[work]]]" {
@@ -547,21 +551,26 @@ func TestDIRECTORY_INV_05_APersonHasPhonesThatNeverIdentifyThem(t *testing.T) {
 	if outcomeOf(t, out, "created"); out["warnings"] != nil {
 		t.Errorf("a shared number warns of nothing: %v", out)
 	}
-	e.refused("NOT_FOUND", 3, "person", "get", "+34 600 123 456")
+	if eo := e.refused("NOT_FOUND", 3, "person", "get", "+34 600 123 456"); !strings.Contains(eo["hint"].(string), `kravis search "+34 600 123 456" --type person`) {
+		t.Errorf("a phone as a reference points to search: %v", eo)
+	}
 	e.refused("NOT_FOUND", 3, "person", "update", "+34 600 123 456", "--name", "Who")
 	// A phone written by hand that is not valid blocks other changes, yet can be removed as it is.
 	bruno := readRecord(t, "records/people/pe_bruno-diaz.json")
 	bruno["phones"] = []map[string]any{{"number": "call  me", "types": []string{"mobile"}}}
 	raw, _ = json.Marshal(bruno)
 	must(t, os.WriteFile("records/people/pe_bruno-diaz.json", raw, 0o600))
-	e.refused("INVALID_VALUE", 2, "person", "update", "pe_bruno-diaz", "--name", "Bruno Díaz")
+	eo := e.refused("INVALID_VALUE", 2, "person", "update", "pe_bruno-diaz", "--name", "Bruno Díaz")
+	if d := obj(t, eo, "details"); d["field"] != "phones" || d["value"] != "call  me" || !strings.Contains(eo["hint"].(string), `--remove-phone "call  me"`) {
+		t.Errorf("a phone written by hand that blocks an update says how to remove it: %v", eo)
+	}
 	outcomeOf(t, e.ok("person", "update", "pe_bruno-diaz", "--remove-phone", "call  me"), "updated")
 	if _, ok := readRecord(t, "records/people/pe_bruno-diaz.json")["phones"]; ok {
 		t.Error("a person without phones stores no phones")
 	}
 
 	// A phone alone is no person.
-	eo := e.refused("INVALID_VALUE", 2, "person", "create", "--phone", "+1 202 555 0111")
+	eo = e.refused("INVALID_VALUE", 2, "person", "create", "--phone", "+1 202 555 0111")
 	if d := obj(t, eo, "details"); d["field"] != "name" {
 		t.Errorf("details %v", d)
 	}

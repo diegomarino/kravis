@@ -174,10 +174,14 @@ type clash struct {
 	value  any
 	format string
 	args   []any
+	// hint and details, when set, replace the generic hint and add to the
+	// details of the DEDUP_CONFLICT.
+	hint    string
+	details map[string]any
 }
 
 func clashing(field string, when bool, value any, format string, args ...any) clash {
-	return clash{field, when, value, format, args}
+	return clash{field: field, when: when, value: value, format: format, args: args}
 }
 
 // sameData is nil when the data a create sent does not contradict the
@@ -189,6 +193,12 @@ func sameData(name, id string, clashes ...clash) error {
 			if c.value != nil {
 				_ = e.with("value", c.value)
 			}
+			if c.hint != "" {
+				e.Hint = c.hint
+			}
+			for k, v := range c.details {
+				_ = e.with(k, v)
+			}
 			return e
 		}
 	}
@@ -199,7 +209,7 @@ func sameData(name, id string, clashes ...clash) error {
 type PersonInput struct {
 	Name   string   `json:"name,omitempty" jsonschema:"description=a person needs a name or an email: the name may not be blank when there is no email" jsonschema_extras:"x-cli=--name"`
 	Emails []string `json:"emails,omitempty" jsonschema:"description=lowercase addresses" jsonschema_extras:"x-cli=--email (repeatable)"`
-	Phones []string `json:"phones,omitempty" jsonschema:"description=[type[\\,type…]:]number[;ext=N]: types are vCard 4.0 types; phones keep the order given and the first is the main one; a phone never identifies a person" jsonschema_extras:"x-cli=--phone (repeatable)"`
+	Phones []string `json:"phones,omitempty" jsonschema:"description=[type[\\,type…]:]number[;ext=N]: types are the vCard 4.0 ones work home text voice fax cell video pager textphone; phones keep the order given and the first is the main one; a phone never identifies a person" jsonschema_extras:"x-cli=--phone (repeatable)"`
 }
 
 // CreatePerson creates a person, or returns the person that already has one
@@ -268,6 +278,11 @@ func similarExists(name, id, existing string) Warning {
 
 // ResolvePerson turns a person ID or one of their emails into the ID.
 func (ws *Workspace) ResolvePerson(ref string) (string, error) {
+	if looksLikePhone(ref) {
+		e := people.notFound(ref)
+		e.Hint = fmt.Sprintf("a phone is not a person reference; kravis search %q --type person finds who has it", normalPhone(ref))
+		return "", e
+	}
 	if !strings.Contains(ref, "@") {
 		return ref, nil
 	}
@@ -321,6 +336,10 @@ func (ws *Workspace) UpdatePerson(actor, ref string, ch PersonChange, opt ViewOp
 		p.Emails = slices.Compact(slices.Sorted(slices.Values(slices.Concat(p.Emails, add))))
 		p.Emails = slices.DeleteFunc(p.Emails, func(e string) bool { return slices.Contains(drop, e) })
 		p.Phones = removePhones(addPhones(p.Phones, phones), ch.RemovePhones)
+		if bad, problem := firstBadPhone(p.Phones); problem != "" {
+			return invalidValue("phones", fmt.Sprintf("kravis person update %s --remove-phone %q removes it; or repair %s by hand",
+				id, bad.key(), people.Path(id)), "the person would be invalid: %s", problem).with("value", bad.key())
+		}
 		if ch.Live != nil {
 			p.Live = *ch.Live
 		}

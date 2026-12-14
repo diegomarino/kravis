@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/diegomarino/kravis/internal/storage"
 )
 
 // phoneCases are inputs of --phone and what parsePhone makes of them: the
@@ -57,9 +59,47 @@ func TestParsePhone(t *testing.T) {
 			t.Errorf("%q: got %q, want %q", c.in, got, c.want)
 		}
 	}
+	// The refusals say how to write what was meant.
+	for in, hint := range map[string]string{
+		"tel:+1 202 555 0143":          "drop tel:",
+		"mobile:+1 202 555 0143":       "use cell",
+		"WORK:+1 202 555 0143":         "use work",
+		"pager:+1 202 555 0143 x12":    `"+1 202 555 0143;ext=12"`,
+		"+1 202 555 0143, ext. 12":     `"+1 202 555 0143;ext=12"`,
+		"+1 202 555 0143 extension 12": `"+1 202 555 0143;ext=12"`,
+		"+1 202 555 0143;EXT=12":       `"+1 202 555 0143;ext=12"`,
+		"+1 202 555 0143 ; ext = 12":   `"+1 202 555 0143;ext=12"`,
+		"12 x3":                        "[type[,type…]:]number[;ext=N]",
+		"call me":                      "[type[,type…]:]number[;ext=N]",
+		"skype:+1 202 555 0143":        "",
+	} {
+		var e *Error
+		if _, err := parsePhone(in); !errors.As(err, &e) || (hint == "") != (e.Hint == "") || !strings.Contains(e.Hint, hint) {
+			t.Errorf("%q: %v (hint %q)", in, err, e.Hint)
+		}
+	}
 	var e *Error
-	if _, err := parsePhone("tel:+1 202 555 0143"); !errors.As(err, &e) || !strings.Contains(e.Hint, "drop tel:") {
-		t.Errorf("a tel URI: %v", err)
+	if _, err := parsePhone("work:call me"); !errors.As(err, &e) || e.Message != `"work:call me" is not a phone number such as +1 202 555 0143` {
+		t.Errorf("the message quotes the input: %v", err)
+	}
+}
+
+func TestPhoneClashesNameEveryPhoneAndWhatThePersonHas(t *testing.T) {
+	ex := &Person{Base: storage.Base{ID: "pe_ann"}, Phones: []Phone{{Number: "123", Types: []string{"work", "cell"}}}}
+	ps, _ := parsePhones([]string{"123", "456", "cell,work:123;ext=1"})
+	got := phoneClashes(ex, ps)
+	if len(got) != 3 || !strings.HasSuffix(fmt.Sprintf(got[0].format, got[0].args...), `has the phone "123" with the types work, cell, not none`) ||
+		!strings.HasSuffix(fmt.Sprintf(got[1].format, got[1].args...), `does not have the phone "456"`) {
+		t.Fatalf("%+v", got)
+	}
+	if fmt.Sprint(got[2].details["values"]) != "[123 456 123;ext=1]" || !strings.Contains(got[2].hint, "--fields phones") {
+		t.Errorf("%+v", got[2])
+	}
+	if _, problem := firstBadPhone(ex.Phones); problem != "" {
+		t.Errorf("a valid phone: %s", problem)
+	}
+	if !looksLikePhone("+1 (202) 555-0143") || looksLikePhone("pe_ann") || looksLikePhone("123@example.com") {
+		t.Error("looksLikePhone")
 	}
 }
 
@@ -87,7 +127,7 @@ func TestParsePhonesAndChanges(t *testing.T) {
 	if got := addPhones(slices.Clone(list), ps[:1]); !slices.Equal(got[0].Types, []string{"cell", "work"}) {
 		t.Errorf("retyped to the same types: %v", got)
 	}
-	if clashes := phoneClashes(&Person{Phones: list}, ps[:1]); clashes[0].when {
+	if clashes := phoneClashes(&Person{Phones: list}, ps[:1]); len(clashes) != 0 {
 		t.Error("the same types in another order clash")
 	}
 	// A key in the --phone form loses its types; an unknown prefix is kept and matches nothing.

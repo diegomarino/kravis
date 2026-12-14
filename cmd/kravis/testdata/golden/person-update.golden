@@ -50,7 +50,7 @@ exit: 0
 exit: 2
 --- stdout
 --- stderr
-{"error":{"code":"INVALID_VALUE","message":"\"mobile\" is not a phone type: use work, home, text, voice, fax, cell, video, pager, textphone","details":{"allowed":["work","home","text","voice","fax","cell","video","pager","textphone"],"field":"phone","value":"mobile:+1 570 555 0190"},"retryable":false}}
+{"error":{"code":"INVALID_VALUE","message":"\"mobile\" is not a phone type: use work, home, text, voice, fax, cell, video, pager, textphone","details":{"allowed":["work","home","text","voice","fax","cell","video","pager","textphone"],"field":"phone","value":"mobile:+1 570 555 0190"},"retryable":false,"hint":"use cell for a mobile number, such as cell:+1 202 555 0143"}}
 
 === dunder: kravis person update pe_jim-halpert --name James Halpert --email jim@halpert.example --fields live
 exit: 0

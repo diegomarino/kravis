@@ -92,7 +92,7 @@ var commandHelp = map[string]struct{ long, example string }{
 			"existing, or DEDUP_CONFLICT when the name differs. An email works as an alias wherever a person ID is accepted. " +
 			"--phone takes [type[,type…]:]number[;ext=N], kept in the order given: the first is the main one. Types are " +
 			"the vCard 4.0 ones: work, home, text, voice, fax, cell, video, pager, textphone; a phone may have none. A " +
-			"phone never deduplicates nor works as an alias: two people may share one.",
+			"phone never deduplicates or works as an alias: two people may share one.",
 		example: `  kravis person create \
     --name "Marco Silva" \
     --email marco.silva@bluefield.example \
@@ -110,7 +110,10 @@ var commandHelp = map[string]struct{ long, example string }{
 	"person update": {
 		long: "--email and --remove-email add and remove emails; no flag replaces the whole list. The ID never " +
 			"changes, even with a new name. --phone adds a phone at the end of the list; a phone the person has, the " +
-			"same number and extension, keeps its place and takes the types given. --remove-phone takes number[;ext=N].",
+			"same number and extension, keeps its place and takes the types given; without types it has none. " +
+			"--remove-phone takes number[;ext=N]: give the extension too, since +1 202 555 0100 does not remove " +
+			"+1 202 555 0100;ext=12. To make another phone the main one, remove the phones before it and add them " +
+			"back, with their types.",
 		example: `  kravis person update pe_marco-silva \
     --email marco@bluefield.example \
     --phone "home:+1 202 555 0178" \

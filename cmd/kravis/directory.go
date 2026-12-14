@@ -236,7 +236,7 @@ func (a *app) personCommand() *cobra.Command {
 		Short: "People: individuals with whom a relationship is kept, shared by every holder",
 		Long: "People are shared by every holder. A person has a name, an email or both; every email deduplicates " +
 			"and works as an alias of the person wherever a person ID is accepted. A person may also have phones, " +
-			"which never deduplicate nor stand for the person.",
+			"which never deduplicate or stand for the person.",
 		Args: cobra.NoArgs,
 		RunE: groupUsage,
 	}

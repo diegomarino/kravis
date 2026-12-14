@@ -140,20 +140,50 @@ func parsePhone(s string) (Phone, error) {
 	number, ext, hasExt := splitKey(rest)
 	for _, t := range labels {
 		if pr := phoneTypeProblem(t); pr != "" {
-			hint := ""
-			if strings.EqualFold(t, "tel") {
-				hint = "drop tel: and give [type[,type…]:]number[;ext=N], such as work:+1 202 555 0143;ext=12"
-			}
-			return Phone{}, refuse(hint, pr).with("allowed", slices.Clone(phoneTypes))
+			return Phone{}, refuse(typeHint(t), pr).with("allowed", slices.Clone(phoneTypes))
 		}
 	}
-	if pr := phoneNumberProblem(number); pr != "" {
-		return Phone{}, refuse("write it as [type[,type…]:]number[;ext=N], such as work,cell:+1 202 555 0143;ext=12", pr)
+	if phoneNumberProblem(number) != "" {
+		return Phone{}, refuse(numberHint(rest), fmt.Sprintf("%q is not a phone number such as +1 202 555 0143", trimSpace(s)))
 	}
 	if pr := extensionProblem(ext); hasExt && pr != "" {
 		return Phone{}, refuse("an extension is digits only, after ;ext=", pr)
 	}
 	return Phone{Number: number, Extension: ext, Types: sortedTypes(labels)}, nil
+}
+
+// typeHint says how to write a type that is not one of phoneTypes.
+func typeHint(t string) string {
+	switch l := strings.ToLower(t); {
+	case l == "tel":
+		return "drop tel: and give [type[,type…]:]number[;ext=N], such as work:+1 202 555 0143;ext=12"
+	case l == "mobile":
+		return "use cell for a mobile number, such as cell:+1 202 555 0143"
+	case slices.Contains(phoneTypes, l):
+		return fmt.Sprintf("types are lowercase: use %s", l)
+	}
+	return ""
+}
+
+// extensionStyle finds an extension written another way than ;ext=N: x12,
+// ext. 12, extension 12, ;EXT=12 or ; ext=12.
+var extensionStyle = regexp.MustCompile(`(?i)(?:[ \t]*;[ \t]*ext[ \t]*=|[ \t,]*\b(?:x|ext\.?|extension)[ \t.:]*)[ \t]*([0-9]+)[ \t]*$`)
+
+// numberHint says how to write a phone whose number is not valid.
+func numberHint(rest string) string {
+	if m := extensionStyle.FindStringSubmatchIndex(rest); m != nil {
+		number := normalPhone(rest[:m[0]])
+		if phoneNumberProblem(number) == "" {
+			return fmt.Sprintf("write the extension as ;ext=N, such as %q", number+extensionMark+rest[m[2]:m[3]])
+		}
+	}
+	return "write it as [type[,type…]:]number[;ext=N], such as work,cell:+1 202 555 0143;ext=12"
+}
+
+// looksLikePhone says whether a person reference is a valid phone number.
+func looksLikePhone(ref string) bool {
+	number, _, _ := splitKey(ref)
+	return phoneNumberProblem(number) == ""
 }
 
 // sortedTypes puts types in the order of phoneTypes, without repeats.
@@ -230,15 +260,39 @@ func removePhones(list []Phone, keys []string) []Phone {
 }
 
 // phoneClashes are the phones of a create that the person it found does
-// not have, with the same types (DIRECTORY-INV-02).
+// not have, with the same types (DIRECTORY-INV-02). Each clash names every
+// phone that clashes and what the person has.
 func phoneClashes(ex *Person, phones []Phone) []clash {
 	var out []clash
+	var values []string
 	for _, p := range phones {
 		i := slices.IndexFunc(ex.Phones, func(q Phone) bool { return q.key() == p.key() })
-		out = append(out, clashing("phone", i < 0 || !sameTypes(ex.Phones[i].Types, p.Types), p.key(),
-			"an email given belongs to %s, which does not have the phone %q with these types", ex.ID, p.key()))
+		c := clashing("phone", false, p.key(), "an email given belongs to %s, which does not have the phone %q", ex.ID, p.key())
+		switch {
+		case i < 0:
+			c.when = true
+		case !sameTypes(ex.Phones[i].Types, p.Types):
+			c = clashing("phone", true, p.key(), "an email given belongs to %s, which has the phone %q with the types %s, not %s",
+				ex.ID, p.key(), typeList(ex.Phones[i].Types), typeList(p.Types))
+		}
+		if c.when {
+			values = append(values, p.key())
+			out = append(out, c)
+		}
+	}
+	for i := range out {
+		out[i].hint = fmt.Sprintf("kravis person get %s --fields phones shows its phones; change them with kravis person update %s --phone <phone>", ex.ID, ex.ID)
+		out[i].details = map[string]any{"values": values, "existing": slices.Clone(ex.Phones)}
 	}
 	return out
+}
+
+// typeList is how a message names a phone's types.
+func typeList(types []string) string {
+	if len(types) == 0 {
+		return "none"
+	}
+	return strings.Join(types, ", ")
 }
 
 // phoneNumbers are the numbers of phones, as stored.
@@ -250,29 +304,52 @@ func phoneNumbers(phones []Phone) []string {
 	return out
 }
 
+// phoneProblem is a phone that breaks a rule, with what is wrong.
+type phoneProblem struct {
+	phone   Phone
+	problem string
+}
+
+// phoneProblems lists the phones of a list that are malformed or repeated.
+func phoneProblems(phones []Phone) []phoneProblem {
+	var out []phoneProblem
+	add := func(ph Phone, problem string) {
+		if problem != "" {
+			out = append(out, phoneProblem{ph, problem})
+		}
+	}
+	for i, ph := range phones {
+		add(ph, phoneNumberProblem(ph.Number))
+		if ph.Extension != "" {
+			add(ph, extensionProblem(ph.Extension))
+		}
+		for j, t := range ph.Types {
+			add(ph, phoneTypeProblem(t))
+			if slices.Contains(ph.Types[:j], t) {
+				add(ph, fmt.Sprintf("the phone %q has the type %q twice", ph.key(), t))
+			}
+		}
+		if slices.ContainsFunc(phones[:i], func(q Phone) bool { return q.key() == ph.key() }) {
+			add(ph, fmt.Sprintf("the phone %q is repeated", ph.key()))
+		}
+	}
+	return out
+}
+
+// firstBadPhone is the first phone of a list that breaks a rule, and what
+// is wrong; problem is "" when there is none.
+func firstBadPhone(phones []Phone) (phone Phone, problem string) {
+	if ps := phoneProblems(phones); len(ps) > 0 {
+		return ps[0].phone, ps[0].problem
+	}
+	return Phone{}, ""
+}
+
 // phoneRules reports a person's phones that are malformed or repeated.
 func phoneRules(p *Person) []string {
 	var out []string
-	for i, ph := range p.Phones {
-		if pr := phoneNumberProblem(ph.Number); pr != "" {
-			out = append(out, pr)
-		}
-		if ph.Extension != "" {
-			if pr := extensionProblem(ph.Extension); pr != "" {
-				out = append(out, pr)
-			}
-		}
-		for j, t := range ph.Types {
-			if pr := phoneTypeProblem(t); pr != "" {
-				out = append(out, pr)
-			}
-			if slices.Contains(ph.Types[:j], t) {
-				out = append(out, fmt.Sprintf("the phone %q has the type %q twice", ph.key(), t))
-			}
-		}
-		if slices.ContainsFunc(p.Phones[:i], func(q Phone) bool { return q.key() == ph.key() }) {
-			out = append(out, fmt.Sprintf("the phone %q is repeated", ph.key()))
-		}
+	for _, pp := range phoneProblems(p.Phones) {
+		out = append(out, pp.problem)
 	}
 	return out
 }

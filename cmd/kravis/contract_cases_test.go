@@ -329,6 +329,8 @@ func personCases() []contractCase {
 		write("unchanged", "person", "update", "pe_jim-halpert", "--phone", "home,cell:+1 570 555 0190").after(jimPhones),
 		fail("INVALID_VALUE", "person", "create", "--name", "Kelly Kapoor", "--phone", "call me"),
 		fail("INVALID_VALUE", "person", "update", "pe_jim-halpert", "--phone", "mobile:+1 570 555 0190"),
+		fail("DEDUP_CONFLICT", "person", "create", "--email", "jim.halpert@dundermifflin.example", "--phone", "+1 570 555 0190", "--phone", "+1 570 555 0111").after(jimPhones),
+		fail("NOT_FOUND", "person", "get", "+1 570 555 0190"),
 	}
 }
 
