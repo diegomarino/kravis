@@ -43,6 +43,12 @@ var phoneCases = []struct{ in, want string }{
 	{"+1 202 555 0143\u0085", ""},
 	{"+ 1 202 555 0143", ""},
 	{"call me", ""},
+	{"1---23", "{1---23  []}"},
+	{"1----23", ""},
+	{"(202)  -  555 - 0143", "{(202) - 555 - 0143  []}"},
+	{"1 - - - 23", "{1 - - - 23  []}"},
+	{"1 - - - - 23", ""},
+	{"1" + strings.Repeat("-", 100000) + "23", ""},
 	{"", ""},
 }
 
@@ -145,7 +151,7 @@ func TestParsePhonesAndChanges(t *testing.T) {
 	if len(list) != 0 {
 		t.Errorf("add then remove: %v", list)
 	}
-	if (Phone{Number: "123", Extension: "4"}).Identity() != "123;ext=4" {
+	if (Phone{Number: "123", Extension: "4"}).Identity() == (Phone{Number: "123;ext=4"}).Identity() {
 		t.Error("identity")
 	}
 }
@@ -163,4 +169,33 @@ func FuzzPhonePatterns(f *testing.F) {
 			t.Errorf("%q: schema accepts %v, parsePhone %v", s, schema, err)
 		}
 	})
+}
+
+// A number written by hand that holds ;ext= itself is not the phone with
+// that extension: a removal takes the one written as given.
+func TestRemovePhonesTellsANumberWithExtFromAnExtension(t *testing.T) {
+	list := []Phone{{Number: "123;ext=4"}, {Number: "123", Extension: "4", Types: []string{"work"}}}
+	if got := removePhones(slices.Clone(list), []string{"123;ext=4"}); fmt.Sprint(got) != "[{123 4 [work]}]" {
+		t.Errorf("removed: %v", got)
+	}
+	if got := removePhones(list[1:], []string{"123;ext=4"}); len(got) != 0 {
+		t.Errorf("the phone with the extension stays: %v", got)
+	}
+	if _, problem := firstBadPhone(list); strings.Contains(problem, "repeated") {
+		t.Errorf("two different phones are reported as one: %s", problem)
+	}
+}
+
+// A hint never shows a value from disk inside a command when a shell would
+// read it.
+func TestRemoveHintNeverEmbedsAShellValue(t *testing.T) {
+	for _, n := range []string{"$(touch x)", "`id`", "a\"b", "x; rm -rf ~", "1|2", "1>2", "1&2", "$HOME", "1\n2"} {
+		h := removeHint("pe_ann", Phone{Number: n})
+		if strings.Contains(h, n) || strings.Contains(h, "--remove-phone \"") {
+			t.Errorf("%q: %s", n, h)
+		}
+	}
+	if h := removeHint("pe_ann", Phone{Number: "call  me", Extension: "1"}); !strings.Contains(h, `--remove-phone "call  me;ext=1"`) {
+		t.Errorf("a plain value: %s", h)
+	}
 }

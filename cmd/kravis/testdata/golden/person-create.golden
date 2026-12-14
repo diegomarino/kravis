@@ -50,7 +50,7 @@ exit: 2
 exit: 4
 --- stdout
 --- stderr
-{"error":{"code":"DEDUP_CONFLICT","message":"an email given belongs to pe_jim-halpert, which has the phone \"+1 570 555 0190\" with the types home, cell, not none","details":{"existing":[{"number":"+1 570 555 0190","types":["home","cell"]},{"number":"+1 570 555 0100","extension":"12","types":["work"]}],"field":"phone","id":"pe_jim-halpert","value":"+1 570 555 0190","values":["+1 570 555 0190","+1 570 555 0111"]},"retryable":false,"hint":"kravis person get pe_jim-halpert --fields phones shows its phones; change them with kravis person update pe_jim-halpert --phone <phone>"}}
+{"error":{"code":"DEDUP_CONFLICT","message":"an email given belongs to pe_jim-halpert, which has the phone \"+1 570 555 0190\" with the types home, cell, not none","details":{"field":"phone","id":"pe_jim-halpert","value":"+1 570 555 0190","values":["+1 570 555 0190","+1 570 555 0111"]},"retryable":false,"hint":"kravis person get pe_jim-halpert --fields phones shows its phones; change them with kravis person update pe_jim-halpert --phone <phone>"}}
 
 === dunder: kravis person create --name Kelly Kapoor --email kelly.kapoor@dundermifflin.example --email kelly@kapoor.example --fields live
 exit: 0

@@ -337,8 +337,7 @@ func (ws *Workspace) UpdatePerson(actor, ref string, ch PersonChange, opt ViewOp
 		p.Emails = slices.DeleteFunc(p.Emails, func(e string) bool { return slices.Contains(drop, e) })
 		p.Phones = removePhones(addPhones(p.Phones, phones), ch.RemovePhones)
 		if bad, problem := firstBadPhone(p.Phones); problem != "" {
-			return invalidValue("phones", fmt.Sprintf("kravis person update %s --remove-phone %q removes it; or repair %s by hand",
-				id, bad.key(), people.Path(id)), "the person would be invalid: %s", problem).with("value", bad.key())
+			return invalidValue("phones", removeHint(id, bad), "the person would be invalid: %s", problem).with("value", bad.key())
 		}
 		if ch.Live != nil {
 			p.Live = *ch.Live
@@ -352,6 +351,17 @@ func (ws *Workspace) UpdatePerson(actor, ref string, ch PersonChange, opt ViewOp
 		return nil, err
 	}
 	return people.result(outcome(changed), rec, touched, opt)
+}
+
+// removeHint says how to remove a phone written by hand that breaks the
+// rules. It shows a command only when the value cannot mean anything to a
+// shell: a value on disk was never validated.
+func removeHint(id string, bad Phone) string {
+	if hintSafe.MatchString(bad.key()) {
+		return fmt.Sprintf("kravis person update %s --remove-phone %q removes it; or repair %s by hand", id, bad.key(), people.Path(id))
+	}
+	return fmt.Sprintf("give details.value as the single argument of --remove-phone on kravis person update %s, "+
+		"never pasted into a shell line; or repair %s by hand", id, people.Path(id))
 }
 
 // keyConflict names the value of values whose key belongs to a record

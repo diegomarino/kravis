@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"slices"
@@ -18,8 +19,17 @@ type Phone struct {
 }
 
 // Identity is what identifies a phone within its person, so the unknown
-// members found on disk follow it when the list is rewritten.
-func (p Phone) Identity() string { return p.key() }
+// members found on disk follow it when the list is rewritten. It keeps the
+// number and the extension apart, so a number written by hand that holds
+// ;ext= itself is not the phone with that extension.
+func (p Phone) Identity() string {
+	b, _ := json.Marshal([2]string{p.Number, p.Extension})
+	return string(b)
+}
+
+// same says whether two phones are the same phone of a person: the same
+// number and the same extension.
+func (p Phone) same(q Phone) bool { return p.Number == q.Number && p.Extension == q.Extension }
 
 // phoneTypes are the labels a phone may carry, in the order a phone keeps
 // them: the general TYPE values work and home of vCard 4.0 (RFC 6350 §5.6),
@@ -32,6 +42,9 @@ const (
 	phoneMaxDigits     = 20
 	extensionMaxDigits = 10
 	extensionMark      = ";ext="
+	// maxSeparators bounds the characters between two digits, and with the
+	// digits the length of a number.
+	maxSeparators = 3
 )
 
 // space is the whitespace a phone may carry: ASCII only, written so that Go
@@ -47,16 +60,22 @@ func trimSpace(s string) string { return strings.TrimFunc(s, isSpace) }
 // whitespace collapsed to one space.
 func normalPhone(s string) string { return strings.Join(strings.FieldsFunc(s, isSpace), " ") }
 
-// phoneNumberShape is the shape of a phone number, with sep the class of
-// characters allowed between its digits.
-func phoneNumberShape(sep string) string { return `\+?\(?[0-9](?:(?:` + sep + `|[().\-/])*[0-9])*` }
+// phoneNumberShape is the shape of a phone number, with sep the whitespace
+// allowed around its separators: between two digits, at most
+// maxSeparators of ( ) . - /, each with whitespace around it or not.
+func phoneNumberShape(sep string) string {
+	return fmt.Sprintf(`\+?\(?[0-9](?:(?:%s)?(?:[().\-/](?:%s)?){0,%d}[0-9])*`, sep, sep, maxSeparators)
+}
 
 // extensionShape is the shape of an extension.
 var extensionShape = fmt.Sprintf(`[0-9]{1,%d}`, extensionMaxDigits)
 
 var (
 	phoneNumberForm = regexp.MustCompile(`^` + phoneNumberShape(" ") + `$`)
-	extensionForm   = regexp.MustCompile(`^` + extensionShape + `$`)
+	// hintSafe are the characters a value may hold to be shown inside a
+	// command that a hint suggests: none that a shell reads.
+	hintSafe      = regexp.MustCompile(`^[0-9A-Za-z+().\-/ ;=,:]*$`)
+	extensionForm = regexp.MustCompile(`^` + extensionShape + `$`)
 )
 
 // PhoneInputPattern is the shape of a phone as the flags take it, before
@@ -64,7 +83,7 @@ var (
 // accepts what parsePhone accepts.
 func PhoneInputPattern() string {
 	t := space + `*(?:` + strings.Join(phoneTypes, "|") + `)` + space + `*`
-	return `^(?:` + t + `(?:,` + t + `)*:)?` + space + `*` + phoneNumberShape(space) + space +
+	return `^(?:` + t + `(?:,` + t + `)*:)?` + space + `*` + phoneNumberShape(space+`+`) + space +
 		`*(?:;ext=` + space + `*` + extensionShape + space + `*)?$`
 }
 
@@ -213,7 +232,7 @@ func parsePhones(values []string) ([]Phone, error) {
 		if err != nil {
 			return nil, err
 		}
-		i := slices.IndexFunc(out, func(q Phone) bool { return q.key() == p.key() })
+		i := slices.IndexFunc(out, p.same)
 		switch {
 		case i < 0:
 			out = append(out, p)
@@ -229,7 +248,7 @@ func parsePhones(values []string) ([]Phone, error) {
 // position and takes the new types, unless it has them already.
 func addPhones(list, add []Phone) []Phone {
 	for _, p := range add {
-		i := slices.IndexFunc(list, func(q Phone) bool { return q.key() == p.key() })
+		i := slices.IndexFunc(list, p.same)
 		switch {
 		case i < 0:
 			list = append(list, p)
@@ -244,29 +263,34 @@ func addPhones(list, add []Phone) []Phone {
 // sides normalized the same way. A key may carry the types of the --phone
 // form, which are ignored. The keys are not validated otherwise, so a
 // stored value that is not a valid phone, written by hand, can still be
-// removed.
+// removed: a number written by hand that holds ;ext= itself matches only
+// itself, not the phone with that extension.
 func removePhones(list []Phone, keys []string) []Phone {
-	var drop []string
 	for _, k := range keys {
 		if labels, rest, typed := typePrefix(k); typed && !slices.ContainsFunc(labels, func(t string) bool { return phoneTypeProblem(t) != "" }) {
 			k = rest
 		}
+		whole := normalPhone(k)
 		n, e, _ := splitKey(k)
-		drop = append(drop, Phone{Number: n, Extension: e}.key())
+		literal := func(p Phone) bool { return trimSpace(p.Extension) == "" && normalPhone(p.Number) == whole }
+		match := func(p Phone) bool { return normalPhone(p.Number) == n && trimSpace(p.Extension) == e }
+		if n != whole && slices.ContainsFunc(list, literal) {
+			match = literal
+		}
+		list = slices.DeleteFunc(list, match)
 	}
-	return slices.DeleteFunc(list, func(p Phone) bool {
-		return slices.Contains(drop, Phone{Number: normalPhone(p.Number), Extension: trimSpace(p.Extension)}.key())
-	})
+	return list
 }
 
 // phoneClashes are the phones of a create that the person it found does
 // not have, with the same types (DIRECTORY-INV-02). Each clash names every
-// phone that clashes and what the person has.
+// phone that clashes; the error does not list the person's phones, which
+// get --fields phones shows.
 func phoneClashes(ex *Person, phones []Phone) []clash {
 	var out []clash
 	var values []string
 	for _, p := range phones {
-		i := slices.IndexFunc(ex.Phones, func(q Phone) bool { return q.key() == p.key() })
+		i := slices.IndexFunc(ex.Phones, p.same)
 		c := clashing("phone", false, p.key(), "an email given belongs to %s, which does not have the phone %q", ex.ID, p.key())
 		switch {
 		case i < 0:
@@ -282,7 +306,7 @@ func phoneClashes(ex *Person, phones []Phone) []clash {
 	}
 	for i := range out {
 		out[i].hint = fmt.Sprintf("kravis person get %s --fields phones shows its phones; change them with kravis person update %s --phone <phone>", ex.ID, ex.ID)
-		out[i].details = map[string]any{"values": values, "existing": slices.Clone(ex.Phones)}
+		out[i].details = map[string]any{"values": values}
 	}
 	return out
 }
@@ -329,7 +353,7 @@ func phoneProblems(phones []Phone) []phoneProblem {
 				add(ph, fmt.Sprintf("the phone %q has the type %q twice", ph.key(), t))
 			}
 		}
-		if slices.ContainsFunc(phones[:i], func(q Phone) bool { return q.key() == ph.key() }) {
+		if slices.ContainsFunc(phones[:i], ph.same) {
 			add(ph, fmt.Sprintf("the phone %q is repeated", ph.key()))
 		}
 	}

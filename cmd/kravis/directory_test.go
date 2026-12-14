@@ -480,7 +480,7 @@ func TestDIRECTORY_INV_02_AnEmailOrADomainFindsTheExistingRecord(t *testing.T) {
 	for _, phone := range []string{"+1 202 555 0199", "cell:+1 202 555 0143", "work:+1 202 555 0143;ext=7"} {
 		eo := e.refused("DEDUP_CONFLICT", 4, "person", "create", "--email", elenaEmail, "--phone", phone)
 		if d := obj(t, eo, "details"); d["id"] != elenaID || d["field"] != "phone" ||
-			fmt.Sprint(d["existing"]) != "[map[number:+1 202 555 0143 types:[work]]]" || len(d["values"].([]any)) != 1 {
+			d["existing"] != nil || len(d["values"].([]any)) != 1 {
 			t.Errorf("%s: details %v", phone, d)
 		}
 		if h := eo["hint"].(string); !strings.Contains(h, "--fields phones") {
@@ -681,6 +681,17 @@ func TestDIRECTORY_INV_05_APersonHasPhonesThatNeverIdentifyThem(t *testing.T) {
 		if _, ok := phonesOf(t, "pe_bruno-diaz"); ok {
 			t.Error("a person without phones stores no phones")
 		}
+		// A value a shell would read never shows up inside the suggested command, yet removes as given.
+		planted := "$(touch pwned) `id`"
+		bruno = readRecord(t, "records/people/pe_bruno-diaz.json")
+		bruno["phones"] = []map[string]any{{"number": planted}}
+		raw, _ = json.Marshal(bruno)
+		must(t, os.WriteFile("records/people/pe_bruno-diaz.json", raw, 0o600))
+		eo = e.refused("INVALID_VALUE", 2, "person", "update", "pe_bruno-diaz", "--name", "Bruno Díaz")
+		if h := eo["hint"].(string); strings.Contains(h, "$(") || strings.Contains(h, "`") || obj(t, eo, "details")["value"] != planted {
+			t.Errorf("a planted value in the hint: %v", eo)
+		}
+		outcomeOf(t, e.ok("person", "update", "pe_bruno-diaz", "--remove-phone", planted), "updated")
 	})
 }
 

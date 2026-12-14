@@ -262,6 +262,8 @@ var corpus = map[string][]inputCase{
 		{"a phone that is not one", `{"name":"Zoe Eight","phones":["call me"]}`, false},
 		{"a phone with a letter", `{"name":"Zoe Eight","phones":["+1 202 555 CALL"]}`, false},
 		{"a phone with too few digits", `{"name":"Zoe Eight","phones":["12"]}`, false},
+		{"a phone with four separators between two digits", `{"name":"Zoe Eight","phones":["1 - - - - 23"]}`, false},
+		{"a phone with three separators between two digits", `{"name":"Zoe Nine","phones":["1 - ( ) 23"]}`, true},
 		{"a phone with too many digits", `{"name":"Zoe Eight","phones":["123456789012345678901"]}`, false},
 		{"a phone with ext. written out", `{"name":"Zoe Eight","phones":["+1 202 555 0143 ext. 12"]}`, false},
 		{"an extension that is not digits", `{"name":"Zoe Eight","phones":["+1 202 555 0143;ext=12a"]}`, false},
