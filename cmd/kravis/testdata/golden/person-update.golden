@@ -34,6 +34,12 @@ exit: 0
 {"data":{"id":"pe_jim-halpert","name":"Jim Halpert","live":true,"emails":["jim.halpert@dundermifflin.example"],"phones":[{"number":"+1 570 555 0190","types":["home"]}]},"outcome":"updated"}
 --- stderr
 
+=== dunder: kravis person update pe_jim-halpert --name James Halpert
+exit: 0
+--- stdout
+{"data":{"id":"pe_jim-halpert","name":"James Halpert","live":true,"emails":["jim.halpert@dundermifflin.example"]},"outcome":"updated"}
+--- stderr
+
 === dunder: kravis person update pe_jim-halpert --phone work:+1 570 555 0190 --remove-phone +1 570 555 0100;ext=12
 exit: 0
 --- stdout

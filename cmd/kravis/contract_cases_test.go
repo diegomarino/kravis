@@ -325,6 +325,8 @@ func personCases() []contractCase {
 		write("created", "person", "create", "--name", "Kelly Kapoor", "--phone", "work,cell:+1 570 555 0147", "--phone", "+1 570 555 0100;ext=12"),
 		write("updated", "person", "update", "pe_jim-halpert", "--phone", "home:+1 570 555 0190"),
 		read("person", "get", "pe_jim-halpert", "--fields", "phones").after(jimPhones),
+		read("person", "get", "pe_jim-halpert", "--full").after(jimPhones),
+		write("updated", "person", "update", "pe_jim-halpert", "--name", "James Halpert").after(jimPhones),
 		write("updated", "person", "update", "pe_jim-halpert", "--phone", "work:+1 570 555 0190", "--remove-phone", "+1 570 555 0100;ext=12").after(jimPhones),
 		write("unchanged", "person", "update", "pe_jim-halpert", "--phone", "home,cell:+1 570 555 0190").after(jimPhones),
 		fail("INVALID_VALUE", "person", "create", "--name", "Kelly Kapoor", "--phone", "call me"),

@@ -502,3 +502,28 @@ func TestAnEmptySearchOfSeveralWordsSaysHowManyRecordsEachWordMatches(t *testing
 		}
 	}
 }
+
+// A phone is searched as stored, each word a plain substring of the number:
+// no digits-only matching, and neither its extension nor its types.
+func TestWORKSPACE_AC_14_PhonesAreSearchedAsStoredSubstrings(t *testing.T) {
+	e := newEnv(t)
+	e.mustInit()
+	e.ok("person", "create", "--name", "Quillon Vask", "--phone", "pager:+1 202-555-0187;ext=4619")
+	e.ok("person", "create", "--name", "Rhea Tomm", "--phone", "+1 202 555 0187")
+	hs := hitsOf(t, e.ok("search", "555-0187", "--type", "person"))
+	if len(hs) != 1 || hs[0]["id"] != "pe_quillon-vask" || !slices.Equal(fieldsOf(hs[0]), []string{"phones"}) ||
+		fmt.Sprint(hs[0]["matches"]) != "[map[excerpt:+1 202-555-0187 field:phones]]" {
+		t.Errorf("555-0187: %v", hs)
+	}
+	if got := e.found("202-555", "--type", "person"); !slices.Equal(got, []string{"pe_quillon-vask"}) {
+		t.Errorf("202-555: %v", got)
+	}
+	if got := e.found("0187", "--type", "person"); len(got) != 2 {
+		t.Errorf("a substring both numbers have: %v", got)
+	}
+	for _, text := range []string{"5550187", "2025550187", "4619", "ext=4619", "pager"} {
+		if got := e.found(text, "--type", "person"); len(got) != 0 {
+			t.Errorf("%q finds %v", text, got)
+		}
+	}
+}

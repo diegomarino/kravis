@@ -136,7 +136,31 @@ func TestParsePhonesAndChanges(t *testing.T) {
 	if fmt.Sprint(got) != "[{456 7 []}]" {
 		t.Errorf("removed: %v", got)
 	}
+	// A phone given again without types loses them.
+	if got := addPhones([]Phone{{Number: "1 2 3", Types: []string{"work"}}}, []Phone{{Number: "1 2 3"}}); got[0].Types != nil {
+		t.Errorf("an untyped phone keeps its types: %v", got)
+	}
+	// An update adds, then removes; an empty extension on a removal is none.
+	list = removePhones(addPhones([]Phone{{Number: "123"}}, []Phone{{Number: "456"}}), []string{"456", "123;ext="})
+	if len(list) != 0 {
+		t.Errorf("add then remove: %v", list)
+	}
 	if (Phone{Number: "123", Extension: "4"}).Identity() != "123;ext=4" {
 		t.Error("identity")
 	}
+}
+
+// FuzzPhonePatterns checks that the patterns kravis schema publishes accept
+// what parsePhone accepts, for any input.
+func FuzzPhonePatterns(f *testing.F) {
+	for _, c := range phoneCases {
+		f.Add(c.in)
+	}
+	input, digits := regexp.MustCompile(PhoneInputPattern()), regexp.MustCompile(PhoneDigitsPattern())
+	f.Fuzz(func(t *testing.T, s string) {
+		_, err := parsePhone(s)
+		if schema := input.MatchString(s) && digits.MatchString(s); schema != (err == nil) {
+			t.Errorf("%q: schema accepts %v, parsePhone %v", s, schema, err)
+		}
+	})
 }
