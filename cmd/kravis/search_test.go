@@ -527,3 +527,33 @@ func TestWORKSPACE_AC_14_PhonesAreSearchedAsStoredSubstrings(t *testing.T) {
 		}
 	}
 }
+
+// A search builds the views of the hits it returns only: a hit whose view
+// cannot be built fails the search when it is on the page, not when the
+// page leaves it out.
+func TestSearchBuildsTheViewsOfThePageOnly(t *testing.T) {
+	e := taskWorld(t)
+	projectOf := map[string]string{}
+	for _, name := range []string{"Kestrel survey", "Kestrel census"} {
+		pr := idOf(t, e.ok("project", "create", "--name", name, "--description-file", textFile(t, "Count the nests.\n")))
+		projectOf[idOf(t, e.ok(mkTask(name+" call", "--project", pr)...))] = pr
+	}
+	order := e.found("kestrel", "--type", "task")
+	if len(order) != 2 {
+		t.Fatalf("hits %v", order)
+	}
+	// --fields still widens the hits of the page.
+	for _, h := range hitsOf(t, e.ok("search", "kestrel", "--type", "project", "--fields", "description", "--limit", "1")) {
+		if h["description"] != "Count the nests.\n" {
+			t.Errorf("--fields description: %v", h)
+		}
+	}
+	// Break the project of the second hit, which a page of one leaves out.
+	writeFile(t, e, "records/projects/"+projectOf[order[1]]+".json", "{ not json")
+	if got := e.found("kestrel", "--type", "task", "--limit", "1"); !slices.Equal(got, order[:1]) {
+		t.Errorf("the first page: %v, want %v", got, order[:1])
+	}
+	if r := e.run("search", "kestrel", "--type", "task"); r.Code == 0 {
+		t.Errorf("a hit on the page whose view fails: %s", r.Stdout)
+	}
+}
