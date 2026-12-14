@@ -257,7 +257,7 @@ var corpus = map[string][]inputCase{
 		{"a name of punctuation with an email", `{"name":"!!!","emails":["bang@example.com"]}`, true},
 		{"a phone", `{"name":"Zoe Five","phones":["+1 202 555 0143"]}`, true},
 		{"typed phones with an extension", `{"name":"Zoe Six","phones":["work,cell:+1 (202) 555-0143","home:+1 202 555 0100;ext=12"]}`, true},
-		{"a phone with spaces around it and inside", `{"name":"Zoe Seven","phones":["  work , cell :  +34  600 123 456 ;ext= 7 "]}`, true},
+		{"a phone with spaces around it and inside", `{"name":"Zoe Seven","phones":["  work , cell :  +1  202 555 0156 ;ext= 7 "]}`, true},
 		{"a phone alone", `{"phones":["+1 202 555 0143"]}`, false},
 		{"a phone that is not one", `{"name":"Zoe Eight","phones":["call me"]}`, false},
 		{"a phone with a letter", `{"name":"Zoe Eight","phones":["+1 202 555 CALL"]}`, false},

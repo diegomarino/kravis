@@ -511,7 +511,7 @@ func elenaWithPhones(t *testing.T) *env {
 	e := newEnv(t)
 	e.mustInit()
 	e.ok("person", "create", "--name", "Elena Ruiz", "--email", elenaEmail,
-		"--phone", "work,cell:+34 600 123 456", "--phone", "+1 202 555 0143;ext=12")
+		"--phone", "work,cell:+1 202 555 0156", "--phone", "+1 202 555 0143;ext=12")
 	return e
 }
 
@@ -523,8 +523,8 @@ func TestDIRECTORY_INV_05_APersonHasPhonesThatNeverIdentifyThem(t *testing.T) {
 		e.mustInit()
 		// Phones keep the order given; types follow the vCard order without repeats; an untyped phone has no types.
 		out := e.ok("person", "create", "--name", "Elena Ruiz", "--email", elenaEmail,
-			"--phone", " cell , work,cell : +34  600 123 456 ", "--phone", "+1 202 555 0143;ext=12")
-		want := "[map[number:+34 600 123 456 types:[work cell]] map[extension:12 number:+1 202 555 0143]]"
+			"--phone", " cell , work,cell : +1  202 555 0156 ", "--phone", "+1 202 555 0143;ext=12")
+		want := "[map[number:+1 202 555 0156 types:[work cell]] map[extension:12 number:+1 202 555 0143]]"
 		if d := outcomeOf(t, out, "created"); fmt.Sprint(d["phones"]) != want {
 			t.Errorf("the reply of the create shows its phones: %v", d)
 		}
@@ -555,23 +555,23 @@ func TestDIRECTORY_INV_05_APersonHasPhonesThatNeverIdentifyThem(t *testing.T) {
 
 	t.Run("update adds, retypes in place and removes", func(t *testing.T) {
 		e := elenaWithPhones(t)
-		outcomeOf(t, e.ok("person", "update", elenaID, "--phone", "cell,work:+34 600 123 456"), "unchanged")
+		outcomeOf(t, e.ok("person", "update", elenaID, "--phone", "cell,work:+1 202 555 0156"), "unchanged")
 		e.ok("person", "update", elenaID, "--phone", "home:+1 202 555 0178", "--phone", "+1 202 555 0143;ext=34")
-		e.ok("person", "update", elenaID, "--phone", "work:+34 600 123 456")
-		want := "[map[number:+34 600 123 456 types:[work]] map[extension:12 number:+1 202 555 0143] " +
+		e.ok("person", "update", elenaID, "--phone", "work:+1 202 555 0156")
+		want := "[map[number:+1 202 555 0156 types:[work]] map[extension:12 number:+1 202 555 0143] " +
 			"map[number:+1 202 555 0178 types:[home]] map[extension:34 number:+1 202 555 0143]]"
 		if got, _ := phonesOf(t, elenaID); got != want {
 			t.Errorf("after the updates: %v", got)
 		}
 		// A phone given again without types loses them.
-		outcomeOf(t, e.ok("person", "update", elenaID, "--phone", "+34 600 123 456"), "updated")
-		if got, _ := phonesOf(t, elenaID); !strings.HasPrefix(got, "[map[number:+34 600 123 456] ") {
+		outcomeOf(t, e.ok("person", "update", elenaID, "--phone", "+1 202 555 0156"), "updated")
+		if got, _ := phonesOf(t, elenaID); !strings.HasPrefix(got, "[map[number:+1 202 555 0156] ") {
 			t.Errorf("an untyped phone keeps its types: %v", got)
 		}
 		// The same number with another extension is another phone; the number alone matches none of them.
 		outcomeOf(t, e.ok("person", "update", elenaID, "--remove-phone", "+1 202 555 0143"), "unchanged")
 		out := e.ok("person", "update", elenaID, "--remove-phone", " +1  202 555 0143 ;ext=12", "--remove-phone", "work,cell:+1 202 555 0178")
-		want = "[map[number:+34 600 123 456] map[extension:34 number:+1 202 555 0143]]"
+		want = "[map[number:+1 202 555 0156] map[extension:34 number:+1 202 555 0143]]"
 		if d := outcomeOf(t, out, "updated"); fmt.Sprint(d["phones"]) != want {
 			t.Errorf("after the removals: %v", d["phones"])
 		}
@@ -584,7 +584,7 @@ func TestDIRECTORY_INV_05_APersonHasPhonesThatNeverIdentifyThem(t *testing.T) {
 			t.Errorf("add then remove: %v", got)
 		}
 		// An empty extension on a removal is no extension.
-		e.ok("person", "update", elenaID, "--remove-phone", "+34 600 123 456;ext=")
+		e.ok("person", "update", elenaID, "--remove-phone", "+1 202 555 0156;ext=")
 		if got, _ := phonesOf(t, elenaID); got != "[map[extension:34 number:+1 202 555 0143]]" {
 			t.Errorf("a removal with ;ext=: %v", got)
 		}
@@ -605,7 +605,7 @@ func TestDIRECTORY_INV_05_APersonHasPhonesThatNeverIdentifyThem(t *testing.T) {
 			t.Errorf("the unknown member of a phone is lost: %v", p)
 		}
 		// Removing the phone before it and adding one after it: it stays on its own phone.
-		e.ok("person", "update", elenaID, "--remove-phone", "+34 600 123 456", "--phone", "+1 202 555 0177")
+		e.ok("person", "update", elenaID, "--remove-phone", "+1 202 555 0156", "--phone", "+1 202 555 0177")
 		ps := readRecord(t, path)["phones"].([]any)
 		if first, last := ps[0].(map[string]any), ps[1].(map[string]any); len(ps) != 2 || first["label"] != "front desk" || first["extension"] != "12" || last["label"] != nil {
 			t.Errorf("the unknown member moved: %v", ps)
@@ -615,32 +615,32 @@ func TestDIRECTORY_INV_05_APersonHasPhonesThatNeverIdentifyThem(t *testing.T) {
 	t.Run("a phone never identifies a person", func(t *testing.T) {
 		e := elenaWithPhones(t)
 		// Two people may share a number, with no conflict and no warning.
-		out := e.ok("person", "create", "--name", "Bruno Diaz", "--phone", "+34 600 123 456")
+		out := e.ok("person", "create", "--name", "Bruno Diaz", "--phone", "+1 202 555 0156")
 		if outcomeOf(t, out, "created"); out["warnings"] != nil {
 			t.Errorf("a shared number warns of nothing: %v", out)
 		}
 		// Where a person command takes a person, a phone is NOT_FOUND with a hint to search it.
 		for _, args := range [][]string{
-			{"person", "get", "+34 600 123 456"},
-			{"person", "update", "+34 600 123 456", "--name", "Who"},
-			{"person", "delete", "+34 600 123 456"},
-			{"person", "affiliation", "add", "+34 600 123 456", orgID},
-			{"person", "affiliation", "remove", "+34 600 123 456", orgID},
+			{"person", "get", "+1 202 555 0156"},
+			{"person", "update", "+1 202 555 0156", "--name", "Who"},
+			{"person", "delete", "+1 202 555 0156"},
+			{"person", "affiliation", "add", "+1 202 555 0156", orgID},
+			{"person", "affiliation", "remove", "+1 202 555 0156", orgID},
 		} {
-			if eo := e.refused("NOT_FOUND", 3, args...); !strings.Contains(eo["hint"].(string), `kravis search "+34 600 123 456" --type person`) {
+			if eo := e.refused("NOT_FOUND", 3, args...); !strings.Contains(eo["hint"].(string), `kravis search "+1 202 555 0156" --type person`) {
 				t.Errorf("%v: %v", args, eo)
 			}
 		}
-		// A phone alone is no person.
-		eo := e.refused("INVALID_VALUE", 2, "person", "create", "--phone", "+1 202 555 0111")
-		if d := obj(t, eo, "details"); d["field"] != "name" {
-			t.Errorf("details %v", d)
+		// The hinted command holds the validated number only, never the rest of what was given.
+		eo := e.refused("NOT_FOUND", 3, "person", "get", "+1 202 555 0156;ext=$(id)`id`")
+		if h := eo["hint"].(string); strings.Contains(h, "$(") || strings.Contains(h, "`") || !strings.Contains(h, `kravis search "+1 202 555 0156" --type person`) {
+			t.Errorf("hint %q", h)
 		}
 	})
 
 	t.Run("a phone is no reference in work records", func(t *testing.T) {
 		e := taskWorld(t)
-		ph := "+34 600 123 456"
+		ph := "+1 202 555 0156"
 		e.ok("person", "update", elenaID, "--phone", ph)
 		for field, args := range map[string][]string{
 			"participant": {"interaction", "create", "--channel", "email", "--occurred-at", "2026-11-23T10:00:00Z", "--subject", "x", "--participant", ph},

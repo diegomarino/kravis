@@ -199,10 +199,12 @@ func numberHint(rest string) string {
 	return "write it as [type[,type…]:]number[;ext=N], such as work,cell:+1 202 555 0143;ext=12"
 }
 
-// looksLikePhone says whether a person reference is a valid phone number.
-func looksLikePhone(ref string) bool {
+// phoneIn is the number of a person reference that is a phone, number or
+// number;ext=..., and whether it is one. The number is valid, so it holds no
+// character a shell reads.
+func phoneIn(ref string) (string, bool) {
 	number, _, _ := splitKey(ref)
-	return phoneNumberProblem(number) == ""
+	return number, phoneNumberProblem(number) == ""
 }
 
 // sortedTypes puts types in the order of phoneTypes, without repeats.

@@ -333,6 +333,12 @@ When something fails:
 | `STORAGE_UNAVAILABLE`, exit 5, hint about a mounted bucket | A write to a mounted bucket (on macOS, to any FUSE mount), or to a folder without hard links | Use the `s3://` URL from the hint |
 | `GLOBAL_BUCKET` warning | The write went to a Global bucket | Move the workspace to a Single-region or Multi-region bucket |
 
+### Personal data
+
+- Removing a value, such as `--remove-phone` or `--remove-email`, rewrites the record, and `person delete` deletes it. Kravis keeps no other copy of the value in the workspace: the change log holds field names, never values.
+- Copies outside the workspace's current files are not Kravis's to manage. A bucket with object versioning keeps the earlier versions of a record as noncurrent versions, and backups, synced copies and the git history of a workspace folder keep the files they captured, with the values removed since. Removing a value from them is up to whoever runs them.
+- Kravis passes the endpoint (`KRAVIS_S3_ENDPOINT` or `AWS_ENDPOINT_URL_S3`) to the S3 client as given and does not check its scheme: an `http://` endpoint carries records unencrypted.
+
 ## Recovery
 
 Stop other agents from writing to the workspace first. Each procedure was run in a scratch workspace.

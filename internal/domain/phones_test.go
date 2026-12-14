@@ -22,7 +22,7 @@ var phoneCases = []struct{ in, want string }{
 	{"(202) 555-0143", "{(202) 555-0143  []}"},
 	{"+1 202.555/0143", "{+1 202.555/0143  []}"},
 	{" \t+1  202\n555 0143 ", "{+1 202 555 0143  []}"},
-	{"cell , work,cell : +34 600 123 456", "{+34 600 123 456  [work cell]}"},
+	{"cell , work,cell : +1 202 555 0156", "{+1 202 555 0156  [work cell]}"},
 	{"home:+1 202 555 0143;ext=12", "{+1 202 555 0143 12 [home]}"},
 	{"+1 202 555 0143 ;ext= 12 ", "{+1 202 555 0143 12 []}"},
 	{"+1 202 555 0143;ext=1234567890", "{+1 202 555 0143 1234567890 []}"},
@@ -104,8 +104,10 @@ func TestPhoneClashesNameEveryPhoneAndWhatThePersonHas(t *testing.T) {
 	if _, problem := firstBadPhone(ex.Phones); problem != "" {
 		t.Errorf("a valid phone: %s", problem)
 	}
-	if !looksLikePhone("+1 (202) 555-0143") || looksLikePhone("pe_ann") || looksLikePhone("123@example.com") {
-		t.Error("looksLikePhone")
+	for ref, want := range map[string]string{"+1 (202)  555-0143": "+1 (202) 555-0143", "123;ext=$(id)`id`": "123", "pe_ann": "", "123@example.com": ""} {
+		if number, ok := phoneIn(ref); ok != (want != "") || (ok && number != want) {
+			t.Errorf("phoneIn(%q) = %q, %v", ref, number, ok)
+		}
 	}
 }
 

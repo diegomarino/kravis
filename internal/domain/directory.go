@@ -278,9 +278,11 @@ func similarExists(name, id, existing string) Warning {
 
 // ResolvePerson turns a person ID or one of their emails into the ID.
 func (ws *Workspace) ResolvePerson(ref string) (string, error) {
-	if looksLikePhone(ref) {
+	if number, ok := phoneIn(ref); ok {
+		// The command shows only the validated number: the rest of ref, such
+		// as an extension, may hold anything, and search ignores extensions.
 		e := people.notFound(ref)
-		e.Hint = fmt.Sprintf("a phone is not a person reference; kravis search %q --type person finds who has it", normalPhone(ref))
+		e.Hint = fmt.Sprintf("a phone is not a person reference; kravis search %q --type person finds who has it", number)
 		return "", e
 	}
 	if !strings.Contains(ref, "@") {
