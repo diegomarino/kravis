@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/diegomarino/kravis/compare/v0.8.0...v0.9.0) (2026-12-19)
+
+
+### Features
+
+* tags on people and organizations, inherited on read ([#145](https://github.com/diegomarino/kravis/issues/145)) ([2f06bc3](https://github.com/diegomarino/kravis/commit/2f06bc364ca9c06fc548aed58982a188e51e177c))
+
 ## [0.8.0](https://github.com/diegomarino/kravis/compare/v0.7.0...v0.8.0) (2026-12-03)
 
 
