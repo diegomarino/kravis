@@ -108,7 +108,7 @@ Required fields are marked; every other field is omitted when empty.
 - A recurring task adds `recurrence`, an RRULE of RFC 5545 without `DTSTART` such as `FREQ=MONTHLY;BYMONTHDAY=-1`, then `series`, the ID of the series' first task, and `series_start`, that task's due date and the rule's `DTSTART` in the workspace timezone, after `due`. Every task of the series stores both, so deleting any task, the first included, leaves the series computable.
 - An interaction adds `deals` and `projects`.
 - `related` and `subjects` hold person, organization, deal or project IDs, sorted.
-- A task, project, deal, interaction or note may add `tags`, a sorted list without repeats of lowercase words joined by hyphens. It comes right before `live`, and in a task last, after `related`. People, organizations and users have no tags.
+- A task, project, deal, interaction, note, person or organization may add `tags`, a sorted list without repeats of lowercase words joined by hyphens. It comes right before `live`, and in a task last, after `related`. Users have no tags. Inherited tags are never stored: a read works them out (see `docs/cli.md`, Tags).
 
 ### Sidecars
 
@@ -160,7 +160,7 @@ Required fields are marked; every other field is omitted when empty.
 - Catalog lookups always go through "the configuration for holder H". In the MVP that call returns the workspace configuration, so per-holder configuration can be added later without touching callers.
 - The timezone, the workspace ID and the schema version are always workspace-wide.
 - `catalogs.tags` is optional and `init` does not write it. Absent or null, any tag is allowed; a list, such as `"tags": ["one-off", "recurring"]`, allows only those tags, and an empty list allows none.
-- `inherited_tag_prefixes`, next to `timezone`, is optional and `init` does not write it. It lists the prefixes of the tags that a create copies from the record's parents (see `docs/cli.md`, Tags), such as `"inherited_tag_prefixes": ["ent-"]`; absent, null or empty, nothing is copied. A prefix is lowercase words joined by hyphens with a final hyphen, and is not repeated: any other makes `config.json` invalid. A release older than this key ignores it and copies nothing.
+- `inherited_tag_prefixes`, next to `timezone`, is optional and `init` does not write it. It lists the prefixes of the tags that a record inherits from the records above it (see `docs/cli.md`, Tags), such as `"inherited_tag_prefixes": ["ent-"]`; absent, null or empty, nothing is inherited. A prefix is lowercase words joined by hyphens with a final hyphen, and is not repeated: any other makes `config.json` invalid. A release older than this key ignores it; releases up to 0.8.0 copied the tags into each new record instead of working them out on read.
 - A catalog value removed while records still use it stays on those records. `check` reports it, per holder, and the next edit of the record must replace it. A task's purpose is the exception: it never changes, so a purpose in use is grandfathered and `check` does not report it.
 
 ## Writes and concurrency

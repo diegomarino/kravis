@@ -28,6 +28,18 @@ exit: 0
 {"data":{"id":"pe_toby-flenderson","name":"Toby Flenderson","live":true,"emails":["toby.flenderson@dundermifflin.example"]},"outcome":"unchanged"}
 --- stderr
 
+=== dunder: kravis person update pe_jim-halpert --add-tag client --remove-tag one-off
+exit: 0
+--- stdout
+{"data":{"id":"pe_jim-halpert","name":"Jim Halpert","live":true,"emails":["jim.halpert@dundermifflin.example"],"tags":["client"]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis person update pe_jim-halpert --tags one-off
+exit: 0
+--- stdout
+{"data":{"id":"pe_jim-halpert","name":"Jim Halpert","live":true,"emails":["jim.halpert@dundermifflin.example"],"tags":["one-off"]},"outcome":"updated"}
+--- stderr
+
 === dunder: kravis person update pe_jim-halpert --name James Halpert --email jim@halpert.example --fields live
 exit: 0
 --- stdout

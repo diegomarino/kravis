@@ -136,8 +136,9 @@ func (ws *Workspace) Daily(o DailyOptions) (*Daily, error) {
 
 // dailyRecords tells which records the changes of a daily cover: with a
 // user, their tasks and deals, live or not, and the projects, tasks,
-// interactions and notes of those deals; with tags, only records that match
-// them, which leaves out the types without tags. nil covers them all.
+// interactions and notes of those deals; with tags, only records whose own or
+// inherited tags match them, people and organizations among them when the
+// daily is the team's. nil covers them all.
 func (ws *Workspace) dailyRecords(user string, tags TagFilter) (func(*storage.Base) bool, error) {
 	if user == "" && len(tags.All)+len(tags.Any) == 0 {
 		return nil, nil
@@ -146,48 +147,62 @@ func (ws *Workspace) dailyRecords(user string, tags TagFilter) (func(*storage.Ba
 	// a record of an untagged deal may have the tag itself.
 	work, covered := map[string]bool{}, map[string]bool{}
 	inWork := func(id string) bool { return work[id] }
-	if err := cover(ws, deals, tags, covered, func(d *Deal) bool {
+	in := ws.inheritance()
+	if err := cover(ws, in, deals, tags, covered, func(d *Deal) bool {
 		work[d.ID] = slices.Contains(d.Managers, user)
 		return user == "" || work[d.ID]
 	}); err != nil {
 		return nil, err
 	}
-	if err := cover(ws, projects, tags, covered, func(p *Project) bool {
+	if err := cover(ws, in, projects, tags, covered, func(p *Project) bool {
 		work[p.ID] = work[p.Deal]
 		return user == "" || work[p.ID]
 	}); err != nil {
 		return nil, err
 	}
-	if err := cover(ws, tasks, tags, covered, func(t *Task) bool {
+	if err := cover(ws, in, tasks, tags, covered, func(t *Task) bool {
 		return user == "" || t.Assignee == user || work[t.Deal] || work[t.Project]
 	}); err != nil {
 		return nil, err
 	}
-	if err := cover(ws, interactions, tags, covered, func(i *Interaction) bool {
+	if err := cover(ws, in, interactions, tags, covered, func(i *Interaction) bool {
 		return user == "" || slices.ContainsFunc(i.Deals, inWork) || slices.ContainsFunc(i.Projects, inWork)
 	}); err != nil {
 		return nil, err
 	}
-	if err := cover(ws, notes, tags, covered, func(n *Note) bool {
+	if err := cover(ws, in, notes, tags, covered, func(n *Note) bool {
 		return user == "" || slices.ContainsFunc(n.Subjects, inWork)
 	}); err != nil {
+		return nil, err
+	}
+	if err := cover(ws, in, people, tags, covered, func(*Person) bool { return user == "" }); err != nil {
+		return nil, err
+	}
+	if err := cover(ws, in, organizations, tags, covered, func(*Organization) bool { return user == "" }); err != nil {
 		return nil, err
 	}
 	return func(m *storage.Base) bool { return covered[m.ID] }, nil
 }
 
 // cover adds to covered the records of a type that keep accepts and whose
-// tags match. keep sees every record.
+// own or inherited tags match. keep sees every record.
 func cover[T any, P interface {
 	*T
 	storage.Record
-}](ws *Workspace, k *kind[T, P], tags TagFilter, covered map[string]bool, keep func(P) bool) error {
+}](ws *Workspace, in *inheritance, k *kind[T, P], tags TagFilter, covered map[string]bool, keep func(P) bool) error {
 	rows, err := k.scan(ws)
 	if err != nil {
 		return err
 	}
 	for _, r := range rows {
-		if keep(r.rec) && tags.match(k.tags(r.rec)) {
+		if !keep(r.rec) {
+			continue
+		}
+		all, err := k.tagsOf(in, r.rec)
+		if err != nil {
+			return err
+		}
+		if tags.match(all) {
 			covered[r.id] = true
 		}
 	}

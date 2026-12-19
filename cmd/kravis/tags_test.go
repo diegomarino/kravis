@@ -207,5 +207,5 @@ func TestWORKSPACE_INV_15_TagsAreCanonicalOrRefused(t *testing.T) {
 	if got := data(t, e.ok("task", "get", id, "--full")); got["tags"] != nil {
 		t.Errorf("--tags \"\" left %v", got["tags"])
 	}
-	wantError(t, e.run("person", "create", "--name", "Elena Ruiz", "--tag", "a"), "UNKNOWN_FIELD", 2)
+	wantError(t, e.run("user", "update", userID, "--tag", "a"), "UNKNOWN_FIELD", 2)
 }

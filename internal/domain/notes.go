@@ -42,6 +42,7 @@ var notes = newKind(kind[Note, *Note]{
 	extraFields: []string{"text", "excerpt"},
 	rules:       noteRules,
 	tags:        func(n *Note) []string { return n.Tags },
+	parents:     func(n *Note) []string { return n.Subjects },
 	refs:        func(n *Note) []string { return append([]string{n.Holder}, n.Subjects...) },
 })
 
@@ -134,7 +135,7 @@ func (ws *Workspace) CreateNote(actorID string, in NoteInput, opt ViewOptions) (
 	if strings.TrimSpace(in.Text) == "" {
 		return nil, invalidValue("text", "give --text-file <file>, or - for stdin", "a note needs text")
 	}
-	subjects, parentTags, err := ws.checkRelated(actor.Holder, "subject", in.Subjects)
+	subjects, err := ws.checkRelated(actor.Holder, "subject", in.Subjects)
 	if err != nil {
 		return nil, err
 	}
@@ -142,7 +143,6 @@ func (ws *Workspace) CreateNote(actorID string, in NoteInput, opt ViewOptions) (
 	if err != nil {
 		return nil, err
 	}
-	tags = ws.inheritTags(actor.Holder, tags, parentTags)
 	tid, err := typeid.WithPrefix(strings.TrimSuffix(notes.Prefix, "_"))
 	if err != nil {
 		return nil, err
@@ -155,7 +155,7 @@ func (ws *Workspace) CreateNote(actorID string, in NoteInput, opt ViewOptions) (
 	if _, _, err := storage.Create(ws.Store, rec, actorID, notes.Path, notes.keys); err != nil {
 		return nil, err
 	}
-	return ws.finishNote(opt, true)(notes.result(OutcomeCreated, rec, touchedIf("text", true, "tags", len(tags) > 0), opt))
+	return ws.finishNote(opt, true)(notes.result(ws, OutcomeCreated, rec, touchedIf("text", true, "tags", len(tags) > 0), opt))
 }
 
 // NoteChange is what note update takes; nil leaves the text as it is.
@@ -183,7 +183,7 @@ func (ws *Workspace) UpdateNote(actorID, id string, ch NoteChange, opt ViewOptio
 	if ch.Text != nil && strings.TrimSpace(*ch.Text) == "" {
 		return nil, invalidValue("text", "a note needs text: delete it instead", "a note cannot have no text")
 	}
-	add, _, err := ws.checkRelated(actor.Holder, "subject", ch.Subjects)
+	add, err := ws.checkRelated(actor.Holder, "subject", ch.Subjects)
 	if err != nil {
 		return nil, err
 	}
@@ -217,7 +217,7 @@ func (ws *Workspace) UpdateNote(actorID, id string, ch NoteChange, opt ViewOptio
 		return nil, err
 	}
 	touched := touchedIf("subjects", len(add)+len(drop) > 0, "text", ch.Text != nil, "tags", tags.given())
-	return ws.finishNote(opt, changed && ch.Text != nil)(notes.result(outcome(changed), rec, touched, opt))
+	return ws.finishNote(opt, changed && ch.Text != nil)(notes.result(ws, outcome(changed), rec, touched, opt))
 }
 
 // DeleteNote deletes a note of the actor's holder, text included; another

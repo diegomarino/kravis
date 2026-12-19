@@ -69,10 +69,14 @@ func searchKind[T any, P interface {
 	if err != nil {
 		return nil, 0, err
 	}
+	in := ws.inheritance()
 	// --fields names that this type does not define belong to other types.
 	vo := o.Page.View
 	vo.Fields = nil
 	own := slices.Concat(storage.FieldNames(P(new(T))), k.extraFields)
+	if k.parents != nil {
+		own = append(own, inheritedField)
+	}
 	for _, f := range o.Page.View.Fields {
 		if slices.Contains(own, f) {
 			vo.Fields = append(vo.Fields, f)
@@ -89,7 +93,18 @@ func searchKind[T any, P interface {
 				return nil, 0, err
 			}
 		}
-		folded := foldFields(fields(r.rec, text))
+		searched := fields(r.rec, text)
+		if k.tags != nil {
+			searched = append(searched, searchField{name: "tags", values: k.tags(r.rec)})
+		}
+		inherited, err := k.inheritedOf(in, r.rec)
+		if err != nil {
+			return nil, 0, err
+		}
+		if len(inherited) > 0 {
+			searched = append(searched, searchField{name: inheritedField, values: allTags(nil, inherited)})
+		}
+		folded := foldFields(searched)
 		if o.counts != nil && !notLive {
 			for w := range o.counts {
 				if hasWord(folded, w) {
@@ -105,7 +120,7 @@ func searchKind[T any, P interface {
 			hidden++
 			continue
 		}
-		v, err := k.view(r.rec, nil, vo)
+		v, err := k.view(in, r.rec, nil, vo)
 		if err == nil {
 			v, err = finish(v, text)
 		}
@@ -124,6 +139,20 @@ func searchKind[T any, P interface {
 		})
 	}
 	return out, hidden, nil
+}
+
+// organizationNames maps every organization's ID to its name, for the
+// people that belong to it.
+func (ws *Workspace) organizationNames() (map[string]string, error) {
+	rows, err := organizations.scan(ws)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	for _, r := range rows {
+		out[r.id] = r.rec.Name
+	}
+	return out, nil
 }
 
 // searchView is a hit: its type, the compact view, updated_at and matches.
@@ -204,8 +233,17 @@ func (ws *Workspace) Search(o SearchOptions) (*ListResult, error) {
 	run := func(found []hit, n int, err error) ([]hit, error) { hidden += n; return found, err }
 	sources := map[string]func() ([]hit, error){
 		"person": func() ([]hit, error) {
+			names, err := ws.organizationNames()
+			if err != nil {
+				return nil, err
+			}
 			return run(searchKind(ws, people, o, folded, false, func(p *Person, _ string) []searchField {
-				return []searchField{{name: "name", values: []string{p.Name}}, {name: "emails", values: p.Emails}}
+				var orgs []string
+				for _, a := range p.Affiliations {
+					orgs = append(orgs, names[a.Organization])
+				}
+				return []searchField{{name: "name", values: []string{p.Name}}, {name: "emails", values: p.Emails},
+					{name: "organizations", values: orgs}}
 			}, plain))
 		},
 		"organization": func() ([]hit, error) {
@@ -302,13 +340,13 @@ func (ws *Workspace) Search(o SearchOptions) (*ListResult, error) {
 // defines; a name that only some define widens only their hits.
 func checkSearchFields(types, fields []string) error {
 	names := map[string][]string{
-		"person":       storage.FieldNames(new(Person)),
+		"person":       slices.Concat(storage.FieldNames(new(Person)), []string{inheritedField}),
 		"organization": storage.FieldNames(new(Organization)),
-		"interaction":  slices.Concat(storage.FieldNames(new(Interaction)), interactions.extraFields),
-		"task":         slices.Concat(storage.FieldNames(new(Task)), tasks.extraFields),
-		"deal":         slices.Concat(storage.FieldNames(new(Deal)), deals.extraFields),
-		"project":      slices.Concat(storage.FieldNames(new(Project)), projects.extraFields),
-		"note":         slices.Concat(storage.FieldNames(new(Note)), notes.extraFields),
+		"interaction":  slices.Concat(storage.FieldNames(new(Interaction)), interactions.extraFields, []string{inheritedField}),
+		"task":         slices.Concat(storage.FieldNames(new(Task)), tasks.extraFields, []string{inheritedField}),
+		"deal":         slices.Concat(storage.FieldNames(new(Deal)), deals.extraFields, []string{inheritedField}),
+		"project":      slices.Concat(storage.FieldNames(new(Project)), projects.extraFields, []string{inheritedField}),
+		"note":         slices.Concat(storage.FieldNames(new(Note)), notes.extraFields, []string{inheritedField}),
 	}
 	var allowed []string
 	for _, t := range types {

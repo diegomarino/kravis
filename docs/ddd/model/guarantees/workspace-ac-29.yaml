@@ -5,7 +5,7 @@ model: model:kravis
 ownerDomain: domain:workspace
 classification: acceptance-criterion
 statement: >-
-  A repeated create that finds its record compares only the tags it was
-  given, so a change of the parent's tags, or an inherited tag removed from the
-  record, is not a DEDUP_CONFLICT, and the record stays as it is.
+  A repeated create that finds its record compares the tags given only with
+  the record's own tags: inherited tags take no part, and the record stays as
+  it is.
 status: active

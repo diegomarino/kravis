@@ -21,7 +21,7 @@ Whether a record is still in use: an ongoing deal, an open or waiting task, a us
 _Avoid_: Active, archived, open, current
 
 **Tag**:
-A free label on a task, project, deal, interaction or note, for what is neither its status nor its holder, such as recurring, one-off or a topic: lowercase words joined by hyphens. People, organizations and users have none.
+A free label on a task, project, deal, interaction, note, person or organization, for what is neither its status nor its holder, such as recurring, one-off or a topic: lowercase words joined by hyphens. Users have none. A record also carries, as inherited tags, the tags with a configured prefix of the records above it, worked out on every read.
 _Avoid_: Label, category, keyword
 
 **Last activity**:

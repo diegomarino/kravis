@@ -16,6 +16,12 @@ exit: 0
 {"data":[],"filters":{"live":true},"total":7,"next_cursor":null}
 --- stderr
 
+=== dunder: kravis organization list --tag one-off --any-tag client
+exit: 0
+--- stdout
+{"data":[],"filters":{"any_tag":["client"],"live":true,"tag":["one-off"]},"total":0,"next_cursor":null}
+--- stderr
+
 === dunder: kravis organization list --limit 1
 exit: 0
 --- stdout

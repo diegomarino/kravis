@@ -26,11 +26,11 @@ exit: 0
 {"data":{"id":"nt_<id>","live":true,"holder":"org_dunder-mifflin-scranton","subjects":["pe_jim-halpert"],"excerpt":"Jim waters the plant.","created_at":"2026-11-24T09:30:00Z","tags":["recurring"],"text":"Jim waters the plant."},"outcome":"created"}
 --- stderr
 
-=== dunder, inherited tags: kravis note create --subject dl_michael-scott-paper-company --text-file -
+=== dunder, inherited tags: kravis note create --subject dl_michael-scott-paper-company --text-file - --fields inherited_tags
 stdin: "They want a discount.\n"
 exit: 0
 --- stdout
-{"data":{"id":"nt_<id>","live":true,"holder":"org_dunder-mifflin-scranton","subjects":["dl_michael-scott-paper-company"],"excerpt":"They want a discount.","created_at":"2026-11-24T09:30:00Z","tags":["ent-paper"],"text":"They want a discount."},"outcome":"created"}
+{"data":{"id":"nt_<id>","live":true,"holder":"org_dunder-mifflin-scranton","subjects":["dl_michael-scott-paper-company"],"excerpt":"They want a discount.","created_at":"2026-11-24T09:30:00Z","inherited_tags":[{"id":"dl_michael-scott-paper-company","tags":["ent-paper"]}],"text":"They want a discount."},"outcome":"created"}
 --- stderr
 
 === dunder: kravis note create --subject pe_jim-halpert --subject org_vance-refrigeration --text-file - --fields live

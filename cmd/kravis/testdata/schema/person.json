@@ -39,6 +39,15 @@
         "type": "array",
         "description": "lowercase addresses",
         "x-cli": "--email (repeatable)"
+      },
+      "tags": {
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "type": "array",
+        "description": "free tags: lowercase words joined by hyphens",
+        "x-cli": "--tag (repeatable)"
       }
     },
     "additionalProperties": false,

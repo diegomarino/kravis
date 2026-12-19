@@ -574,7 +574,7 @@ func widenedCases(cs []contractCase) []contractCase {
 	return out
 }
 
-// tagCases are the tag flags of the work records.
+// tagCases are the tag flags of the work records, people and organizations.
 func tagCases() []contractCase {
 	return []contractCase{
 		write("created", "task", "create", "--title", "Water the plant", "--assignee", "us_pam", "--tag", "recurring", "--tag", "office"),
@@ -602,11 +602,20 @@ func tagCases() []contractCase {
 		write("updated", "note", "update", "{note}", "--add-tag", "recurring", "--remove-tag", "one-off"),
 		write("updated", "note", "update", "{note}", "--tags", "one-off"),
 		read("note", "list", "--tag", "recurring", "--any-tag", "one-off"),
-		// Creates that inherit the deal's tag.
+		write("created", "organization", "create", "--name", "Bob Vance Partners", "--tag", "client"),
+		write("updated", "organization", "update", "org_vance-refrigeration", "--add-tag", "client", "--remove-tag", "one-off"),
+		write("updated", "organization", "update", "org_vance-refrigeration", "--tags", "one-off"),
+		read("organization", "list", "--tag", "one-off", "--any-tag", "client"),
+		write("created", "person", "create", "--name", "Darryl Philbin", "--tag", "client"),
+		write("updated", "person", "update", "pe_jim-halpert", "--add-tag", "client", "--remove-tag", "one-off"),
+		write("updated", "person", "update", "pe_jim-halpert", "--tags", "one-off"),
+		read("person", "list", "--tag", "one-off", "--any-tag", "client"),
+		// Records that inherit the deal's tag, worked out on every read.
 		write("created", "task", "create", "--title", "Price the paper", "--assignee", "us_pam", "--deal", msDeal, "--tag", "office").inState("dunder, inherited tags"),
-		write("created", "project", "create", "--name", "Paper prices", "--deal", msDeal).inState("dunder, inherited tags"),
+		write("created", "project", "create", "--name", "Paper prices", "--deal", msDeal, "--fields", "inherited_tags").inState("dunder, inherited tags"),
 		write("created", "interaction", "create", "--channel", "call", "--occurred-at", "2026-11-23T09:00:00Z",
-			"--subject", "Paper call", "--participant", "pe_jim-halpert", "--deal", msDeal).inState("dunder, inherited tags"),
-		write("created", "note", "create", "--subject", msDeal, "--text-file", "-").in("They want a discount.\n").inState("dunder, inherited tags"),
+			"--subject", "Paper call", "--participant", "pe_jim-halpert", "--deal", msDeal, "--fields", "inherited_tags").inState("dunder, inherited tags"),
+		write("created", "note", "create", "--subject", msDeal, "--text-file", "-", "--fields", "inherited_tags").in("They want a discount.\n").inState("dunder, inherited tags"),
+		read("task", "list", "--deal", msDeal, "--tag", "ent-paper", "--fields", "tags").inState("dunder, inherited tags"),
 	}
 }

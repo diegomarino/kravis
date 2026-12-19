@@ -176,10 +176,10 @@ func initOnce(st *storage.Store, c storage.Connector, now func() time.Time, in I
 
 	var err error
 	res := &InitResult{Outcome: OutcomeExisting, UserID: user.ID, Workspace: marker.Workspace, Timezone: cfg.Timezone}
-	if res.Organization, err = organizations.view(org, nil, ViewOptions{}); err != nil {
+	if res.Organization, err = organizations.view(nil, org, nil, ViewOptions{}); err != nil {
 		return nil, err
 	}
-	if res.User, err = users.view(user, nil, ViewOptions{}); err != nil {
+	if res.User, err = users.view(nil, user, nil, ViewOptions{}); err != nil {
 		return nil, err
 	}
 	if create {

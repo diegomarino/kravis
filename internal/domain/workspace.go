@@ -59,8 +59,8 @@ type Catalogs struct {
 type Config struct {
 	Timezone string   `json:"timezone"`
 	Catalogs Catalogs `json:"catalogs"`
-	// InheritedTagPrefixes say which tags a create copies from the record's
-	// parents, such as ent-; with none, nothing is inherited.
+	// InheritedTagPrefixes say which tags a record inherits from the records
+	// above it, such as ent-; with none, nothing is inherited.
 	InheritedTagPrefixes []string `json:"inherited_tag_prefixes,omitempty"`
 }
 

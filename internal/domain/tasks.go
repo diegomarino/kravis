@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -98,6 +99,9 @@ var tasks = newKind(kind[Task, *Task]{
 	keys:        taskKeys,
 	rules:       taskRules,
 	tags:        func(t *Task) []string { return t.Tags },
+	parents: func(t *Task) []string {
+		return []string{cmp.Or(t.Project, t.Deal, t.From)}
+	},
 	refs: func(t *Task) []string {
 		return append([]string{t.Holder, t.Assignee, t.Agent, t.From, t.Project, t.Deal}, t.Related...)
 	},
@@ -378,8 +382,7 @@ func (ws *Workspace) CreateTask(actorID string, in TaskInput, opt ViewOptions) (
 			return ws.existingTask(ex, opt)
 		}
 	}
-	parentTags, err := ws.resolveParent(rec, strings.TrimSpace(in.Interaction))
-	if err != nil {
+	if err := ws.resolveParent(rec, strings.TrimSpace(in.Interaction)); err != nil {
 		return nil, err
 	}
 	if assignee == "" {
@@ -391,14 +394,12 @@ func (ws *Workspace) CreateTask(actorID string, in TaskInput, opt ViewOptions) (
 		}
 		rec.Assignee = assignee
 	}
-	if rec.Related, _, err = ws.checkRelated(holder, "related", in.Related); err != nil {
+	if rec.Related, err = ws.checkRelated(holder, "related", in.Related); err != nil {
 		return nil, err
 	}
 	if err := ws.inTagCatalog(holder, "tag", rec.Tags); err != nil {
 		return nil, err
 	}
-	givenTags := rec.Tags
-	rec.Tags = ws.inheritTags(holder, givenTags, parentTags)
 	if rec.Category, err = ws.checkStatus(holder, initialStatus, false); err != nil {
 		return nil, err
 	}
@@ -445,7 +446,6 @@ func (ws *Workspace) CreateTask(actorID string, in TaskInput, opt ViewOptions) (
 		if err != nil {
 			return nil, err
 		}
-		rec.Tags = givenTags // the inherited ones are no data of the caller's
 		if err := sameTask(ex, rec, givenProject, givenDeal, givenRelated); err != nil {
 			return nil, err
 		}
@@ -454,7 +454,7 @@ func (ws *Workspace) CreateTask(actorID string, in TaskInput, opt ViewOptions) (
 	touched := touchedIf("from", rec.From != "", "purpose", rec.Purpose != "", "description", in.Description != "",
 		"project", rec.Project != "", "deal", rec.Deal != "", "related", len(rec.Related) > 0, "tags", len(rec.Tags) > 0,
 		"recurrence", rec.Recurrence != "", "series", rec.Series != "", "series_start", rec.SeriesStart != "")
-	return ws.finishTask(opt, in.Description != "")(tasks.result(OutcomeCreated, rec, touched, opt))
+	return ws.finishTask(opt, in.Description != "")(tasks.result(ws, OutcomeCreated, rec, touched, opt))
 }
 
 // existingTask is the result of a create that found its task: the fields a
@@ -463,23 +463,21 @@ func (ws *Workspace) existingTask(ex *Task, opt ViewOptions) (*Result, error) {
 	touched := touchedIf("from", ex.From != "", "purpose", ex.Purpose != "",
 		"project", ex.Project != "", "deal", ex.Deal != "", "related", len(ex.Related) > 0)
 	// The description is in a sidecar: it is added when there is one.
-	return ws.finishTask(opt, true)(tasks.result(OutcomeExisting, ex, touched, opt))
+	return ws.finishTask(opt, true)(tasks.result(ws, OutcomeExisting, ex, touched, opt))
 }
 
 // resolveParent checks the parent a new task was given: a live project or a
 // deal of its holder. Without one, a task from an interaction takes the
 // interaction's only project or deal, and with several the parent must be
-// chosen (WORK-INV-06). interaction is the origin given, or "". It returns the tags
-// of what the task inherits from: its parent or, without one, its interaction.
-func (ws *Workspace) resolveParent(rec *Task, interaction string) (tags []string, err error) {
+// chosen (WORK-INV-06). interaction is the origin given, or "".
+func (ws *Workspace) resolveParent(rec *Task, interaction string) error {
 	if rec.Project == "" && rec.Deal == "" && interaction != "" {
 		it, _, err := interactions.load(ws, interaction)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		switch candidates := slices.Concat(it.Projects, it.Deals); len(candidates) {
 		case 0:
-			tags = it.Tags
 		case 1:
 			if strings.HasPrefix(candidates[0], "pr_") {
 				rec.Project = candidates[0]
@@ -487,7 +485,7 @@ func (ws *Workspace) resolveParent(rec *Task, interaction string) (tags []string
 				rec.Deal = candidates[0]
 			}
 		default:
-			return nil, invalidValue("project", "choose one with --project or --deal",
+			return invalidValue("project", "choose one with --project or --deal",
 				"the interaction %s is linked to %d deals and projects, so the task's parent must be chosen", interaction, len(candidates)).
 				with("allowed", candidates)
 		}
@@ -496,17 +494,14 @@ func (ws *Workspace) resolveParent(rec *Task, interaction string) (tags []string
 	case rec.Project != "":
 		p, err := ws.holderProject(rec.Holder, "project", rec.Project)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		return p.Tags, projectAccepts(p)
+		return projectAccepts(p)
 	case rec.Deal != "":
-		d, err := ws.holderDeal(rec.Holder, "deal", rec.Deal)
-		if err != nil {
-			return nil, err
-		}
-		return d.Tags, nil
+		_, err := ws.holderDeal(rec.Holder, "deal", rec.Deal)
+		return err
 	}
-	return tags, nil
+	return nil
 }
 
 // dealManager is the first manager of a new task's deal, its own or its
@@ -637,7 +632,7 @@ func (ws *Workspace) UpdateTask(actorID, id string, ch TaskChange, opt ViewOptio
 			return nil, err
 		}
 	}
-	addRelated, _, err := ws.checkRelated(actor.Holder, "related", ch.Related)
+	addRelated, err := ws.checkRelated(actor.Holder, "related", ch.Related)
 	if err != nil {
 		return nil, err
 	}
@@ -722,7 +717,7 @@ func (ws *Workspace) UpdateTask(actorID, id string, ch TaskChange, opt ViewOptio
 	if err != nil {
 		return nil, err
 	}
-	return ws.finishTask(opt, ch.Description != nil)(tasks.result(outcome(changed), rec, touched, opt))
+	return ws.finishTask(opt, ch.Description != nil)(tasks.result(ws, outcome(changed), rec, touched, opt))
 }
 
 // SetTaskStatus moves a task of the actor's holder to a status of the
@@ -783,7 +778,7 @@ func (ws *Workspace) setTaskStatus(actorID, id, status string, next bool, opt Vi
 	if err != nil {
 		return nil, err
 	}
-	return ws.finishTask(opt, false)(tasks.result(outcome(changed), rec, []string{"status", "category"}, opt))
+	return ws.finishTask(opt, false)(tasks.result(ws, outcome(changed), rec, []string{"status", "category"}, opt))
 }
 
 // DeleteTask deletes a task of the actor's holder that no record refers to;

@@ -60,6 +60,13 @@ var deals = newKind(kind[Deal, *Deal]{
 	rules:       dealRules,
 	tags:        func(d *Deal) []string { return d.Tags },
 	refs:        dealRefs,
+	parents: func(d *Deal) []string {
+		var out []string
+		for _, p := range d.Parties {
+			out = append(out, p.Party)
+		}
+		return out
+	},
 })
 
 // dealRules reports what is wrong inside a deal record, whatever else
@@ -340,7 +347,7 @@ func (ws *Workspace) CreateDeal(actorID string, in DealInput, opt ViewOptions) (
 		return nil, err
 	}
 	touched := touchedIf("parties", true, "managers", len(rec.Managers) > 0, "tags", len(rec.Tags) > 0, "description", in.Description != "")
-	return ws.finishTask(opt, in.Description != "")(deals.result(OutcomeCreated, rec, touched, opt))
+	return ws.finishTask(opt, in.Description != "")(deals.result(ws, OutcomeCreated, rec, touched, opt))
 }
 
 // checkDealSlug refuses a slug given for a deal's ID that is not
@@ -461,7 +468,7 @@ func (ws *Workspace) UpdateDeal(actorID, id string, ch DealChange, opt ViewOptio
 	if err != nil {
 		return nil, err
 	}
-	return ws.finishTask(opt, ch.Description != nil)(deals.result(outcome(changed), rec, touched, opt))
+	return ws.finishTask(opt, ch.Description != nil)(deals.result(ws, outcome(changed), rec, touched, opt))
 }
 
 // SetDealStage moves a deal of the actor's holder to any stage of its
@@ -510,7 +517,7 @@ func (ws *Workspace) SetDealStage(actorID, id, stage, reason string, opt ViewOpt
 	if err != nil {
 		return nil, err
 	}
-	return ws.finishTask(opt, false)(deals.result(outcome(changed), rec, []string{"stage", "category", "lost_reason"}, opt))
+	return ws.finishTask(opt, false)(deals.result(ws, outcome(changed), rec, []string{"stage", "category", "lost_reason"}, opt))
 }
 
 // AddDealParty adds a party to a deal of the actor's holder, or the roles
@@ -547,7 +554,7 @@ func (ws *Workspace) AddDealParty(actorID, id, ref string, roles []string, opt V
 	if err != nil {
 		return nil, err
 	}
-	return ws.finishTask(opt, false)(deals.result(outcome(changed), rec, []string{"parties"}, opt))
+	return ws.finishTask(opt, false)(deals.result(ws, outcome(changed), rec, []string{"parties"}, opt))
 }
 
 // RemoveDealParty removes a party from a deal of the actor's holder, or
@@ -588,7 +595,7 @@ func (ws *Workspace) RemoveDealParty(actorID, id, ref, role string, opt ViewOpti
 	if err != nil {
 		return nil, err
 	}
-	return ws.finishTask(opt, false)(deals.result(outcome(changed), rec, []string{"parties"}, opt))
+	return ws.finishTask(opt, false)(deals.result(ws, outcome(changed), rec, []string{"parties"}, opt))
 }
 
 // DeleteDeal deletes a deal of the actor's holder that no record refers

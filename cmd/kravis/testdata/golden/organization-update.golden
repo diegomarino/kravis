@@ -28,6 +28,18 @@ exit: 0
 {"data":{"id":"org_sabre","name":"Sabre","live":true,"domains":["sabre.example"],"own":false},"outcome":"unchanged"}
 --- stderr
 
+=== dunder: kravis organization update org_vance-refrigeration --add-tag client --remove-tag one-off
+exit: 0
+--- stdout
+{"data":{"id":"org_vance-refrigeration","name":"Vance Refrigeration","live":true,"domains":["vance.example"],"own":false,"tags":["client"]},"outcome":"updated"}
+--- stderr
+
+=== dunder: kravis organization update org_vance-refrigeration --tags one-off
+exit: 0
+--- stdout
+{"data":{"id":"org_vance-refrigeration","name":"Vance Refrigeration","live":true,"domains":["vance.example"],"own":false,"tags":["one-off"]},"outcome":"updated"}
+--- stderr
+
 === dunder: kravis organization update org_sabre --name Sabre Printers --domain sabre-printers.example --fields live
 exit: 0
 --- stdout

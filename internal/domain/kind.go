@@ -80,9 +80,12 @@ type kind[T any, P interface {
 	rules func(P) []string
 	// extraFields are names --fields accepts besides the record's own.
 	extraFields []string
-	// tags, when set, gives a work record's tags: lists filter by them and
+	// tags, when set, gives a record's own tags: lists filter by them and
 	// check judges them against the tag catalog.
 	tags func(P) []string
+	// parents, when set, lists the records a record inherits tags from
+	// (WORKSPACE-AC-28).
+	parents func(P) []string
 	// refs, when set, lists the IDs a record refers to: what referrers and
 	// lastActivity follow.
 	refs func(P) []string
@@ -237,6 +240,9 @@ type ViewOptions struct {
 // checkFields refuses a --fields name that the type does not define.
 func (k *kind[T, P]) checkFields(opt ViewOptions) error {
 	allowed := slices.Concat(storage.FieldNames(P(new(T))), k.extraFields)
+	if k.parents != nil {
+		allowed = append(allowed, inheritedField)
+	}
 	for _, f := range opt.Fields {
 		if !slices.Contains(allowed, f) {
 			return newError(CodeUnknownField, "", "%s has no field %q", k.Name, f).
@@ -246,31 +252,75 @@ func (k *kind[T, P]) checkFields(opt ViewOptions) error {
 	return nil
 }
 
+// inheritedField is the view's field of inherited tags: worked out on every
+// read, never stored.
+const inheritedField = "inherited_tags"
+
 // view is the compact view of rec, plus the fields touched and those asked
-// for; with Full, the whole record as stored.
-func (k *kind[T, P]) view(rec P, touched []string, opt ViewOptions) (View, error) {
+// for; with Full, the whole record as stored. Inherited tags go next to the
+// tags whenever the tags are shown or they are asked for; in, when nil,
+// leaves them out.
+func (k *kind[T, P]) view(in *inheritance, rec P, touched []string, opt ViewOptions) (View, error) {
 	fields, err := storage.Fields(rec)
 	if err != nil {
 		return nil, err
 	}
-	if opt.Full {
-		return View(fields), nil
-	}
-	var out View
-	for _, c := range k.compact {
-		if i := slices.IndexFunc(fields, func(f storage.Field) bool { return f.Name == c.name }); i >= 0 {
-			out = append(out, fields[i])
-		} else if c.zero != "" {
-			out = append(out, storage.Field{Name: c.name, Value: json.RawMessage(c.zero)})
-		}
-	}
 	extra := slices.Concat(touched, opt.Fields)
-	for _, f := range fields {
-		if slices.Contains(extra, f.Name) && !slices.Contains(k.Compact, f.Name) {
-			out = append(out, f)
+	var out View
+	if opt.Full {
+		out = View(fields)
+	} else {
+		for _, c := range k.compact {
+			if i := slices.IndexFunc(fields, func(f storage.Field) bool { return f.Name == c.name }); i >= 0 {
+				out = append(out, fields[i])
+			} else if c.zero != "" {
+				out = append(out, storage.Field{Name: c.name, Value: json.RawMessage(c.zero)})
+			}
+		}
+		for _, f := range fields {
+			if slices.Contains(extra, f.Name) && !slices.Contains(k.Compact, f.Name) {
+				out = append(out, f)
+			}
 		}
 	}
-	return out, nil
+	shown := opt.Full || slices.Contains(extra, "tags") || slices.Contains(extra, inheritedField)
+	if in == nil || k.parents == nil || !shown {
+		return out, nil
+	}
+	inherited, err := k.inheritedOf(in, rec)
+	if err != nil || len(inherited) == 0 {
+		return out, err
+	}
+	raw, err := json.Marshal(inherited)
+	if err != nil {
+		return nil, err
+	}
+	at := len(out)
+	if i := slices.IndexFunc(out, func(f storage.Field) bool { return f.Name == "tags" }); i >= 0 {
+		at = i + 1
+	}
+	return slices.Insert(out, at, storage.Field{Name: inheritedField, Value: raw}), nil
+}
+
+// inheritedOf is what rec inherits from the records above it.
+func (k *kind[T, P]) inheritedOf(in *inheritance, rec P) ([]Inherited, error) {
+	if k.parents == nil {
+		return nil, nil
+	}
+	holder := ""
+	if k.holder != nil {
+		holder = k.holder(rec)
+	}
+	return in.of(holder, k.parents(rec))
+}
+
+// tagsOf are rec's own tags and, with in, the inherited ones.
+func (k *kind[T, P]) tagsOf(in *inheritance, rec P) ([]string, error) {
+	if k.tags == nil {
+		return nil, nil
+	}
+	inherited, err := k.inheritedOf(in, rec)
+	return allTags(k.tags(rec), inherited), err
 }
 
 // Warning is a structured warning of a successful write.
@@ -323,8 +373,8 @@ const (
 )
 
 // result builds a write's result.
-func (k *kind[T, P]) result(outcome string, rec P, touched []string, opt ViewOptions, warnings ...Warning) (*Result, error) {
-	v, err := k.view(rec, touched, opt)
+func (k *kind[T, P]) result(ws *Workspace, outcome string, rec P, touched []string, opt ViewOptions, warnings ...Warning) (*Result, error) {
+	v, err := k.view(ws.inheritance(), rec, touched, opt)
 	if err != nil {
 		return nil, err
 	}
@@ -345,7 +395,7 @@ func (k *kind[T, P]) getIn(ws *Workspace, holder, id string, opt ViewOptions) (V
 	if err != nil {
 		return nil, err
 	}
-	return k.view(rec, nil, opt)
+	return k.view(ws.inheritance(), rec, nil, opt)
 }
 
 // create writes rec under the first free ID of prefix+base, base-2,
@@ -460,7 +510,7 @@ func (k *kind[T, P]) removeIn(ws *Workspace, holder, actor, id string, opt ViewO
 	if err := ws.refused(k.Name, id); err != nil {
 		return nil, err
 	}
-	res, err := k.result(OutcomeDeleted, rec, nil, opt)
+	res, err := k.result(ws, OutcomeDeleted, rec, nil, opt)
 	if err != nil {
 		return nil, err
 	}
@@ -709,10 +759,22 @@ func (k *kind[T, P]) listBy(ws *Workspace, holder string, opt ListOptions, keep 
 	if err != nil {
 		return nil, err
 	}
+	in := ws.inheritance()
+	var tagErr error
 	rows = slices.DeleteFunc(rows, func(r row[P]) bool {
-		return (!opt.All && !k.live(r.rec)) || (holder != "" && k.holder != nil && k.holder(r.rec) != holder) || (keep != nil && !keep(r.rec)) || !changed(r.rec.Meta()) ||
-			(k.tags != nil && !tags.match(k.tags(r.rec)))
+		if (!opt.All && !k.live(r.rec)) || (holder != "" && k.holder != nil && k.holder(r.rec) != holder) || (keep != nil && !keep(r.rec)) || !changed(r.rec.Meta()) {
+			return true
+		}
+		if k.tags == nil || len(tags.All)+len(tags.Any) == 0 {
+			return false
+		}
+		all, err := k.tagsOf(in, r.rec)
+		tagErr = cmp.Or(tagErr, err)
+		return !tags.match(all)
 	})
+	if tagErr != nil {
+		return nil, tagErr
+	}
 	order := k.cmp
 	if key != nil {
 		for n := range rows {
@@ -740,7 +802,7 @@ func (k *kind[T, P]) listBy(ws *Workspace, holder string, opt ListOptions, keep 
 		res.NextCursor = &next
 	}
 	for _, r := range rows[start:end] {
-		v, err := k.view(r.rec, nil, opt.View)
+		v, err := k.view(in, r.rec, nil, opt.View)
 		if err != nil {
 			return nil, err
 		}
@@ -871,13 +933,16 @@ func (k *kind[T, P]) audit(st *storage.Store, add addFinding) error {
 		for _, problem := range slices.Concat(metaProblems(rec.Meta()), k.problems(rec)) {
 			add(FindingInvalidRecord, p, "%s", problem)
 		}
-		if cfg != nil && k.holder != nil {
-			holder := k.holder(rec)
+		if cfg != nil && k.tags != nil {
+			holder, whose := "", "the tag catalog"
+			if k.holder != nil {
+				holder = k.holder(rec)
+				whose = "the tag catalog for holder " + holder
+			}
 			if allowed := cfg.forHolder(holder).Catalogs.Tags; allowed != nil {
 				for _, t := range k.tags(rec) {
 					if !slices.Contains(allowed, t) {
-						add(FindingValueNotInCatalog, p, "the tag %q is not in the tag catalog for holder %s; remove it with --remove-tag or add it to catalogs.tags",
-							t, holder)
+						add(FindingValueNotInCatalog, p, "the tag %q is not in %s; remove it with --remove-tag or add it to catalogs.tags", t, whose)
 					}
 				}
 			}

@@ -16,8 +16,8 @@ func (a *app) dailyCommand() *cobra.Command {
 			"the live deals, least recent activity first; and the records updated since --since, one row each (see kravis changes). " +
 			"Dates are in the workspace timezone. It is the day of the actor, or of the handler when the actor is an agent, or of --user: the tasks they " +
 			"are the assignee of and the deals they manage, live; its changes also cover their closed tasks and deals, and the projects, tasks, interactions and notes of those deals, by any author. " +
-			"--team covers everything of the actor's holder. --tag and --any-tag look at each record's own tags, " +
-			"so with them the changes leave out users, people and organizations, which have none.",
+			"--team covers everything of the actor's holder. --tag and --any-tag look at each record's own and inherited tags; " +
+			"with them the changes leave out users, which have none, and keep people and organizations only in the team's day.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ws, err := a.open()

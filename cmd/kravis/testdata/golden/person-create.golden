@@ -34,6 +34,12 @@ exit: 2
 --- stderr
 {"error":{"code":"INVALID_VALUE","message":"a person needs a name, an email or both","details":{"field":"name"},"retryable":false,"hint":"give --name, --email or both"}}
 
+=== dunder: kravis person create --name Darryl Philbin --tag client
+exit: 0
+--- stdout
+{"data":{"id":"pe_darryl-philbin","name":"Darryl Philbin","live":true,"emails":[],"tags":["client"]},"outcome":"created"}
+--- stderr
+
 === dunder: kravis person create --name Kelly Kapoor --email kelly.kapoor@dundermifflin.example --email kelly@kapoor.example --fields live
 exit: 0
 --- stdout

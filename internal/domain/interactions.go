@@ -86,6 +86,7 @@ var interactions = newKind(kind[Interaction, *Interaction]{
 	keys:        interactionKeys,
 	rules:       interactionRules,
 	tags:        func(i *Interaction) []string { return i.Tags },
+	parents:     func(i *Interaction) []string { return slices.Concat(i.Deals, i.Projects, i.Participants) },
 })
 
 // interactionKeys are the record's natural keys: one per identifying
@@ -161,23 +162,21 @@ func trimAll(in []string) []string {
 }
 
 // checkWork checks the deals and projects an interaction is linked to: they
-// exist and belong to its holder (INTERACTIONS-INV-05). tags are theirs.
-func (ws *Workspace) checkWork(holder string, dealRefs, projectRefs []string) (ds, ps, tags []string, err error) {
+// exist and belong to its holder (INTERACTIONS-INV-05).
+func (ws *Workspace) checkWork(holder string, dealRefs, projectRefs []string) (ds, ps []string, err error) {
 	for _, d := range trimAll(dealRefs) {
-		rec, err := ws.holderDeal(holder, "deal", d)
-		if err != nil {
-			return nil, nil, nil, err
+		if _, err := ws.holderDeal(holder, "deal", d); err != nil {
+			return nil, nil, err
 		}
-		ds, tags = append(ds, d), append(tags, rec.Tags...)
+		ds = append(ds, d)
 	}
 	for _, p := range trimAll(projectRefs) {
-		rec, err := ws.holderProject(holder, "project", p)
-		if err != nil {
-			return nil, nil, nil, err
+		if _, err := ws.holderProject(holder, "project", p); err != nil {
+			return nil, nil, err
 		}
-		ps, tags = append(ps, p), append(tags, rec.Tags...)
+		ps = append(ps, p)
 	}
-	return sortedIDs(ds), sortedIDs(ps), tags, nil
+	return sortedIDs(ds), sortedIDs(ps), nil
 }
 
 // checkChannel refuses a channel that is not in the catalog of the
@@ -385,15 +384,12 @@ func (ws *Workspace) CreateInteraction(actorID string, in InteractionInput, opt 
 	}
 	rec.References = refs
 	warnings = append(warnings, refWarnings...)
-	var parentTags []string
-	if rec.Deals, rec.Projects, parentTags, err = ws.checkWork(holder, in.Deals, in.Projects); err != nil {
+	if rec.Deals, rec.Projects, err = ws.checkWork(holder, in.Deals, in.Projects); err != nil {
 		return nil, err
 	}
-	givenTags, err := ws.checkTags(holder, "tag", in.Tags)
-	if err != nil {
+	if rec.Tags, err = ws.checkTags(holder, "tag", in.Tags); err != nil {
 		return nil, err
 	}
-	rec.Tags = ws.inheritTags(holder, givenTags, parentTags)
 	if in.Summary != "" {
 		rec.Text = &in.Summary
 	}
@@ -416,11 +412,10 @@ func (ws *Workspace) CreateInteraction(actorID string, in InteractionInput, opt 
 		return nil, err
 	}
 	if ex != nil {
-		rec.Tags = givenTags // the inherited ones are no data of the caller's
 		if err := sameInteraction(ex, rec, given); err != nil {
 			return nil, err
 		}
-		return ws.finish(opt, false)(interactions.result(OutcomeExisting, ex, nil, opt, warnings...))
+		return ws.finish(opt, false)(interactions.result(ws, OutcomeExisting, ex, nil, opt, warnings...))
 	}
 	// The existing record may be another holder's: its ID is not ours to show.
 	if similar != "" {
@@ -428,7 +423,7 @@ func (ws *Workspace) CreateInteraction(actorID string, in InteractionInput, opt 
 			warnings = append(warnings, similarExists("interaction", rec.ID, similar))
 		}
 	}
-	return ws.finish(opt, in.Summary != "")(interactions.result(OutcomeCreated, rec, touched, opt, warnings...))
+	return ws.finish(opt, in.Summary != "")(interactions.result(ws, OutcomeCreated, rec, touched, opt, warnings...))
 }
 
 // splitRefs is DEDUP_CONFLICT when the identifying references of rec
@@ -565,7 +560,7 @@ func (ws *Workspace) UpdateInteraction(actorID, id string, ch InteractionChange,
 		return nil, err
 	}
 
-	addDeals, addProjects, _, err := ws.checkWork(actor.Holder, ch.Deals, ch.Projects)
+	addDeals, addProjects, err := ws.checkWork(actor.Holder, ch.Deals, ch.Projects)
 	if err != nil {
 		return nil, err
 	}
@@ -626,7 +621,7 @@ func (ws *Workspace) UpdateInteraction(actorID, id string, ch InteractionChange,
 	if err != nil {
 		return nil, err
 	}
-	return ws.finish(opt, ch.Summary != nil)(interactions.result(outcome(changed), rec, touched, opt, warnings...))
+	return ws.finish(opt, ch.Summary != nil)(interactions.result(ws, outcome(changed), rec, touched, opt, warnings...))
 }
 
 // DeleteInteraction deletes an interaction of the actor's holder that no
@@ -838,7 +833,7 @@ func (ws *Workspace) interactionShown(v View, withSummary bool) (View, error) {
 
 // finish adds the excerpt to a write's result, and the summary when the
 // options ask for it (--fields summary, --full) or the write touched it:
-// finish(opt, touched)(interactions.result(…)).
+// finish(opt, touched)(interactions.result(ws, …)).
 func (ws *Workspace) finish(opt ViewOptions, touched bool) func(*Result, error) (*Result, error) {
 	return func(res *Result, err error) (*Result, error) {
 		if err != nil {

@@ -1,0 +1,10 @@
+schemaVersion: "1"
+kind: Guarantee
+id: DIRECTORY-INV-05
+model: model:kravis
+ownerDomain: domain:directory
+classification: invariant
+statement: >-
+  People and organizations have tags, shared by every holder like the rest of
+  the record and checked against the workspace's tag catalog.
+status: active

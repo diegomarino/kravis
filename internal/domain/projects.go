@@ -31,6 +31,7 @@ var projects = newKind(kind[Project, *Project]{
 	extraFields: []string{"description"},
 	rules:       projectRules,
 	tags:        func(p *Project) []string { return p.Tags },
+	parents:     func(p *Project) []string { return []string{p.Deal} },
 	refs:        func(p *Project) []string { return append([]string{p.Holder, p.Deal}, p.Related...) },
 	passesTo:    func(p *Project) string { return p.Deal },
 })
@@ -110,35 +111,30 @@ func (ws *Workspace) relatedID(field, ref string) (string, error) {
 
 // checkRelated resolves the related records given and checks that they
 // exist and that deals and projects are the holder's (WORK-INV-08). field
-// names the flag in errors. tags are those of the deals and projects.
-func (ws *Workspace) checkRelated(holder, field string, refs []string) (out, tags []string, err error) {
+// names the flag in errors.
+func (ws *Workspace) checkRelated(holder, field string, refs []string) ([]string, error) {
+	var out []string
 	for _, ref := range refs {
 		id, err := ws.relatedID(field, ref)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		switch {
 		case strings.HasPrefix(id, "dl_"):
-			var d *Deal
-			if d, err = ws.holderDeal(holder, field, id); err == nil {
-				tags = append(tags, d.Tags...)
-			}
+			_, err = ws.holderDeal(holder, field, id)
 		case strings.HasPrefix(id, "pr_"):
-			var p *Project
-			if p, err = ws.holderProject(holder, field, id); err == nil {
-				tags = append(tags, p.Tags...)
-			}
+			_, err = ws.holderProject(holder, field, id)
 		case strings.HasPrefix(id, "org_"):
 			_, err = loadLinked(ws, field, organizations, id)
 		default:
 			_, err = loadLinked(ws, field, people, id)
 		}
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		out = append(out, id)
 	}
-	return sortedIDs(out), tags, nil
+	return sortedIDs(out), nil
 }
 
 // relatedToDrop resolves the related records to remove, which need not exist.
@@ -181,22 +177,18 @@ func (ws *Workspace) CreateProject(actorID string, in ProjectInput, opt ViewOpti
 			"%q is not a usable project name", name)
 	}
 	rec := &Project{Holder: holder, Name: name, Live: true}
-	var parentTags []string
 	if deal := strings.TrimSpace(in.Deal); deal != "" {
-		d, err := ws.holderDeal(holder, "deal", deal)
-		if err != nil {
+		if _, err := ws.holderDeal(holder, "deal", deal); err != nil {
 			return nil, err
 		}
-		rec.Deal, parentTags = deal, d.Tags
+		rec.Deal = deal
 	}
-	if rec.Related, _, err = ws.checkRelated(holder, "related", in.Related); err != nil {
+	if rec.Related, err = ws.checkRelated(holder, "related", in.Related); err != nil {
 		return nil, err
 	}
-	tags, err := ws.checkTags(holder, "tag", in.Tags)
-	if err != nil {
+	if rec.Tags, err = ws.checkTags(holder, "tag", in.Tags); err != nil {
 		return nil, err
 	}
-	rec.Tags = ws.inheritTags(holder, tags, parentTags)
 	if in.Description != "" {
 		rec.Text = &in.Description
 	}
@@ -211,7 +203,7 @@ func (ws *Workspace) CreateProject(actorID string, in ProjectInput, opt ViewOpti
 		}
 	}
 	touched := touchedIf("deal", rec.Deal != "", "related", len(rec.Related) > 0, "tags", len(rec.Tags) > 0, "description", in.Description != "")
-	return ws.finishTask(opt, in.Description != "")(projects.result(OutcomeCreated, rec, touched, opt, warnings...))
+	return ws.finishTask(opt, in.Description != "")(projects.result(ws, OutcomeCreated, rec, touched, opt, warnings...))
 }
 
 // ProjectChange is what project update takes; nil leaves a field as it is.
@@ -251,7 +243,7 @@ func (ws *Workspace) UpdateProject(actorID, id string, ch ProjectChange, opt Vie
 			}
 		}
 	}
-	add, _, err := ws.checkRelated(actor.Holder, "related", ch.Related)
+	add, err := ws.checkRelated(actor.Holder, "related", ch.Related)
 	if err != nil {
 		return nil, err
 	}
@@ -288,7 +280,7 @@ func (ws *Workspace) UpdateProject(actorID, id string, ch ProjectChange, opt Vie
 	if err != nil {
 		return nil, err
 	}
-	return ws.finishTask(opt, ch.Description != nil)(projects.result(outcome(changed), rec, touched, opt))
+	return ws.finishTask(opt, ch.Description != nil)(projects.result(ws, outcome(changed), rec, touched, opt))
 }
 
 // liveTasksOfProject lists the live tasks that have the project as parent.
@@ -356,7 +348,7 @@ func (ws *Workspace) CloseProject(actorID, id string, cancel bool, opt ViewOptio
 	if err != nil {
 		return nil, err
 	}
-	res, err := ws.finishTask(opt, false)(projects.result(outcome(changed || len(canceled) > 0), rec, []string{"live"}, opt))
+	res, err := ws.finishTask(opt, false)(projects.result(ws, outcome(changed || len(canceled) > 0), rec, []string{"live"}, opt))
 	if err != nil || !cancel {
 		return res, err
 	}
@@ -384,7 +376,7 @@ func (ws *Workspace) ReopenProject(actorID, id string, opt ViewOptions) (*Result
 	if err != nil {
 		return nil, err
 	}
-	return ws.finishTask(opt, false)(projects.result(outcome(changed), rec, []string{"live"}, opt))
+	return ws.finishTask(opt, false)(projects.result(ws, outcome(changed), rec, []string{"live"}, opt))
 }
 
 // DeleteProject deletes a project of the actor's holder that no record

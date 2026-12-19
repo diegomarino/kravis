@@ -46,6 +46,12 @@ exit: 2
 --- stderr
 {"error":{"code":"INVALID_VALUE","message":"missing required flag: --name","details":{"field":"name"},"retryable":false}}
 
+=== dunder: kravis organization create --name Bob Vance Partners --tag client
+exit: 0
+--- stdout
+{"data":{"id":"org_bob-vance-partners","name":"Bob Vance Partners","live":true,"domains":[],"own":false,"tags":["client"]},"outcome":"created"}
+--- stderr
+
 === dunder: kravis organization create --name Schrader Farms --own --domain schrader.example --domain beets.schrader.example --fields live
 exit: 0
 --- stdout

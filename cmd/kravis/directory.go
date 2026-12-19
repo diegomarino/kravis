@@ -139,8 +139,9 @@ func nilIfEmpty(m map[string]any) any {
 	return m
 }
 
-// verbs builds the list, get and delete commands every type shares.
-func (a *app) verbs(name, plural string,
+// verbs builds the list, get and delete commands every type shares; a
+// tagged type's list takes the tag filters.
+func (a *app) verbs(name, plural string, tagged bool,
 	list func(*domain.Workspace, domain.ListOptions) (*domain.ListResult, error),
 	get func(*domain.Workspace, string, domain.ViewOptions) (domain.View, error),
 	del func(*domain.Workspace, string, string, domain.ViewOptions) (*domain.Result, error),
@@ -151,6 +152,9 @@ func (a *app) verbs(name, plural string,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return a.read(cmd, func(ws *domain.Workspace) (any, error) { return list(ws, lo) })
 		},
+	}
+	if tagged {
+		tagFilterFlags(listCmd.Flags(), &lo.Tags)
 	}
 	listFlags(listCmd.Flags(), &lo)
 
@@ -201,16 +205,19 @@ func (a *app) organizationCommand() *cobra.Command {
 	f.StringVar(&in.Name, "name", "", "the organization's name")
 	f.BoolVar(&in.Own, "own", false, "mark it as an own organization, which can be a holder")
 	f.StringArrayVar(&in.Domains, "domain", nil, "a domain of the organization, such as example.com (repeatable)")
+	tagFlag(f, &in.Tags)
 	viewFlags(f, &cv)
 
 	var ch domain.OrganizationChange
 	var name string
 	var own, live bool
+	var orgTags []string
 	var uv domain.ViewOptions
 	update := &cobra.Command{
 		Use: "update <organization>", Short: "Change an organization", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ch.Name, ch.Own, ch.Live = changed(cmd, "name", name), changed(cmd, "own", own), changed(cmd, "live", live)
+			ch.Tags.Set = changed(cmd, "tags", orgTags)
 			return a.write(cmd, func(ws *domain.Workspace, actor string) (*domain.Result, error) {
 				return ws.UpdateOrganization(actor, args[0], ch, uv)
 			})
@@ -222,10 +229,11 @@ func (a *app) organizationCommand() *cobra.Command {
 	f.BoolVar(&live, "live", true, "whether the organization is still in use (--live=false)")
 	f.StringArrayVar(&ch.Domains, "domain", nil, "add a domain (repeatable)")
 	f.StringArrayVar(&ch.RemoveDomains, "remove-domain", nil, "remove a domain (repeatable)")
+	tagChangeFlags(f, &ch.Tags, &orgTags)
 	viewFlags(f, &uv)
 
 	cmd.AddCommand(create, update)
-	cmd.AddCommand(a.verbs("organization", "organizations",
+	cmd.AddCommand(a.verbs("organization", "organizations", true,
 		(*domain.Workspace).ListOrganizations, (*domain.Workspace).GetOrganization, (*domain.Workspace).DeleteOrganization)...)
 	return cmd
 }
@@ -253,16 +261,19 @@ func (a *app) personCommand() *cobra.Command {
 	f := create.Flags()
 	f.StringVar(&in.Name, "name", "", "the person's name")
 	f.StringArrayVar(&in.Emails, "email", nil, "an email of the person (repeatable)")
+	tagFlag(f, &in.Tags)
 	viewFlags(f, &cv)
 
 	var ch domain.PersonChange
 	var name string
 	var live bool
+	var personTags []string
 	var uv domain.ViewOptions
 	update := &cobra.Command{
 		Use: "update <person or email>", Short: "Change a person", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ch.Name, ch.Live = changed(cmd, "name", name), changed(cmd, "live", live)
+			ch.Tags.Set = changed(cmd, "tags", personTags)
 			return a.write(cmd, func(ws *domain.Workspace, actor string) (*domain.Result, error) {
 				return ws.UpdatePerson(actor, args[0], ch, uv)
 			})
@@ -273,10 +284,11 @@ func (a *app) personCommand() *cobra.Command {
 	f.BoolVar(&live, "live", true, "whether the person is still in use (--live=false)")
 	f.StringArrayVar(&ch.Emails, "email", nil, "add an email (repeatable)")
 	f.StringArrayVar(&ch.RemoveEmails, "remove-email", nil, "remove an email (repeatable)")
+	tagChangeFlags(f, &ch.Tags, &personTags)
 	viewFlags(f, &uv)
 
 	cmd.AddCommand(create, update, a.affiliationCommand())
-	cmd.AddCommand(a.verbs("person", "people",
+	cmd.AddCommand(a.verbs("person", "people", true,
 		(*domain.Workspace).ListPeople, (*domain.Workspace).GetPerson, (*domain.Workspace).DeletePerson)...)
 	return cmd
 }

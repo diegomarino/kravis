@@ -85,7 +85,7 @@ func (a *app) userCommand() *cobra.Command {
 	viewFlags(f, &uv)
 
 	cmd.AddCommand(create, update)
-	cmd.AddCommand(a.verbs("user", "users",
+	cmd.AddCommand(a.verbs("user", "users", false,
 		(*domain.Workspace).ListUsers, (*domain.Workspace).GetUser, (*domain.Workspace).DeleteUser)...)
 	return cmd
 }

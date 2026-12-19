@@ -5,9 +5,10 @@ model: model:kravis
 ownerDomain: domain:workspace
 classification: invariant
 statement: >-
-  A create copies from the record's direct parents the tags that start with
-  one of the configured inherited tag prefixes, and only a create does: no
-  update adds or removes an inherited tag, and the next task of a series copies
-  the previous task's tags without inheriting again. An inherited tag is a tag
-  of the record like any other.
+  A record's inherited tags are worked out on every read and never stored:
+  each record above it, followed through its parents up to one without any,
+  appears once with its own tags that start with one of the configured
+  inherited tag prefixes. A change of those tags or of a link shows at once,
+  and an inherited tag is removed only from the record that owns it or by
+  changing the link.
 status: active

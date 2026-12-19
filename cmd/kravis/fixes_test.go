@@ -175,7 +175,7 @@ func TestTheSkillTeachesTheLinesOfTheThirdRun(t *testing.T) {
 	skill := skillFiles(t)["SKILL.md"]
 	for _, want := range []string{
 		"`--agent <itself>`", "--role client --role seller --holder-role advisor",
-		"start with `kravis person get", "`kravis task list --related-to <deal> --limit 0`", "finds nothing when the words are in a person and an organization",
+		"start with `kravis person get", "`kravis task list --related-to <deal> --limit 0`", "finds nothing when the words are in a person and a deal",
 	} {
 		if !strings.Contains(skill, want) {
 			t.Errorf("the skill lacks %q", want)
