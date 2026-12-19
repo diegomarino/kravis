@@ -122,7 +122,7 @@ exit: 2
 === dunder, inherited tags: kravis task create --title Price the paper --assignee us_pam --deal dl_michael-scott-paper-company --tag office
 exit: 0
 --- stdout
-{"data":{"id":"tk_<id>","title":"Price the paper","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","deal":"dl_michael-scott-paper-company","tags":["ent-paper","office"]},"outcome":"created"}
+{"data":{"id":"tk_<id>","title":"Price the paper","live":true,"holder":"org_dunder-mifflin-scranton","status":"todo","category":"open","assignee":"us_pam","deal":"dl_michael-scott-paper-company","tags":["office"],"inherited_tags":[{"id":"dl_michael-scott-paper-company","tags":["ent-paper"]}]},"outcome":"created"}
 --- stderr
 
 === dunder: kravis task create --title Order toner --assignee us_pam --agent us_pam-agent --due 2026-12-02 --purpose follow-up --related pe_jim-halpert --related dl_michael-scott-paper-company --description-file - --fields live

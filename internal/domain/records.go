@@ -33,6 +33,7 @@ type Organization struct {
 	Name    string   `json:"name" jsonschema:"description=the organization's name"`
 	Domains []string `json:"domains,omitempty" jsonschema:"description=its domains: each one deduplicates"`
 	Own     bool     `json:"own,omitempty" jsonschema:"description=an own organization: one that can be a holder"`
+	Tags    []string `json:"tags,omitempty" jsonschema:"description=free tags: sorted and lowercase words joined by hyphens"`
 	Live    bool     `json:"live" jsonschema:"description=whether the organization is still in use"`
 }
 
@@ -44,6 +45,7 @@ type Person struct {
 	Emails []string `json:"emails,omitempty" jsonschema:"description=the person's emails: each one deduplicates and works as an alias"`
 	// Affiliations are sorted by organization, at most one per organization.
 	Affiliations []Affiliation `json:"affiliations,omitempty" jsonschema:"description=the organizations the person belongs to: at most one affiliation per organization"`
+	Tags         []string      `json:"tags,omitempty" jsonschema:"description=free tags: sorted and lowercase words joined by hyphens"`
 	Live         bool          `json:"live" jsonschema:"description=whether the person is still in use"`
 }
 

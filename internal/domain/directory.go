@@ -102,6 +102,8 @@ var people = newKind(kind[Person, *Person]{
 	},
 	live:     func(p *Person) bool { return p.Live },
 	refs:     personRefs,
+	tags:     func(p *Person) []string { return p.Tags },
+	parents:  personRefs,
 	keyKinds: []string{KeyPersonEmail},
 	keys: func(p *Person) []storage.Key {
 		var keys []storage.Key
@@ -126,6 +128,7 @@ var organizations = newKind(kind[Organization, *Organization]{
 	compact:  []compactField{{"id", ""}, {"name", ""}, {"live", "false"}, {"domains", "[]"}, {"own", "false"}},
 	sortKey:  func(o *Organization) string { return o.Name },
 	live:     func(o *Organization) bool { return o.Live },
+	tags:     func(o *Organization) []string { return o.Tags },
 	keyKinds: []string{KeyOrganizationDomain},
 	keys: func(o *Organization) []storage.Key {
 		var keys []storage.Key
@@ -179,6 +182,16 @@ func clashing(field string, when bool, value any, format string, args ...any) cl
 	return clash{field, when, value, format, args}
 }
 
+// tagClashes are the tags given that the record a create found lacks
+// (WORKSPACE-INV-15).
+func tagClashes(id string, has, given []string) []clash {
+	var out []clash
+	for _, t := range given {
+		out = append(out, clashing("tag", !slices.Contains(has, t), t, "%s does not have the tag %s", id, t))
+	}
+	return out
+}
+
 // sameData is nil when the data a create sent does not contradict the
 // record id it found, and otherwise DEDUP_CONFLICT for the first clash.
 func sameData(name, id string, clashes ...clash) error {
@@ -198,6 +211,7 @@ func sameData(name, id string, clashes ...clash) error {
 type PersonInput struct {
 	Name   string   `json:"name,omitempty" jsonschema:"description=a person needs a name or an email: the name may not be blank when there is no email" jsonschema_extras:"x-cli=--name"`
 	Emails []string `json:"emails,omitempty" jsonschema:"description=lowercase addresses" jsonschema_extras:"x-cli=--email (repeatable)"`
+	Tags   []string `json:"tags,omitempty" jsonschema:"description=free tags: lowercase words joined by hyphens" jsonschema_extras:"x-cli=--tag (repeatable)"`
 }
 
 // CreatePerson creates a person, or returns the person that already has one
@@ -216,13 +230,17 @@ func (ws *Workspace) CreatePerson(actor string, in PersonInput, opt ViewOptions)
 	if name == "" && len(emails) == 0 {
 		return nil, invalidValue("name", "give --name, --email or both", "a person needs a name, an email or both")
 	}
+	tags, err := ws.checkTags("", "tag", in.Tags)
+	if err != nil {
+		return nil, err
+	}
 	base := personSlug(name, emails)
 	if base == "" {
 		return nil, invalidValue("name", "give an --email too, so the ID can come from it",
 			"%q has no letter or digit with an ASCII form for the ID", name)
 	}
-	touched := touchedIf("name", name != "", "emails", len(emails) > 0)
-	rec := &Person{Name: name, Emails: emails, Live: true}
+	touched := touchedIf("name", name != "", "emails", len(emails) > 0, "tags", len(tags) > 0)
+	rec := &Person{Name: name, Emails: emails, Tags: tags, Live: true}
 	ex, similar, err := people.create(ws, actor, rec, base)
 	if err != nil {
 		return nil, err
@@ -234,10 +252,11 @@ func (ws *Workspace) CreatePerson(actor string, in PersonInput, opt ViewOptions)
 			clashes = append(clashes, clashing("email", !slices.Contains(ex.Emails, e), e,
 				"an email given belongs to %s, which does not have %q", ex.ID, e))
 		}
+		clashes = append(clashes, tagClashes(ex.ID, ex.Tags, tags)...)
 		if err := sameData("person", ex.ID, clashes...); err != nil {
 			return nil, err
 		}
-		return people.result(OutcomeExisting, ex, nil, opt)
+		return people.result(ws, OutcomeExisting, ex, nil, opt)
 	}
 	var warnings []Warning
 	if similar != "" {
@@ -250,7 +269,7 @@ func (ws *Workspace) CreatePerson(actor string, in PersonInput, opt ViewOptions)
 				Details: map[string]any{"email": e}})
 		}
 	}
-	return people.result(OutcomeCreated, rec, touched, opt, warnings...)
+	return people.result(ws, OutcomeCreated, rec, touched, opt, warnings...)
 }
 
 func similarExists(name, id, existing string) Warning {
@@ -276,6 +295,7 @@ type PersonChange struct {
 	Name         *string
 	Emails       []string
 	RemoveEmails []string
+	Tags         TagChange
 	Live         *bool
 }
 
@@ -297,8 +317,13 @@ func (ws *Workspace) UpdatePerson(actor, ref string, ch PersonChange, opt ViewOp
 	if err != nil {
 		return nil, err
 	}
-	touched := touchedIf("name", ch.Name != nil, "emails", len(add)+len(drop) > 0, "live", ch.Live != nil)
+	tags, err := ws.checkTagChange("", ch.Tags)
+	if err != nil {
+		return nil, err
+	}
+	touched := touchedIf("name", ch.Name != nil, "emails", len(add)+len(drop) > 0, "tags", tags.given(), "live", ch.Live != nil)
 	rec, changed, err := people.update(ws, actor, id, func(p *Person) error {
+		p.Tags = tags.apply(p.Tags)
 		if ch.Name != nil {
 			p.Name = strings.TrimSpace(*ch.Name)
 		}
@@ -315,7 +340,7 @@ func (ws *Workspace) UpdatePerson(actor, ref string, ch PersonChange, opt ViewOp
 	if err != nil {
 		return nil, err
 	}
-	return people.result(outcome(changed), rec, touched, opt)
+	return people.result(ws, outcome(changed), rec, touched, opt)
 }
 
 // keyConflict names the value of values whose key belongs to a record
@@ -367,6 +392,7 @@ type OrganizationInput struct {
 	Name    string   `json:"name" jsonschema:"description=the ID comes from it: it needs a letter or digit with an ASCII form" jsonschema_extras:"x-cli=--name"`
 	Own     bool     `json:"own,omitempty" jsonschema:"description=marks an own organization: a holder" jsonschema_extras:"x-cli=--own"`
 	Domains []string `json:"domains,omitempty" jsonschema:"description=lowercase and without www. and never an email provider domain" jsonschema_extras:"x-cli=--domain (repeatable)"`
+	Tags    []string `json:"tags,omitempty" jsonschema:"description=free tags: lowercase words joined by hyphens" jsonschema_extras:"x-cli=--tag (repeatable)"`
 }
 
 // CreateOrganization creates an organization, or returns the one that
@@ -385,8 +411,12 @@ func (ws *Workspace) CreateOrganization(actor string, in OrganizationInput, opt 
 	if err != nil {
 		return nil, err
 	}
-	touched := touchedIf("name", true, "domains", len(domains) > 0, "own", in.Own)
-	rec := &Organization{Name: name, Domains: domains, Own: in.Own, Live: true}
+	tags, err := ws.checkTags("", "tag", in.Tags)
+	if err != nil {
+		return nil, err
+	}
+	touched := touchedIf("name", true, "domains", len(domains) > 0, "own", in.Own, "tags", len(tags) > 0)
+	rec := &Organization{Name: name, Domains: domains, Own: in.Own, Tags: tags, Live: true}
 	ex, similar, err := organizations.create(ws, actor, rec, Slug(name))
 	if err != nil {
 		return nil, err
@@ -400,16 +430,17 @@ func (ws *Workspace) CreateOrganization(actor string, in OrganizationInput, opt 
 			clashes = append(clashes, clashing("domain", !slices.Contains(ex.Domains, d), d,
 				"a domain given belongs to %s, which does not have %q", ex.ID, d))
 		}
+		clashes = append(clashes, tagClashes(ex.ID, ex.Tags, tags)...)
 		if err := sameData("organization", ex.ID, clashes...); err != nil {
 			return nil, err
 		}
-		return organizations.result(OutcomeExisting, ex, nil, opt)
+		return organizations.result(ws, OutcomeExisting, ex, nil, opt)
 	}
 	var warnings []Warning
 	if similar != "" {
 		warnings = append(warnings, similarExists("organization", rec.ID, similar))
 	}
-	return organizations.result(OutcomeCreated, rec, touched, opt, warnings...)
+	return organizations.result(ws, OutcomeCreated, rec, touched, opt, warnings...)
 }
 
 // OrganizationChange is what organization update takes; nil leaves a field
@@ -419,6 +450,7 @@ type OrganizationChange struct {
 	Own           *bool
 	Domains       []string
 	RemoveDomains []string
+	Tags          TagChange
 	Live          *bool
 }
 
@@ -449,8 +481,13 @@ func (ws *Workspace) UpdateOrganization(actor, id string, ch OrganizationChange,
 				"%s is a holder, so it stays an own organization", id).with("referrers", holders)
 		}
 	}
-	touched := touchedIf("name", ch.Name != nil, "domains", len(add)+len(drop) > 0, "own", ch.Own != nil, "live", ch.Live != nil)
+	tags, err := ws.checkTagChange("", ch.Tags)
+	if err != nil {
+		return nil, err
+	}
+	touched := touchedIf("name", ch.Name != nil, "domains", len(add)+len(drop) > 0, "own", ch.Own != nil, "tags", tags.given(), "live", ch.Live != nil)
 	rec, changed, err := organizations.update(ws, actor, id, func(o *Organization) error {
+		o.Tags = tags.apply(o.Tags)
 		if ch.Name != nil {
 			o.Name = strings.TrimSpace(*ch.Name)
 		}
@@ -470,7 +507,7 @@ func (ws *Workspace) UpdateOrganization(actor, id string, ch OrganizationChange,
 	if err != nil {
 		return nil, err
 	}
-	return organizations.result(outcome(changed), rec, touched, opt)
+	return organizations.result(ws, outcome(changed), rec, touched, opt)
 }
 
 // GetOrganization returns the view of an organization.

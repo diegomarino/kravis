@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -89,42 +90,73 @@ func meeting(subject string, args ...string) []string {
 		"--subject", subject, "--participant", "org_harbor-foods"}, args...)
 }
 
-// Only tags with a configured prefix are inherited, only by a create: no
-// update copies or removes one, and the next task of a series copies the
-// previous task instead of inheriting again.
-func TestWORKSPACE_INV_19_OnlyACreateInheritsAndOnlyTagsWithAPrefix(t *testing.T) {
-	e := inheritWorld(t)
-	id := created(e, "ent-north", task("--deal", "dl_north")...)
-	pr := created(e, "ent-north", "project", "create", "--name", "Data room", "--deal", "dl_north")
-	it := created(e, "", meeting("Cold call")...)
-	series := created(e, "ent-north", task("--deal", "dl_north", "--due", "2026-12-01", "--recurrence", "FREQ=MONTHLY")...)
+// inherited is the inherited tags of a record as "id:tag,tag id:tag", in
+// the order the view gives them.
+func inherited(e *env, typ, id string) string {
+	e.t.Helper()
+	return inheritedText(data(e.t, e.ok(typ, "get", id, "--fields", "inherited_tags")))
+}
 
-	// The log names tags among the fields the create set.
-	if ev := e.ok("log", "--id", id)["data"].([]any)[0].(map[string]any); !strings.Contains(fmt.Sprint(ev["fields"]), "tags") {
-		t.Errorf("event %v", ev)
+func inheritedText(d map[string]any) string {
+	var parts []string
+	list, _ := d["inherited_tags"].([]any)
+	for _, x := range list {
+		m := x.(map[string]any)
+		var tags []string
+		for _, t := range m["tags"].([]any) {
+			tags = append(tags, t.(string))
+		}
+		parts = append(parts, m["id"].(string)+":"+strings.Join(tags, ","))
 	}
-	// Neither a link added later nor a change of the parent touches the tags.
-	e.ok("interaction", "update", it, "--deal", "dl_north")
-	e.ok("project", "update", pr, "--deal", "dl_south")
-	e.ok("deal", "update", "dl_north", "--add-tag", "ent-late", "--remove-tag", "ent-north")
-	wantTags(e, data(t, e.ok("interaction", "get", it, "--full")), "", []string{it})
-	wantTags(e, data(t, e.ok("project", "get", pr, "--full")), "ent-north", []string{pr})
-	wantTags(e, data(t, e.ok("task", "get", id, "--full")), "ent-north", []string{id})
-	// A task of the project takes the project's tags, not its deal's.
-	created(e, "ent-north", task("--project", pr)...)
+	return strings.Join(parts, " ")
+}
 
-	// Nor does the next task of a series inherit again.
+func wantInherited(e *env, typ, id, want string) {
+	e.t.Helper()
+	if got := inherited(e, typ, id); got != want {
+		e.t.Errorf("%s %s inherits %q, want %q", typ, id, got, want)
+	}
+}
+
+// Inherited tags are worked out on every read and never stored: they follow
+// at once a change of the tags above or of a link, an update of the record
+// cannot remove them, and the next task of a series copies only the own tags.
+func TestWORKSPACE_INV_19_InheritedTagsAreWorkedOutOnRead(t *testing.T) {
+	e := inheritWorld(t)
+	id := created(e, "", task("--deal", "dl_north")...)
+	wantInherited(e, "task", id, "dl_north:ent-north")
+	if _, ok := readRecord(t, taskFile(t, id))["inherited_tags"]; ok {
+		t.Error("the task file stores inherited tags")
+	}
+
+	pr := created(e, "", "project", "create", "--name", "Data room", "--deal", "dl_north")
+	sub := created(e, "", task("--project", pr)...)
+	wantInherited(e, "task", sub, "dl_north:ent-north")
+	e.ok("project", "update", pr, "--add-tag", "ent-data")
+	wantInherited(e, "task", sub, pr+":ent-data dl_north:ent-north")
+	e.ok("deal", "update", "dl_north", "--add-tag", "ent-late", "--remove-tag", "ent-north")
+	wantInherited(e, "task", sub, pr+":ent-data dl_north:ent-late")
+	e.ok("project", "update", pr, "--deal", "dl_south")
+	wantInherited(e, "task", sub, pr+":ent-data dl_south:ent-south")
+	e.ok("task", "update", sub, "--remove-tag", "ent-data")
+	wantInherited(e, "task", sub, pr+":ent-data dl_south:ent-south")
+
+	series := created(e, "urgent", task("--deal", "dl_south", "--due", "2026-12-01", "--recurrence", "FREQ=MONTHLY", "--tag", "urgent")...)
 	e.ok("task", "status", series, "done")
 	list := e.ok("task", "list", "--series", series, "--fields", "tags")["data"].([]any)
 	if len(list) != 1 {
 		t.Fatalf("series %v", list)
 	}
-	wantTags(e, list[0].(map[string]any), "ent-north", []string{"next of", series})
+	next := list[0].(map[string]any)
+	wantTags(e, next, "urgent", []string{"next of", series})
+	if got := inheritedText(next); got != "dl_south:ent-south" {
+		t.Errorf("next of the series inherits %q", got)
+	}
 }
 
-// Each type inherits from its direct parents, the union of them all, and
-// --tag adds to it; a task without a parent inherits from its interaction.
-func TestWORKSPACE_AC_28_ACreateInheritsFromItsDirectParents(t *testing.T) {
+// Each type inherits through its parents, up the whole chain, each record
+// once, nearest first and by ID; related records are no parents.
+func TestWORKSPACE_AC_28_EachTypeInheritsThroughItsParents(t *testing.T) {
 	for _, kind := range []string{"local", "fake"} {
 		t.Run(kind, func(t *testing.T) {
 			var e *env
@@ -133,59 +165,63 @@ func TestWORKSPACE_AC_28_ACreateInheritsFromItsDirectParents(t *testing.T) {
 			} else {
 				e = bucketInheritWorld(t)
 			}
-			pr := created(e, "ent-north", "project", "create", "--name", "Data room", "--deal", "dl_north")
-			created(e, "ent-north", task("--deal", "dl_north")...)
-			created(e, "ent-north", task("--project", pr)...)
-			created(e, "ent-north urgent", task("--deal", "dl_north", "--tag", "urgent")...)
-			created(e, "ent-north ent-south", task("--deal", "dl_north", "--tag", "ent-south")...)
-			created(e, "", task("--related", "dl_north")...)
+			const org, ana = "org_harbor-foods", "pe_ana-ruiz"
+			e.ok("organization", "update", org, "--add-tag", "ent-harbor", "--add-tag", "client")
+			e.ok("person", "create", "--name", "Ana Ruiz", "--tag", "ent-ana")
+			e.ok("person", "affiliation", "add", ana, org)
+			if got := inheritedText(data(t, e.ok("organization", "get", org, "--full"))); got != "" {
+				t.Errorf("an organization inherits %q", got)
+			}
+			wantInherited(e, "person", ana, org+":ent-harbor")
+			wantInherited(e, "deal", "dl_north", org+":ent-harbor")
 
-			both := created(e, "ent-north ent-south", meeting("Both", "--project", pr, "--deal", "dl_south")...)
-			created(e, "ent-south", task("--interaction", both, "--deal", "dl_south")...)
+			pr := created(e, "", "project", "create", "--name", "Data room", "--deal", "dl_north")
+			wantInherited(e, "project", pr, "dl_north:ent-north "+org+":ent-harbor")
+			inProject := created(e, "", task("--project", pr)...)
+			wantInherited(e, "task", inProject, "dl_north:ent-north "+org+":ent-harbor")
+
+			call := created(e, "", meeting("Call", "--participant", ana, "--deal", "dl_south")...)
+			wantInherited(e, "interaction", call, "dl_south:ent-south "+org+":ent-harbor "+ana+":ent-ana")
 			// With a parent, given or taken from the interaction, the
-			// interaction's own tags do not count.
-			one := created(e, "ent-north ent-other", meeting("One", "--deal", "dl_north", "--tag", "ent-other")...)
-			created(e, "ent-north", task("--interaction", one)...)
-			alone := created(e, "ent-south one-off", meeting("Alone", "--tag", "ent-south", "--tag", "one-off")...)
-			created(e, "ent-south", task("--interaction", alone)...)
+			// interaction does not count.
+			fromCall := created(e, "", task("--interaction", call, "--deal", "dl_north")...)
+			wantInherited(e, "task", fromCall, "dl_north:ent-north "+org+":ent-harbor")
+			alone := created(e, "ent-call", meeting("Alone", "--tag", "ent-call")...)
+			fromAlone := created(e, "", task("--interaction", alone)...)
+			wantInherited(e, "task", fromAlone, alone+":ent-call "+org+":ent-harbor")
+			related := created(e, "", task("--related", "dl_north")...)
+			wantInherited(e, "task", related, "")
 
-			r := e.runWithStdin("Both lines.\n", "note", "create", "--subject", "org_harbor-foods", "--subject", pr, "--subject", "dl_south",
-				"--tag", "topic", "--text-file", "-")
+			r := e.runWithStdin("About Ana.\n", "note", "create", "--subject", ana, "--subject", pr, "--text-file", "-")
 			if r.Code != 0 {
 				t.Fatalf("note create: %s", r.Stderr)
 			}
-			wantTags(e, data(t, r.JSON(t)), "ent-north ent-south topic", []string{"note"})
+			wantInherited(e, "note", data(t, r.JSON(t))["id"].(string), ana+":ent-ana dl_north:ent-north "+org+":ent-harbor")
 
-			// The filter finds them by their own tags.
-			if out := e.ok("task", "list", "--tag", "ent-south", "--count"); out["total"] != 3.0 {
-				t.Errorf("task list --tag ent-south: %v", out["total"])
+			if out := e.ok("task", "list", "--tag", "ent-harbor", "--count"); out["total"] != 3.0 {
+				t.Errorf("task list --tag ent-harbor: %v", out["total"])
 			}
 		})
 	}
 }
 
-// A repeated create compares only the tags it was given: it finds its record
-// after the parent gained a tag or the record lost an inherited one.
-func TestWORKSPACE_AC_29_ARepeatedCreateComparesOnlyTheTagsGiven(t *testing.T) {
+// A repeated create compares the tags given only with the record's own tags.
+func TestWORKSPACE_AC_29_ARepeatedCreateComparesOnlyTheOwnTags(t *testing.T) {
 	e := inheritWorld(t)
 	first := meeting("Kickoff", "--deal", "dl_north", "--ref", "email:message:kickoff@example.com")
-	it := created(e, "ent-north", first...)
+	it := created(e, "", first...)
 	follow := task("--interaction", it, "--tag", "urgent")
-	id := created(e, "ent-north urgent", follow...)
+	created(e, "urgent", follow...)
 	e.ok("deal", "update", "dl_north", "--add-tag", "ent-late")
-	e.ok("task", "update", id, "--remove-tag", "ent-north")
-	e.ok("interaction", "update", it, "--remove-tag", "ent-north")
 	outcomeOf(t, e.ok(first...), "existing")
 	outcomeOf(t, e.ok(follow...), "existing")
-	wantTags(e, data(t, e.ok("task", "get", id, "--full")), "urgent", follow)
-	wantTags(e, data(t, e.ok("interaction", "get", it, "--full")), "", first)
-	// A tag given that the record lacks is still a conflict, inherited or not.
-	e.refused("DEDUP_CONFLICT", 4, append(first, "--tag", "ent-north")...)
-	e.refused("DEDUP_CONFLICT", 4, append(follow, "--tag", "ent-north")...)
+	// A tag given that the record only inherits is not one it has.
+	e.refused("DEDUP_CONFLICT", 4, append(slices.Clone(first), "--tag", "ent-north")...)
+	e.refused("DEDUP_CONFLICT", 4, append(slices.Clone(follow), "--tag", "ent-north")...)
 }
 
-// A parent's tag that the catalog dropped, or that is malformed, is left out
-// and never blocks the create; without prefixes nothing is inherited, and a
+// A tag above that the catalog dropped, or that is malformed, is not
+// inherited and is no error; without prefixes nothing is inherited, and a
 // malformed prefix makes config.json invalid.
 func TestWORKSPACE_AC_30_InheritanceFollowsTheCatalogAndTheConfiguration(t *testing.T) {
 	e := inheritWorld(t)
@@ -194,16 +230,19 @@ func TestWORKSPACE_AC_30_InheritanceFollowsTheCatalogAndTheConfiguration(t *test
 	rec["tags"] = []string{"ent-", "ent-Bad", "ent-dropped", "ent-north"}
 	writeRecord(t, path, rec)
 	e.setCatalog("tags", []string{"ent-north", "ent-south"})
-	created(e, "ent-north", task("--deal", "dl_north")...)
+	id := created(e, "", task("--deal", "dl_north")...)
+	wantInherited(e, "task", id, "dl_north:ent-north")
 	e.refused("INVALID_VALUE", 2, task("--deal", "dl_north", "--tag", "ent-dropped")...)
 	e.setCatalog("tags", nil)
+	wantInherited(e, "task", id, "dl_north:ent-dropped,ent-north")
 
 	for _, none := range []any{nil, []string{}} {
 		e.setPrefixes(none)
-		created(e, "", task("--deal", "dl_south")...)
+		wantInherited(e, "task", id, "")
 	}
 	e.setPrefixes([]string{"one-", "ent-"})
-	created(e, "ent-south", task("--deal", "dl_south")...)
+	south := created(e, "", task("--deal", "dl_south")...)
+	wantInherited(e, "task", south, "dl_south:ent-south")
 
 	for _, bad := range [][]string{{"ent"}, {"Ent-"}, {"-"}, {""}, {"ent--"}, {"ent-", "ent-"}} {
 		e.setPrefixes(bad)
@@ -211,5 +250,71 @@ func TestWORKSPACE_AC_30_InheritanceFollowsTheCatalogAndTheConfiguration(t *test
 		if r := e.run("check"); r.Code != 6 || !strings.Contains(r.Stdout, "WORKSPACE_FILE_INVALID") {
 			t.Errorf("%q: check %d %s", bad, r.Code, r.Stdout)
 		}
+	}
+}
+
+// Own and inherited tags are shown apart, whenever the tags are; lists and
+// search match a record by either.
+func TestWORKSPACE_AC_31_InheritedTagsAreShownApartAndMatchedAlike(t *testing.T) {
+	e := inheritWorld(t)
+	id := created(e, "", task("--deal", "dl_north")...)
+	if _, ok := data(t, e.ok("task", "get", id))["inherited_tags"]; ok {
+		t.Error("the compact view shows inherited tags")
+	}
+	for _, args := range [][]string{{"--fields", "tags"}, {"--fields", "inherited_tags"}, {"--full"}} {
+		if got := inheritedText(data(t, e.ok(append([]string{"task", "get", id}, args...)...))); got != "dl_north:ent-north" {
+			t.Errorf("%v: %q", args, got)
+		}
+	}
+	updated := data(t, e.ok("task", "update", id, "--add-tag", "urgent"))
+	wantTags(e, updated, "urgent", []string{"update"})
+	if got := inheritedText(updated); got != "dl_north:ent-north" {
+		t.Errorf("update shows %q", got)
+	}
+
+	if out := e.ok("task", "list", "--tag", "ent-north", "--tag", "urgent", "--count"); out["total"] != 1.0 {
+		t.Errorf("--tag ent-north --tag urgent: %v", out["total"])
+	}
+	if out := e.ok("task", "list", "--any-tag", "ent-south", "--any-tag", "ent-north", "--count"); out["total"] != 1.0 {
+		t.Errorf("--any-tag: %v", out["total"])
+	}
+
+	hits := e.ok("search", "north", "--type", "task")["data"].([]any)
+	if len(hits) != 1 || !strings.Contains(fmt.Sprint(hits[0].(map[string]any)["matches"]), "inherited_tags") {
+		t.Errorf("search north: %v", hits)
+	}
+	e.ok("person", "create", "--name", "Ana Ruiz")
+	e.ok("person", "affiliation", "add", "pe_ana-ruiz", "org_harbor-foods")
+	hits = e.ok("search", "harbor", "ana", "--type", "person")["data"].([]any)
+	if len(hits) != 1 || !strings.Contains(fmt.Sprint(hits[0].(map[string]any)["matches"]), "organizations") {
+		t.Errorf("search harbor ana: %v", hits)
+	}
+}
+
+// People and organizations have tags, shared by every holder and checked
+// against the workspace's tag catalog.
+func TestDIRECTORY_INV_05_PeopleAndOrganizationsHaveTags(t *testing.T) {
+	e := newEnv(t)
+	e.mustInit()
+	org := created(e, "client", "organization", "create", "--name", "Acme", "--domain", "acme.example", "--tag", "client")
+	pe := created(e, "fund-investor", "person", "create", "--name", "Ana", "--email", "ana@acme.example", "--tag", "fund-investor")
+
+	outcomeOf(t, e.ok("organization", "create", "--name", "Acme", "--domain", "acme.example"), "existing")
+	e.refused("DEDUP_CONFLICT", 4, "organization", "create", "--name", "Acme", "--domain", "acme.example", "--tag", "other")
+	e.refused("DEDUP_CONFLICT", 4, "person", "create", "--email", "ana@acme.example", "--tag", "other")
+
+	wantTags(e, data(t, e.ok("organization", "update", org, "--add-tag", "fund-investor")), "client fund-investor", []string{org})
+	wantTags(e, data(t, e.ok("person", "update", pe, "--tags", "")), "", []string{pe})
+	e.refused("INVALID_VALUE", 2, "person", "update", pe, "--tags", "a", "--add-tag", "b")
+	if out := e.ok("organization", "list", "--tag", "fund-investor", "--count"); out["total"] != 1.0 {
+		t.Errorf("organization list --tag: %v", out["total"])
+	}
+
+	e.setCatalog("tags", []string{"client", "fund-investor"})
+	e.refused("INVALID_VALUE", 2, "person", "update", pe, "--add-tag", "other")
+	e.refused("INVALID_VALUE", 2, "organization", "list", "--tag", "other")
+	e.setCatalog("tags", []string{"fund-investor"})
+	if r := e.run("check"); r.Code != 6 || !strings.Contains(r.Stdout, "VALUE_NOT_IN_CATALOG") || !strings.Contains(r.Stdout, org) {
+		t.Errorf("check %d %s", r.Code, r.Stdout)
 	}
 }

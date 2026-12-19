@@ -5,8 +5,9 @@ model: model:kravis
 ownerDomain: domain:workspace
 classification: acceptance-criterion
 statement: >-
-  A new project inherits from its deal; a task from its project or deal,
-  or from its interaction when it has no parent; an interaction from its deals
-  and projects; a note from the deals and projects among its subjects. Several
-  parents give the union of their tags, and the tags given are added to it.
+  A project's parent is its deal; a task's, its project or deal, or the
+  interaction it comes from when it has neither; an interaction's, its deals,
+  projects and participants; a note's, all its subjects; a deal's, its
+  parties; a person's, the organizations it is affiliated with. Organizations
+  have no parent, and related records are never parents.
 status: active

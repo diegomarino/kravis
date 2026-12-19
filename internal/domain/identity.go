@@ -164,7 +164,7 @@ func (ws *Workspace) CreateUser(actor string, in UserInput, opt ViewOptions) (*R
 	if err != nil {
 		return nil, err
 	}
-	return users.result(OutcomeCreated, rec, touched, opt)
+	return users.result(ws, OutcomeCreated, rec, touched, opt)
 }
 
 // sameUser is the result of a create for a user that exists: existing when
@@ -182,7 +182,7 @@ func (ws *Workspace) sameUser(ex, rec *User, opt ViewOptions) (*Result, error) {
 	if err := sameData("user", ex.ID, clashes...); err != nil {
 		return nil, err
 	}
-	return users.result(OutcomeExisting, ex, nil, opt)
+	return users.result(ws, OutcomeExisting, ex, nil, opt)
 }
 
 // UserChange is what user update takes; nil leaves a field as it is. Holder,
@@ -273,7 +273,7 @@ func (ws *Workspace) UpdateUser(actor, id string, ch UserChange, opt ViewOptions
 	if err != nil {
 		return nil, err
 	}
-	return users.result(outcome(changed), rec, touched, opt)
+	return users.result(ws, outcome(changed), rec, touched, opt)
 }
 
 // GetUser returns the view of a user.
@@ -440,7 +440,7 @@ func (ws *Workspace) AddAffiliation(actor, personRef, org string, title *string,
 	if changed && !existed {
 		out = OutcomeCreated
 	}
-	return people.result(out, rec, []string{"affiliations"}, opt)
+	return people.result(ws, out, rec, []string{"affiliations"}, opt)
 }
 
 // RemoveAffiliation ends a person's affiliation to an organization.
@@ -464,7 +464,7 @@ func (ws *Workspace) RemoveAffiliation(actor, personRef, org string, opt ViewOpt
 	if err != nil {
 		return nil, err
 	}
-	return people.result(OutcomeDeleted, rec, []string{"affiliations"}, opt)
+	return people.result(ws, OutcomeDeleted, rec, []string{"affiliations"}, opt)
 }
 
 // Identity is the affiliation's identity in its list: the organization.

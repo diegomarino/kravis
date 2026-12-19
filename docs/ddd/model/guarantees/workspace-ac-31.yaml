@@ -1,0 +1,11 @@
+schemaVersion: "1"
+kind: Guarantee
+id: WORKSPACE-AC-31
+model: model:kravis
+ownerDomain: domain:workspace
+classification: acceptance-criterion
+statement: >-
+  A record shows its own tags apart from its inherited tags, listed by the
+  record each one comes from. A list filtered by tags and a search match a
+  record by its own and inherited tags alike.
+status: active

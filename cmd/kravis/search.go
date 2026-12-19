@@ -16,8 +16,9 @@ func (a *app) searchCommand() *cobra.Command {
 		Use:   "search <text>",
 		Short: "Find records by their own text, without knowing their type or ID",
 		Long: "Find the records in which every word of the text appears, as a substring and ignoring case and accents, in the record's own text: " +
-			"names, emails, domains, subjects, summaries, titles, descriptions and note text. Every word must appear in the same record: " +
-			"\"vogel norte\" finds nothing when the words are in a person and an organization. IDs and links are not searched: " +
+			"names, emails, domains, subjects, summaries, titles, descriptions, note text and tags, inherited tags included, " +
+			"and a person's organizations by name. Every word must appear in the same record: " +
+			"\"vogel norte\" finds nothing when the words are in a person and a deal. IDs and links are not searched: " +
 			"to get what is linked to a hit, use the filters of each list (--related-to, --participant, --party, --deal, --project). " +
 			"Newest update first; each hit says which fields matched, with an excerpt. Only live records unless --all " +
 			"(a warning says how many were left out); --fields and --full widen each hit's compact view; " +

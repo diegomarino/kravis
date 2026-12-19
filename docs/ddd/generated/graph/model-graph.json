@@ -343,7 +343,7 @@
       "kind": "Concept",
       "name": "Tag",
       "ownershipKind": null,
-      "purpose": "A free label on a task, project, deal, interaction or note, for what is neither its status nor its holder, such as recurring, one-off or a topic. People, organizations and users have no tags: every holder shares them. A new record inherits its parents' tags that start with a configured prefix.",
+      "purpose": "A free label on a task, project, deal, interaction, note, person or organization, for what is neither its status nor its holder, such as recurring, one-off or a topic. A record also carries, without storing them, the tags with a configured prefix of the records above it.",
       "model": "model:kravis",
       "ownerDomain": "domain:workspace"
     },
@@ -506,6 +506,15 @@
       "name": null,
       "ownershipKind": null,
       "purpose": "A person has any number of affiliations, at most one per organization, each with a free-text title. An affiliation that ends is removed.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:directory"
+    },
+    {
+      "id": "DIRECTORY-INV-05",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "People and organizations have tags, shared by every holder like the rest of the record and checked against the workspace's tag catalog.",
       "model": "model:kravis",
       "ownerDomain": "domain:directory"
     },
@@ -1459,7 +1468,7 @@
       "kind": "Guarantee",
       "name": null,
       "ownershipKind": null,
-      "purpose": "By default, searching a text returns the live records of the actor's holder, or of every holder when no actor is declared, and the shared directory (other holders with --all-holders, not-live records with --all) in which every word of the text appears, as a substring and ignoring case and accents, in the record's own text (names, emails, domains, subjects, summaries, titles, descriptions, note text), newest update first, each hit with the matching field and an excerpt.",
+      "purpose": "By default, searching a text returns the live records of the actor's holder, or of every holder when no actor is declared, and the shared directory (other holders with --all-holders, not-live records with --all) in which every word of the text appears, as a substring and ignoring case and accents, in the record's own text (names, emails, domains, subjects, summaries, titles, descriptions, note text, tags), its inherited tags or, for a person, the names of its organizations, newest update first, each hit with the matching field and an excerpt.",
       "model": "model:kravis",
       "ownerDomain": "domain:workspace"
     },
@@ -1576,7 +1585,7 @@
       "kind": "Guarantee",
       "name": null,
       "ownershipKind": null,
-      "purpose": "The daily report with tags keeps, in every section, only the records whose own tags match, whatever the tags of their deal or project, so the changes leave out the types without tags.",
+      "purpose": "The daily report with tags keeps, in every section, only the records whose own or inherited tags match.",
       "model": "model:kravis",
       "ownerDomain": "domain:workspace"
     },
@@ -1585,7 +1594,7 @@
       "kind": "Guarantee",
       "name": null,
       "ownershipKind": null,
-      "purpose": "A new project inherits from its deal; a task from its project or deal, or from its interaction when it has no parent; an interaction from its deals and projects; a note from the deals and projects among its subjects. Several parents give the union of their tags, and the tags given are added to it.",
+      "purpose": "A project's parent is its deal; a task's, its project or deal, or the interaction it comes from when it has neither; an interaction's, its deals, projects and participants; a note's, all its subjects; a deal's, its parties; a person's, the organizations it is affiliated with. Organizations have no parent, and related records are never parents.",
       "model": "model:kravis",
       "ownerDomain": "domain:workspace"
     },
@@ -1594,7 +1603,7 @@
       "kind": "Guarantee",
       "name": null,
       "ownershipKind": null,
-      "purpose": "A repeated create that finds its record compares only the tags it was given, so a change of the parent's tags, or an inherited tag removed from the record, is not a DEDUP_CONFLICT, and the record stays as it is.",
+      "purpose": "A repeated create that finds its record compares the tags given only with the record's own tags: inherited tags take no part, and the record stays as it is.",
       "model": "model:kravis",
       "ownerDomain": "domain:workspace"
     },
@@ -1603,7 +1612,16 @@
       "kind": "Guarantee",
       "name": null,
       "ownershipKind": null,
-      "purpose": "A parent's tag that is malformed or outside the tag catalog is not inherited and does not block the create. Without inherited tag prefixes nothing is inherited, and a prefix that is repeated or not lowercase words with a final hyphen makes config.json invalid.",
+      "purpose": "A tag of a record above that is malformed or outside the tag catalog is not inherited and is no error. Without inherited tag prefixes nothing is inherited, and a prefix that is repeated or not lowercase words with a final hyphen makes config.json invalid.",
+      "model": "model:kravis",
+      "ownerDomain": "domain:workspace"
+    },
+    {
+      "id": "WORKSPACE-AC-31",
+      "kind": "Guarantee",
+      "name": null,
+      "ownershipKind": null,
+      "purpose": "A record shows its own tags apart from its inherited tags, listed by the record each one comes from. A list filtered by tags and a search match a record by its own and inherited tags alike.",
       "model": "model:kravis",
       "ownerDomain": "domain:workspace"
     },
@@ -1774,7 +1792,7 @@
       "kind": "Guarantee",
       "name": null,
       "ownershipKind": null,
-      "purpose": "A create copies from the record's direct parents the tags that start with one of the configured inherited tag prefixes, and only a create does: no update adds or removes an inherited tag, and the next task of a series copies the previous task's tags without inheriting again. An inherited tag is a tag of the record like any other.",
+      "purpose": "A record's inherited tags are worked out on every read and never stored: each record above it, followed through its parents up to one without any, appears once with its own tags that start with one of the configured inherited tag prefixes. A change of those tags or of a link shows at once, and an inherited tag is removed only from the record that owns it or by changing the link.",
       "model": "model:kravis",
       "ownerDomain": "domain:workspace"
     }
@@ -2584,6 +2602,16 @@
       "id": "edge:owns|domain:directory|DIRECTORY-INV-04",
       "from": "domain:directory",
       "to": "DIRECTORY-INV-04",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:directory",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:directory|DIRECTORY-INV-05",
+      "from": "domain:directory",
+      "to": "DIRECTORY-INV-05",
       "kind": "owns",
       "label": "owns",
       "source": "domain:directory",
@@ -3584,6 +3612,16 @@
       "id": "edge:owns|domain:workspace|WORKSPACE-AC-30",
       "from": "domain:workspace",
       "to": "WORKSPACE-AC-30",
+      "kind": "owns",
+      "label": "owns",
+      "source": "domain:workspace",
+      "relationshipType": null,
+      "mode": null
+    },
+    {
+      "id": "edge:owns|domain:workspace|WORKSPACE-AC-31",
+      "from": "domain:workspace",
+      "to": "WORKSPACE-AC-31",
       "kind": "owns",
       "label": "owns",
       "source": "domain:workspace",

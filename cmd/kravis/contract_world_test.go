@@ -262,7 +262,7 @@ var contractStates = map[string]stateDef{
 			t.Fatal(err)
 		}
 	}},
-	// The deal has the tags ent-paper and one-off, and creates inherit ent-.
+	// The deal has the tags ent-paper and one-off, and its records inherit ent-.
 	"dunder, inherited tags": {base: baseDunder, change: func(t *testing.T, e *env, _ vars) {
 		e.setPrefixes([]string{"ent-"})
 		e.ok("deal", "update", msDeal, "--tags", "ent-paper,one-off")

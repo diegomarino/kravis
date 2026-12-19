@@ -208,8 +208,9 @@ func TestWORK_AC_10_DailyIsOneHumansUnlessTeam(t *testing.T) {
 	}
 }
 
-func TestWORKSPACE_AC_27_DailyFiltersEverySectionByTheRecordsOwnTags(t *testing.T) {
+func TestWORKSPACE_AC_27_DailyFiltersEverySectionByOwnOrInheritedTags(t *testing.T) {
 	e := dailyWorld(t)
+	e.setPrefixes([]string{"ent-"})
 	deal := idOf(t, e.ok(mkDeal("--slug", "tagged", "--manager", acmeHuman, "--tag", "ent-north")...))
 	e.ok(mkDeal("--slug", "untagged", "--manager", acmeHuman)...)
 	var both []string
@@ -220,15 +221,14 @@ func TestWORKSPACE_AC_27_DailyFiltersEverySectionByTheRecordsOwnTags(t *testing.
 	plain := idOf(t, e.ok(mkTask("Untagged in the tagged deal", "--deal", deal, "--due", "2026-12-03")...))
 	sams := idOf(t, e.ok("task", "create", "--title", "Sam's", "--assignee", samHuman, "--tag", "ent-north"))
 	e.ok("person", "update", elenaID, "--name", "Elena R")
+	org := idOf(t, e.ok("organization", "create", "--name", "Tagged Co", "--tag", "ent-north"))
 
 	out := e.ok("daily", "--tag", "ent-north")
 	wantSection(t, out, "deals", deal)
-	for _, name := range []string{"overdue", "today", "this_week", "undated"} {
-		if slices.Contains(section(t, out, name), plain) {
-			t.Errorf("%s shows a task without the tag, which only its deal has", name)
-		}
+	if !slices.Contains(section(t, out, "today"), plain) {
+		t.Errorf("today lacks the task that inherits the tag from its deal")
 	}
-	wantChanged(t, out, append([]string{deal, one}, both...)...)
+	wantChanged(t, out, append([]string{deal, one, plain}, both...)...)
 	if f := obj(t, out, "filters"); len(f["tag"].([]any)) != 1 {
 		t.Errorf("filters %v", f)
 	}
@@ -240,8 +240,9 @@ func TestWORKSPACE_AC_27_DailyFiltersEverySectionByTheRecordsOwnTags(t *testing.
 	wantSection(t, out, "deals")
 	wantChanged(t, out, both...)
 	wantChanged(t, e.ok("daily", "--any-tag", "urgent", "--any-tag", "nothing"), both...)
-	// The shared records have no tags, so the team's changes leave them out.
-	wantChanged(t, e.ok("daily", "--team", "--tag", "ent-north"), append([]string{deal, one, sams}, both...)...)
+	// The team's changes also hold the shared records with the tag; a
+	// human's day leaves them out, as it does without tags.
+	wantChanged(t, e.ok("daily", "--team", "--tag", "ent-north"), append([]string{deal, one, plain, sams, org}, both...)...)
 	e.refused("INVALID_VALUE", 2, "daily", "--tag", "Not A Tag")
 }
 

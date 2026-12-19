@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"errors"
 	"slices"
 	"strings"
 )
@@ -56,23 +57,137 @@ func (ws *Workspace) inTagCatalog(holder, field string, tags []string) error {
 	return nil
 }
 
-// inheritTags adds to the tags given for a new record those it inherits from
-// its direct parents' tags: the ones that start with a prefix of the holder's
-// configuration (WORKSPACE-INV-19). A parent's tag that a record could not be
-// given, malformed or outside the catalog, is left out.
-func (ws *Workspace) inheritTags(holder string, given, parents []string) []string {
-	cfg := ws.ConfigFor(holder)
-	out := slices.Clone(given)
-	for _, t := range parents {
+// Inherited is what a record above another gives it: its ID and its own
+// tags that start with a configured prefix (WORKSPACE-INV-19).
+type Inherited struct {
+	ID   string   `json:"id"`
+	Tags []string `json:"tags"`
+}
+
+// tagSource is a record type that can be above another: inheritance reads
+// its own tags and its parents.
+type tagSource interface {
+	prefix() string
+	tagNode(ws *Workspace, id string) (tags, parents []string, err error)
+}
+
+// tagSources are the types a record can inherit from.
+var tagSources = []tagSource{deals, projects, interactions, people, organizations}
+
+func (k *kind[T, P]) prefix() string { return k.Prefix }
+
+// tagNode loads a record and returns its own tags and its parents.
+func (k *kind[T, P]) tagNode(ws *Workspace, id string) (tags, parents []string, err error) {
+	rec, _, err := k.load(ws, id)
+	if err != nil {
+		return nil, nil, err
+	}
+	if k.tags != nil {
+		tags = k.tags(rec)
+	}
+	if k.parents != nil {
+		parents = k.parents(rec)
+	}
+	return tags, parents, nil
+}
+
+// inheritance works out inherited tags for one read, loading each record
+// above at most once.
+type inheritance struct {
+	ws    *Workspace
+	nodes map[string]tagNode
+}
+
+type tagNode struct {
+	tags, parents []string
+	found         bool
+}
+
+func (ws *Workspace) inheritance() *inheritance {
+	return &inheritance{ws: ws, nodes: map[string]tagNode{}}
+}
+
+// node is the record id as inheritance sees it; one that does not exist,
+// or is of a type nothing inherits from, gives nothing.
+func (in *inheritance) node(id string) (tagNode, error) {
+	if n, ok := in.nodes[id]; ok {
+		return n, nil
+	}
+	var n tagNode
+	for _, src := range tagSources {
+		if !strings.HasPrefix(id, src.prefix()) {
+			continue
+		}
+		tags, parents, err := src.tagNode(in.ws, id)
+		var e *Error
+		if errors.As(err, &e) && e.Code == CodeNotFound {
+			break // check reports a link to a record that is gone
+		}
+		if err != nil {
+			return n, err
+		}
+		n = tagNode{tags: tags, parents: parents, found: true}
+		break
+	}
+	in.nodes[id] = n
+	return n, nil
+}
+
+// of returns what a record of holder with these parents inherits: every
+// record above it once, nearest first and by ID, each with its own tags
+// that start with a configured prefix and that the record could be given.
+// Records with none are left out.
+func (in *inheritance) of(holder string, parents []string) ([]Inherited, error) {
+	cfg := in.ws.ConfigFor(holder)
+	if len(cfg.InheritedTagPrefixes) == 0 || len(parents) == 0 {
+		return nil, nil
+	}
+	var out []Inherited
+	seen := map[string]bool{}
+	for level := sortedIDs(parents); len(level) > 0; {
+		var next []string
+		for _, id := range level {
+			if seen[id] || id == "" {
+				continue
+			}
+			seen[id] = true
+			n, err := in.node(id)
+			if err != nil {
+				return nil, err
+			}
+			if !n.found {
+				continue
+			}
+			if tags := inheritable(cfg, n.tags); len(tags) > 0 {
+				out = append(out, Inherited{ID: id, Tags: tags})
+			}
+			next = append(next, n.parents...)
+		}
+		level = slices.DeleteFunc(sortedIDs(next), func(id string) bool { return seen[id] })
+	}
+	return out, nil
+}
+
+// inheritable are the tags a record passes down: well formed, in the
+// catalog when there is one, and with a configured prefix.
+func inheritable(cfg Config, tags []string) []string {
+	var out []string
+	for _, t := range tags {
 		if slugID.MatchString(t) && (cfg.Catalogs.Tags == nil || slices.Contains(cfg.Catalogs.Tags, t)) &&
 			slices.ContainsFunc(cfg.InheritedTagPrefixes, func(p string) bool { return strings.HasPrefix(t, p) }) {
 			out = append(out, t)
 		}
 	}
-	if len(out) == 0 {
-		return nil
+	return out
+}
+
+// allTags are a record's own tags and every inherited one.
+func allTags(own []string, inherited []Inherited) []string {
+	out := slices.Clone(own)
+	for _, i := range inherited {
+		out = append(out, i.Tags...)
 	}
-	return sortedIDs(out)
+	return out
 }
 
 // tagRules reports what is wrong with a record's tags.
